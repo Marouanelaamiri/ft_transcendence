@@ -1,0 +1,106 @@
+Person 1: AI & Real-Time Data
+Your environment is strictly the NestJS server. You will manage data flow, build algorithms to process text, and define interfaces.
+
+Complete LLM System Interface: Build the NestJS service that receives text payloads from the frontend. Construct the HTTP requests to send this text to an AI provider (e.g., OpenAI API or a local Ollama container) with specific instructions (e.g., "Summarize this document"). Return the generated text back to the client.
+
+Real-Time Features: Implement a WebSocket gateway using Socket.io. WebSockets maintain a persistent, open connection between the server and the browser. When one user edits a document, you will broadcast the exact keystrokes or text block updates to all other users viewing that document instantly.
+
+Content Moderation AI: Write a middleware function that intercepts all incoming text payloads before they reach the database. Run this text through a lightweight text-classification model or API to assign a toxicity score. If the score exceeds a set threshold (e.g., 0.8 out of 1.0), reject the request and return an error code.
+
+Person 2: Infrastructure & Search Integration
+Framework Setup: Initialize the React application and the basic NestJS repository structure. Configure the Docker containers to run the frontend, backend, and PostgreSQL database.
+
+Advanced Search: Write backend logic utilizing PostgreSQL's native full-text search capabilities. This involves querying the database for specific keywords across all documents and returning an array of results ordered by relevance.
+
+Two-Factor Authentication (2FA): Implement the Time-based One-Time Password (TOTP) algorithm. Generate a secret key for users, encode it into a QR code format, and write the validation endpoint to verify the 6-digit code provided by the user during login.
+
+Notification System: Connect the frontend React application to the WebSocket gateway built by Person 1. Write the frontend logic to display visual popup alerts (toasts) when a live event occurs.
+
+Person 3: Data Architecture & Security
+Standard User Management: Build the registration and login endpoints. Implement password hashing using bcrypt before storing credentials. Generate and issue JSON Web Tokens (JWT) for secure session management.
+
+Database ORM (Prisma): Design the entire PostgreSQL database schema. Define the tables for Users, Workspaces, Documents, and Roles using Prisma's schema language, establishing strict relational foreign keys.
+
+Advanced Permissions: Implement Role-Based Access Control (RBAC). Write server guards that verify a user's database role (Admin, Editor, Viewer) before allowing them to execute specific API routes, such as deleting a workspace.
+
+Person 4: User Interface & Asset Management
+User Interaction (Chat/Comments): Build the visual interface for document comments and team chat. Construct the React components to display message history and send new text inputs to the backend.
+
+Support for Multiple Languages: Implement an internationalization (i18n) library on the frontend. Extract all hardcoded text strings (e.g., "Login", "Create Document") into standard JSON dictionaries for at least three different languages.
+
+File Upload System: Construct the file selection UI in React. Write the backend NestJS endpoint using the Multer library to receive image files, save them directly to a local directory within the Docker container, and store the file path in the database.
+
+Execution Plan & Timeline
+Phase 1: Architecture & Foundation (Weeks 1-2)
+
+Person 2 initializes the Docker environment, NestJS, and React repositories.
+
+Person 3 defines the database schema in Prisma and establishes the core user tables.
+
+Person 1 sets up the WebSocket gateway shell and tests basic two-way communication with dummy data.
+
+Person 4 sets up the React routing and the base layout components (navigation bars, menus).
+
+Phase 2: Core Feature Implementation (Weeks 3-5)
+
+Person 3 finalizes JWT authentication and role guards.
+
+Person 1 implements the LLM HTTP requests and the content moderation scanning middleware.
+
+Person 4 builds the chat interface and integrates the translation dictionaries.
+
+Person 2 implements the 2FA generation and validation endpoints.
+
+Phase 3: Integration & Polish (Weeks 6-7)
+
+Person 1 links the WebSocket server to the document database to broadcast live text edits.
+
+Person 2 writes the advanced search queries and connects the WebSocket events to frontend visual notifications.
+
+Person 4 finalizes the file upload routes for attaching images to documents.
+
+The team runs end-to-end tests to ensure all Docker containers build and execute sequentially without manual intervention.
+
+
+========================================================================================================================================================================================================================================================================================================================================================================
+
+
+الفكرة هي نصاوبو "منصة ديال التعاون والوثائق مدعومة بالذكاء الاصطناعي
+
+
+
+" (بحال Notion ولا Google Docs). هادي واحد البلاصة رقمية (workspace) فين الفرقة (team) كتدخل باش تصاوب، تشارك، وتقاد الدوكيموات والمشاريع ديالها فـ بلاصة وحدة.
+هادو هما الحوايج الأساسية اللي غايكونو فـ هاد المنصة:
+
+    • الخدمة فـ نفس الوقت (Real-Time Collaboration): الفرقة كاملة تقدر تدخل لنفس الدوكيمو وتكتب فيه فـ نفس اللحظة. أي حرف كتبو شي واحد، كيبان للآخرين ديك الساعة بلا ما يآكتياليزيو (refresh) الصفحة، داكشي لايف.
+    • مساعد الذكاء الاصطناعي (AI Assistant): اليوزر يقدر يسيلكسيوني (select) شي نص ويطلب من الذكاء الاصطناعي يلخصو ليه، يعاود يكتبو بطريقة حسن، ولا يترجمو.
+    • فلتر ديال المحتوى (AI Content Moderation): أي ميساج ولا نص كيتكتب فـ المنصة، كيدوز أوتوماتيكيا على واحد الذكاء اصطناعي خفيف كيسكانيه. يلا كانت فيه هضرة خايبة ولا طوكسيك (toxic)، السيرفر كيحبسو وماكيخليهش يتسجل فـ الداتابيز.
+    • الشات والتواصل (Chat & Comments): المنصة غاتكون فيها بلاصة فين التيم يقدر يتشاطي (chat) بيناتو، يخليو كومونتيرات فـ الدوكيموات، وتطلع ليهم إشعارات (notifications) ملي شي واحد يصاوب أو يموديفي شي حاجة.
+    • نظام الصلاحيات (Roles & Permissions): نظام كيحدد شكون يقدر يدير شنو. مثلاً الأدمين (Admin) هو اللي يقدر يمسح الدوكيموات أو يطرد شي واحد، واليوزر العادي يقدر غير يقرا أو يعدل (Viewer/Editor).
+    • البحث وتعدد اللغات: يقدر اليوزر يقلب على أي كلمة فكاع الدوكيموات اللي فـ السيرفر دقة وحدة، والمنصة غاتكون مترجمة لـ 3 ديال اللغات على الأقل
+
+
+الشخص الأول: الذكاء الاصطناعي (AI) والبيانات فـ الوقت الفعلي (Real-Time) 
+البيئة ديالك هي السيرفر ديال NestJS فقط. غادي تكلف بمسار البيانات (data flow)، وتصاوب خوارزميات (algorithms) باش تعالج النصوص، وتحدد الواجهات (interfaces).
+
+    • ربط نظام الذكاء الاصطناعي (LLM System Interface): قاد السيرفيس ديال NestJS اللي غادي يستقبل النصوص من الفرانتد (frontend). صاوب HTTP requests باش تصيفط هاد النصوص لشي API ديال الذكاء الاصطناعي (بحال OpenAI API ولا Ollama) مع تعليمات محددة (بحال "لخص هاد الدوكيمو"). ومن بعد رجع النص اللي تجينيرى للـ client.
+    • ميزات الوقت الفعلي (Real-Time Features): قاد واحد الـ WebSocket gateway باستعمال Socket.io. الـ WebSockets كيخليو الكونيكسيون محلولة ديما بين السيرفر والبراوزر. ملي شي يوزر كيعدل شي دوكيمو، غادي تصيفط (broadcast) ديك التعديلات والحروف اللي تكتبو فالبلاصة لكاع اليوزرز الآخرين اللي حالين نفس الدوكيمو باش يشوفو داكشي ديك الساعة.
+    • الذكاء الاصطناعي لمراقبة المحتوى (Content Moderation AI): كتب واحد الـ middleware اللي كيوقف أي نص جاي قبل ما يوصل للـ database. دوز هاد النص فشي موديل خفيف ديال تصنيف النصوص (text-classification model) ولا API باش يعطيه تنقيط ديال السمية (toxicity score). يلا فات التنقيط واحد الحد (مثلا 0.8 من 1.0)، رفض الـ request ورجع إيرور (error code).
+
+
+الشخص الثاني: البنية التحتية (Infrastructure) والبحث
+    • إعداد بيئة العمل (Framework Setup): قاد الدوسي ديال React والسيرفر ديال NestJS فالبداية. كونفيڭري الـ Docker containers باش تخدم الفرانتد (frontend)، والباكاند (backend)، وقاعدة البيانات ديال PostgreSQL.
+    • بحث متقدم (Advanced Search): كتب اللوجيك فـ الباكاند (backend) باستعمال قدرات البحث (full-text search) اللي كاينة أصلاً فـ PostgreSQL. هادشي كيعني تقلب فـ الداتابيز على كلمات محددة فكاع الدوكيموات، وترجع واحد الـ array ديال النتائج مرتبين على حساب الأهمية ديالهم.
+    • المصادقة الثنائية (2FA): قاد الخوارزمية ديال (TOTP). صاوب كود سري (secret key) لليوزرز، حولو لـ QR code، وكتب الـ endpoint ديال التحقق باش تفيريفي الكود ديال 6 أرقام اللي كيدخلو اليوزر ملي كيبغي يتلوڭا (login).
+    • نظام الإشعارات (Notification System): اربط الفرانتد ديال React بالـ WebSocket gateway اللي صاوب الشخص الأول. كتب اللوجيك فـ الفرانتد باش تطلع إشعارات (popup alerts / toasts) ملي تطرا شي حاجة فديك اللحظة (live event).
+
+
+
+الشخص الثالث: هندسة البيانات والأمان (Data Architecture & Security)
+    • إدارة المستخدمين (Standard User Management): قاد الـ endpoints ديال التسجيل (registration) وتسجيل الدخول (login). دير التشفير ديال المودباس (password hashing) باستعمال bcrypt قبل ما تخزنهم. قاد وجنيري الـ JWT (JSON Web Tokens) باش تأمن الجلسات ديال اليوزرز (secure session management).
+    • ربط قواعد البيانات (Database ORM - Prisma): ديزايني الشيمة (schema) ديال الداتابيز فـ PostgreSQL كاملة. قاد الجداول (tables) ديال Users، Workspaces، Documents، و Roles باستعمال Prisma، وصاوب علاقات صارمة بيناتهم (relational foreign keys).
+    • صلاحيات متقدمة (Advanced Permissions): قاد نظام التحكم في الوصول (Role-Based Access Control - RBAC). كتب guards فالسيرفر باش تفيريفي الرول ديال اليوزر (Admin، Editor، Viewer) فالداتابيز قبل ما تخليه ينفذ شي API routes محددين، بحال أنه يمسح شي workspace.
+الشخص الرابع: واجهة المستخدم (User Interface) وإدارة الملفات
+    • تفاعل المستخدمين (User Interaction - Chat/Comments): قاد الواجهة (UI) ديال الكومونتيرات فـ الدوكيمو والـ chat ديال التيم. صاوب الـ components ديال React باش تبين التاريخ ديال الميساجات، وتصيفط أي نص جديد للباكاند (backend).
+    • دعم لغات متعددة (Multiple Languages): قاد مكتبة ديال الترجمة (i18n) فـ الفرانتد. حيد كاع الكلمات اللي مكتوبين نيشان فـ الكود (hardcoded) (بحال "Login" ولا "Create Document") وردهم فـ ملفات JSON ديال الترجمة على الأقل بـ 3 ديال اللغات.
+    • نظام رفع الملفات (File Upload System): صاوب الواجهة (UI) فـ React باش اليوزر يختار ملف. كتب الـ endpoint فـ الباكاند (NestJS) باستعمال مكتبة Multer باش تستقبل التصاور، وتخزنهم نيشان فواحد الدوسي محلي (local directory) وسط الـ Docker container، وخبي المسار ديالهم (file path) 
