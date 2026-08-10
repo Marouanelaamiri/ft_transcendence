@@ -30,6 +30,7 @@ Support for Multiple Languages: Implement an internationalization (i18n) library
 
 File Upload System: Construct the file selection UI in React. Write the backend NestJS endpoint using the Multer library to receive image files, save them directly to a local directory within the Docker container, and store the file path in the database.
 
+===========================================================================================================================================================================================================
 Execution Plan & Timeline
 Phase 1: Architecture & Foundation (Weeks 1-2)
 
@@ -62,11 +63,9 @@ Person 4 finalizes the file upload routes for attaching images to documents.
 The team runs end-to-end tests to ensure all Docker containers build and execute sequentially without manual intervention.
 
 
-========================================================================================================================================================================================================================================================================================================================================================================
-
+===========================================================================================================================================================================================================
 
 الفكرة هي نصاوبو "منصة ديال التعاون والوثائق مدعومة بالذكاء الاصطناعي
-
 
 
 " (بحال Notion ولا Google Docs). هادي واحد البلاصة رقمية (workspace) فين الفرقة (team) كتدخل باش تصاوب، تشارك، وتقاد الدوكيموات والمشاريع ديالها فـ بلاصة وحدة.
