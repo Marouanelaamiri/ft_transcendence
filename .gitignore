@@ -1,7 +1,15 @@
-
+# Dependency Directories
 node_modules/
 npm-debug.log
+yarn-error.log
 
+# Build & Compiled Output
 dist/
+build/
+out/
 
+# Environment Variables & Secrets
 .env
+
+# System & Editor Files
+.DS_Store

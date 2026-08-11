@@ -1,74 +1,68 @@
 ft_transcendence/
-├── docker-compose.yml              <-- Orchestrates all containers (backend, frontend, postgres)
+├── docker-compose.yml              <-- Orchestrates backend, frontend, and postgres containers
 ├── .env                            <-- Local secrets & API keys (git-ignored)
 ├── .env.example                    <-- Template environment variables
-├── .gitignore                      <-- Excludes node_modules, build outputs, secrets
-├── README.md                       <-- Project overview & setup guide for teammates
+├── .gitignore                      <-- Excludes node_modules, dist/, secrets
+├── README.md                       <-- Project overview, roles, & module justifications
 │
-├── .github/                        <-- CI/CD Workflows
-│   └── workflows/
-│       └── ci.yml                  <-- Automated testing pipeline on Pull Requests
-│
-├── backend/                        <-- NestJS Backend Application (Your Role)
+├── backend/                        <-- NestJS Backend Application
 │   ├── Dockerfile                  <-- Container build configuration
 │   ├── .dockerignore
 │   ├── package.json                <-- Dependencies & scripts
 │   ├── tsconfig.json               <-- TypeScript config
 │   │
-│   ├── prisma/                     <-- Database Schema & ORM
-│   │   ├── schema.prisma           <-- PostgreSQL models (User, Document, AiLog)
-│   │   ├── migrations/             <-- Versioned SQL database migrations
-│   │   └── seed.ts                 <-- Script to populate mock test data
+│   ├── prisma/                     <-- Database Schema & ORM (Person 3)
+│   │   ├── schema.prisma           <-- PostgreSQL models (User, Document, AiLog, Roles)
+│   │   └── migrations/             <-- Versioned SQL database migrations
 │   │
 │   ├── src/                        <-- Backend Source Code
-│   │   ├── main.ts                 <-- ENTRY POINT (App bootstrap & Swagger docs)
-│   │   ├── app.module.ts           <-- Root module (wires all modules together)
+│   │   ├── main.ts                 <-- Entry point (App bootstrap)
+│   │   ├── app.module.ts           <-- Root module
 │   │   │
-│   │   ├── prisma/                 <-- DB Service Wrapper
-│   │   │   ├── prisma.module.ts
-│   │   │   └── prisma.service.ts
+│   │   ├── users/                  <-- User Management & 2FA (Persons 2 & 3)
+│   │   │   ├── users.module.ts
+│   │   │   ├── users.controller.ts <-- Endpoints for profiles, avatars, friends
+│   │   │   └── users.service.ts
 │   │   │
-│   │   ├── documents/              <-- Document CRUD Operations
+│   │   ├── auth/                   <-- Auth & Permissions (Person 3)
+│   │   │   ├── auth.module.ts
+│   │   │   ├── auth.controller.ts  <-- JWT Login & Registration
+│   │   │   └── rbac.guard.ts       <-- Role-Based Access Control guards
+│   │   │
+│   │   ├── documents/              <-- Workspace & Document Management (Person 2)
 │   │   │   ├── documents.module.ts
-│   │   │   ├── documents.controller.ts  <-- API Routes (POST /documents, GET /documents)
-│   │   │   ├── documents.service.ts     <-- DB Queries & business logic
-│   │   │   └── dto/                    <-- Data Transfer Objects (Validation)
-│   │   │       ├── create-document.dto.ts
-│   │   │       └── update-document.dto.ts
+│   │   │   ├── documents.controller.ts
+│   │   │   └── documents.service.ts <-- Includes Advanced Full-Text Search logic
 │   │   │
-│   │   ├── ai/                     <-- AI Module (Your Primary Feature)
+│   │   ├── ai/                     <-- Complete LLM System Interface (Your Role - Person 1)
 │   │   │   ├── ai.module.ts
-│   │   │   ├── ai.controller.ts     <-- AI Routes (POST /ai/summarize, POST /ai/suggest)
-│   │   │   ├── ai.service.ts        <-- Gemini API Integration
-│   │   │   └── dto/
-│   │   │       └── ai-request.dto.ts
+│   │   │   ├── ai.controller.ts     <-- Route: POST /ai/summarize
+│   │   │   ├── ai.service.ts        <-- Gemini API requests
+│   │   │   └── moderation.guard.ts  <-- Content Moderation AI interceptor
 │   │   │
-│   │   ├── websockets/             <-- Real-Time WebSockets (Your Secondary Feature)
+│   │   ├── websockets/             <-- Real-Time Features (Your Role - Person 1)
 │   │   │   ├── websockets.module.ts
-│   │   │   └── document.gateway.ts  <-- Socket.io Event Handlers (live cursor & edits)
+│   │   │   └── document.gateway.ts  <-- Socket.io broadcasting events
 │   │   │
-│   │   └── auth/                   <-- Auth Module (Teammate's Feature)
-│   │       ├── auth.module.ts
-│   │       ├── auth.controller.ts  <-- OAuth 2.0 / JWT login endpoints
-│   │       ├── auth.service.ts
-│   │       └── jwt.strategy.ts
+│   │   └── uploads/                <-- File Upload System (Person 4)
+│   │       └── uploads.controller.ts <-- Multer endpoints for images
 │   │
-│   └── test/                       <-- Unit & End-to-End Tests
-│       ├── app.e2e-spec.ts
-│       └── jest-e2e.json
-│
-└── frontend/                       <-- React Single Page Application (Teammate's Role)
-    ├── Dockerfile                  <-- Container build (serves React SPA via NGINX)
+└── frontend/                       <-- React Single Page Application (Persons 2 & 4)
+    ├── Dockerfile                  <-- Container build (React SPA over HTTPS via NGINX)
     ├── .dockerignore
-    ├── nginx.conf                  <-- NGINX reverse proxy configuration
-    ├── package.json                <-- Frontend dependencies (React, Vite, Socket.io-client)
+    ├── nginx.conf                  <-- NGINX reverse proxy & SSL termination
+    ├── package.json                
     ├── tsconfig.json
     │
-    └── src/                        <-- Frontend Source Code
-        ├── main.tsx                <-- React DOM entry point
-        ├── App.tsx                 <-- Root React component
-        ├── assets/                 <-- Styles, CSS, icons, images
-        ├── components/             <-- Reusable UI Components (Navbar, Editor, AI Panel)
-        ├── pages/                  <-- Route pages (DashboardPage, EditorPage, AuthPage)
-        ├── services/               <-- API client calls (Axios / Fetch)
+    └── src/                        
+        ├── main.tsx                
+        ├── App.tsx                 
+        ├── assets/                 
+        ├── components/             <-- UI: Chat, Friends, Menus, Toasts (Person 4 & 2)
+        ├── locales/                <-- i18n translation JSON dictionaries (Person 4)
+        │   ├── en.json
+        │   ├── fr.json
+        │   └── es.json
+        ├── pages/                  <-- Privacy Policy, Terms of Service, Dashboard
+        ├── services/               <-- API client calls
         └── context/                <-- React Context / State Management
