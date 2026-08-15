@@ -47,4 +47,4 @@ Person 1 links the WebSocket server to the document database to broadcast live t
 Person 2 writes the advanced search queries and connects the WebSocket events to frontend visual notifications.
 Person 4 finalizes the file upload routes for attaching images to documents.
 The team runs end-to-end tests to ensure all Docker containers build and execute sequentially without manual intervention.
-    • نظام رفع الملفات (File Upload System): صاوب الواجهة (UI) فـ React باش اليوزر يختار ملف. كتب الـ endpoint فـ الباكاند (NestJS) باستعمال مكتبة Multer باش تستقبل التصاور، وتخزنهم نيشان فواحد الدوسي محلي (local directory) وسط الـ Docker container، وخبي المسار ديالهم (file path) 
+
