@@ -79,3 +79,15 @@ ft_transcendence/
         │       └── prisma.module.ts
         ├── app.module.ts
         └── main.ts
+
+
+Module File Responsibilities for malaamir
+backend/src/modules/realtime/realtime.gateway.ts: Contains @WebSocketGateway(), handles client connections, joins rooms, and broadcasts document update events across connected sockets.
+
+backend/src/modules/ai/ai.service.ts: Handles communication with the Gemini API, converts user text prompts to streamable chunks, and enforces error handling and rate limiting.
+
+backend/src/common/interceptors/moderation.interceptor.ts: Intercepts incoming messages before they hit route handlers, sends the payload to an AI moderation check, and throws an HTTP/WebSocket exception if the content is flagged.
+
+frontend/src/components/real-time/: Contains the live text canvas UI and socket listener logic (useSocket.ts) to synchronize keystrokes between users.
+
+frontend/src/components/ai/: Contains the prompt input field, text-streaming container, and visual error alert components for rejected or flagged text.
