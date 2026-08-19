@@ -1,5 +1,5 @@
 
-### Person 1 (You): AI & Real-Time Data (5 Points)
+### Person 1 (malaamir): AI & Real-Time Data (5 Points)
 
 **Management Role:** Technical Lead / Architect 
 
