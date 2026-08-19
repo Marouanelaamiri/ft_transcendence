@@ -1,4 +1,15 @@
+### DOCFLOW ?
+**Our application is an AI-powered workspace for remote teams.**
 
+* It solves three main problems:
+
+* Collaboration: Multiple users can write and edit the same document simultaneously. Live keystrokes are broadcasted instantly using WebSockets, meaning the team never has to refresh the page to see updates.
+
+* Productivity: Users can select any text inside the document and send it to an integrated AI API to instantly summarize, translate, or rewrite it.
+
+* Moderation: All text payloads are scanned by a classification model before reaching the database. If a message contains toxic language, the server automatically rejects it.
+
+* The entire platform is secured with Two-Factor Authentication, Role-Based Access Control, and is fully containerized using Docker.
 ### Person 1 (malaamir): AI & Real-Time Data (5 Points)
 
 **Management Role:** Technical Lead / Architect 
