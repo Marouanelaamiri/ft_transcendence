@@ -1,5 +1,5 @@
-Person 1 (You): AI & Real-Time Data (5 Points)
-●​ Management Role: Technical Lead / Architect.
+Person 1 (You): AI & Real-Time Data (5 Points) \
+●​ Management Role: Technical Lead / Architect. \ 
 ●​ Responsibilities: Oversee technical decisions and architecture, make technology stack
 decisions, ensure code quality, and review critical code changes.
 
