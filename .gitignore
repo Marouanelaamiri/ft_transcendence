@@ -8,6 +8,31 @@ dist/
 build/
 out/
 
+# Frontend / Backend local artifacts
+/frontend/node_modules/
+/backend/node_modules/
+/frontend/dist/
+/frontend/build/
+/backend/dist/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+
+# Lockfiles (keep per-package lockfiles if desired)
+# root package-lock.json may be unnecessary for this monorepo layout
+/package-lock.json
+
+# IDEs and editors
+.vscode/
+
+# Temporary files
+*.tmp
+*.temp
+
 # Environment Variables & Secrets
 .env
 
