@@ -3,7 +3,8 @@ import { AppController } from './app.controller';
 
 @Module({
   imports: [],
-  controllers: [AppController], // The controller is now registered
+  controllers: [AppController],
   providers: [],
 })
 export class AppModule {}
+	

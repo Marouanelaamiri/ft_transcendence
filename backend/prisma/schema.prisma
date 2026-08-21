@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Core account record[cite: 1]
+model User {
+  id            String       @id @default(uuid())
+  email         String       @unique
+  passwordHash  String
+  twoFactorSecret String?
+  avatarUrl     String?
+  documents     Document[]   // Links to Person 1's Document model[cite: 1]
+  messages      Message[]    // Links to Person 1's Message model[cite: 1]
+  memberships   Membership[] 
+}
+
+// Isolated workspaces/teamspaces[cite: 1]
+model Organization {
+  id          String       @id @default(uuid())
+  name        String
+  createdAt   DateTime     @default(now())
+  documents   Document[]   // Links to Person 1's Document model[cite: 1]
+  messages    Message[]    // Links to Person 1's Message model[cite: 1]
+  memberships Membership[] 
+}
+
+// Workspace text data managed by Person 1's Real-Time Gateway[cite: 1]
+model Document {
+  id          String       @id @default(uuid())
+  title       String
+  content     String
+  updatedAt   DateTime     @updatedAt
+  authorId    String
+  author      User         @relation(fields: [authorId], references: [id])
+  orgId       String
+  organization Organization @relation(fields: [orgId], references: [id])
+}
+
+// Real-time chat history managed by Person 1's Socket Hub[cite: 1]
+model Message {
+  id          String       @id @default(uuid())
+  content     String
+  createdAt   DateTime     @default(now())
+  senderId    String
+  sender      User         @relation(fields: [senderId], references: [id])
+  orgId       String
+  organization Organization @relation(fields: [orgId], references: [id])
+}
+
+// Join table linking User and Organization to enforce Role-Based Access Control (RBAC)[cite: 1]
+model Membership {
+  id          String       @id @default(uuid())
+  role        String       // Admin/Editor/Viewer[cite: 1]
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  orgId       String
+  organization Organization @relation(fields: [orgId], references: [id])
+}
