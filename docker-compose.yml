@@ -1,30 +1,44 @@
 services:
-  db:
+  database:
     image: postgres:15-alpine
-    container_name: transcendence_db
+    container_name: ft_database
     restart: always
     environment:
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: adminpassword
-      POSTGRES_DB: transcendence
+      POSTGRES_USER: ${DB_USER:-transcendence_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-supersecret}
+      POSTGRES_DB: ${DB_NAME:-transcendence_db}
     ports:
       - "5432:5432"
     volumes:
-      - db_data:/var/lib/postgresql/data
+      # Map directly to goinfre
+      - /home/malaamir/goinfre/pgdata:/var/lib/postgresql/data
+# services:
+#   database:
+#     image: postgres:15-alpine
+#     container_name: ft_database
+#     restart: always
+#     environment:
+#       POSTGRES_USER: ${DB_USER:-transcendence_user}
+#       POSTGRES_PASSWORD: ${DB_PASSWORD:-supersecret}
+#       POSTGRES_DB: ${DB_NAME:-transcendence_db}
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - pgdata:/var/lib/postgresql/data
 
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: transcendence_backend
+    container_name: ft_backend
     restart: always
     ports:
       - "3000:3000"
-    depends_on:
-      - db
     environment:
-      DATABASE_URL: "postgresql://admin:adminpassword@db:5432/transcendence?schema=public"
-      NODE_ENV: development
+      - DATABASE_URL=postgresql://${DB_USER:-transcendence_user}:${DB_PASSWORD:-supersecret}@database:5432/${DB_NAME:-transcendence_db}?schema=public 
+      #need to be removed from the docker-compose file and set in the .env file
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      - database
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -32,18 +46,17 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
-    container_name: transcendence_frontend
+    container_name: ft_frontend
     restart: always
     ports:
       - "5173:5173"
+    environment:
+      - VITE_BACKEND_URL=http://localhost:3000
     depends_on:
       - backend
     volumes:
       - ./frontend:/app
       - /app/node_modules
-    environment:
-      - NODE_ENV=development
 
 volumes:
-  db_data:
+  pgdata:
