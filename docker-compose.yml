@@ -33,6 +33,7 @@ services:
     restart: always
     ports:
       - "3000:3000"
+      - "5555:5555"
     environment:
       - DATABASE_URL=postgresql://${DB_USER:-transcendence_user}:${DB_PASSWORD:-supersecret}@database:5432/${DB_NAME:-transcendence_db}?schema=public 
       #need to be removed from the docker-compose file and set in the .env file
