@@ -1,25 +1,27 @@
-import { useEffect } from 'react';
-import { io } from 'socket.io-client';
-
+import { useSocket } from './features/documents/components/hooks/useSocket';
+import LiveEditor from './LiveEditor';
 export default function App() {
-  useEffect(() => {
-    // 1. Establish the persistent TCP connection to NestJS
-    const socket = io('http://localhost:3000');
+  const { isConnected } = useSocket();
 
-    socket.on('connect', () => {
-      console.log('Connected to NestJS Gateway! Client ID:', socket.id);
+  return (
+    <div style={{ padding: '2rem', fontFamily: 'sans-serif', textAlign: 'center', backgroundColor: '#1e1e2f', minHeight: '100vh', color: '#fff' }}>
       
-      // 2. Fire the 'pingServer' event and wait for the backend's return string
-      socket.emit('pingServer', { text: 'Hello from Vite!' }, (response) => {
-        console.log('Server replied:', response);
-      });
-    });
+      <img 
+        src="https://media.giphy.com/media/Jk4ZT6R0OEUoM/giphy.gif" 
+        alt="Workspace GIF" 
+        style={{ borderRadius: '12px', maxWidth: '150px', marginBottom: '1rem' }}
+      />
 
-    // Cleanup the connection if the component unmounts
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
+      <h2>ft_transcendence Live Workspace</h2>
+      
+      <div style={{ margin: '1rem 0' }}>
+        <strong>Gateway Status: </strong> 
+        {isConnected ? '🟢 Online' : '🔴 Offline'}
+      </div>
 
-  return <h1>Check your browser Developer Console!</h1>;
+      {/* 2. Display the editor block on the screen */}
+      <LiveEditor />
+
+    </div>
+  );
 }
