@@ -36,9 +36,6 @@ and Roles using Prisma's schema language, establishing strict relational foreign
 
 Advanced Permissions: Implement Role-Based Access Control (RBAC). Write server guards that verify a user's database role (Admin, Editor, Viewer)
 before allowing them to execute specific API routes, such as deleting a workspace.
-Data Export and Import Functionality : Multi-Format Export: Allow users to export workspace or document data in JSON, CSV, and XML formats
-Data Validation: Validate all incoming payloads during import (checking for schema compliance, missing keys, and injection risks) before executing database writes
-Bulk Operations Support: Ensure imports can handle bulk creation of documents and records in a single database transaction
 
 Person 4: User Interface & Asset Management
 User Interaction (Chat/Comments): Build the visual interface for document comments and team chat.
