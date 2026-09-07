@@ -5,7 +5,7 @@
  * serialization contracts. They define the exact byte layout (JSON payload)
  * that is sent over TCP via Socket.io. Both your NestJS backend (gateway) 
  * and your React frontend (hooks) will import this file to guarantee 
- * compile-time safety and prevent runtime schema mismatches [cite: 118].
+ * compile-time safety and prevent runtime schema mismatches 
  */
 
 // ============================================================================
@@ -28,7 +28,7 @@ export interface UserPresence {
 
 /**
  * Payload sent when a user opens a document to join the active room.
- * Equivalent to joining a channel or multiplexing a socket file descriptor [cite: 118].
+ * Equivalent to joining a channel or multiplexing a socket file descriptor  
  */
 export interface JoinDocumentPayload {
   documentId: string;
@@ -37,7 +37,7 @@ export interface JoinDocumentPayload {
 }
 
 /**
- * Payload sent on every keystroke or selection change to track active cursors [cite: 118].
+ * Payload sent on every keystroke or selection change to track active cursors  
  */
 export interface CursorMovePayload {
   documentId: string;
@@ -48,22 +48,22 @@ export interface CursorMovePayload {
 
 /**
  * Payload representing a text delta change.
- * In a real-time collaborative editor, this transmits incremental insertions/deletions [cite: 118].
+ * In a real-time collaborative editor, this transmits incremental insertions/deletions  
  */
 export interface DocumentEditPayload {
   documentId: string;
   userId: string;
-  /** The change range or complete updated chunk [cite: 118] */
+  /** The change range or complete updated chunk    */
   changes: {
     from: { line: number; ch: number };
     to: { line: number; ch: number };
-    text: string[]; // Lines of text inserted to replace the range [cite: 118]
+    text: string[]; // Lines of text inserted to replace the range   
   };
-  revision: number; // Monotonically increasing counter to resolve race conditions [cite: 118]
+  revision: number; // Monotonically increasing counter to resolve race conditions   
 }
 
 /**
- * Payload sent to trigger the LLM system interface (Gemini API) [cite: 118].
+ * Payload sent to trigger the LLM system interface (Gemini API)  
  */
 export interface AIPromptPayload {
   documentId: string;
@@ -80,7 +80,7 @@ export interface AIPromptPayload {
 // ============================================================================
 
 /**
- * Broadcasted to notify clients of current active members in the workspace [cite: 118].
+ * Broadcasted to notify clients of current active members in the workspace  
  */
 export interface RoomPresencePayload {
   documentId: string;
@@ -88,7 +88,7 @@ export interface RoomPresencePayload {
 }
 
 /**
- * Broadcasted to synchronize remote cursor coordinates [cite: 118].
+ * Broadcasted to synchronize remote cursor coordinates  
  */
 export interface SyncCursorPayload {
   userId: string;
@@ -98,7 +98,7 @@ export interface SyncCursorPayload {
 }
 
 /**
- * Broadcasted to apply live edits to remote users' editor views [cite: 118].
+ * Broadcasted to apply live edits to remote users' editor views  
  */
 export interface SyncEditPayload {
   userId: string;
@@ -112,7 +112,7 @@ export interface SyncEditPayload {
 
 /**
  * Streamed payload chunks coming from the Gemini LLM service.
- * Emits in chunks to provide immediate progressive rendering on the React UI [cite: 118].
+ * Emits in chunks to provide immediate progressive rendering on the React UI  
  */
 export interface AIStreamChunkPayload {
   documentId: string;
@@ -123,7 +123,7 @@ export interface AIStreamChunkPayload {
 
 /**
  * System alert payload, primarily used when the AI Content Moderation Interceptor
- * flags a toxic edit (toxicity score > 0.8) and rejects the database commit [cite: 118].
+ * flags a toxic edit (toxicity score > 0.8) and rejects the database commit  
  */
 export interface SystemErrorPayload {
   code: 'MODERATION_BLOCKED' | 'RATE_LIMIT_EXCEEDED' | 'UNAUTHORIZED';
@@ -136,7 +136,7 @@ export interface SystemErrorPayload {
 // ============================================================================
 
 /**
- * Map of events sent from the Client (React) -> Server (NestJS) [cite: 118].
+ * Map of events sent from the Client (React) -> Server (NestJS)  
  */
 export interface ClientToServerEvents {
   'doc:join': (payload: JoinDocumentPayload) => void;
@@ -147,7 +147,7 @@ export interface ClientToServerEvents {
 }
 
 /**
- * Map of events emitted from the Server (NestJS) -> Client (React) [cite: 118].
+ * Map of events emitted from the Server (NestJS) -> Client (React) 
  */
 export interface ServerToClientEvents {
   'room:presence': (payload: RoomPresencePayload) => void;
