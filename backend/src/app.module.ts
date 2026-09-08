@@ -1,11 +1,9 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { RealtimeGateway } from './realtime.gateway';
+import { RealtimeGateway } from './realtime.gateway'; // Verify your exact path [cite: 43]
 
 @Module({
   imports: [],
-  controllers: [AppController],
-  providers: [RealtimeGateway],
+  controllers: [],
+  providers: [RealtimeGateway], // ◄ REGISTER IT HERE
 })
 export class AppModule {}
-	

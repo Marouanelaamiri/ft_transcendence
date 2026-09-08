@@ -1,17 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useSocket } from './features/documents/components/hooks/useSocket'; // Exact local import path [cite: 127]
-import { DocumentEditPayload, UserPresence } from './types/shared-websocket-types'; // Exact local types path [cite: 118]
+import { useSocket } from './features/documents/components/hooks/useSocket'; // Your exact local path [cite: 127]
+import { DocumentEditPayload, UserPresence } from './types/shared-websocket-types'; // Your exact local types contract [cite: 118]
 
-// Ground-truth constants matching local test environment [cite: 127]
+// Check URL query parameters for dynamic local testing of multiple browser tabs! [cite: 12]
+const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+const urlUser = params ? params.get('user') : '';
+const urlUsername = params ? params.get('username') : '';
+
+// 1. DYNAMIC USER REGISTRATION: If no URL parameters exist, generate random credentials [cite: 12]
+// This prevents React "duplicate key" conflicts and document sync collision loops! [cite: 142]
 const TEST_DOCUMENT_ID = 'doc-test-123';
-const TEST_USER_ID = 'user-p1';
-const TEST_USERNAME = 'Person 1 Dev';
+const TEST_USER_ID = urlUser ? `user-${urlUser.toLowerCase()}` : `user-anon-${Math.random().toString(36).substring(2, 7)}`;
+const TEST_USERNAME = urlUsername || (urlUser ? `Person ${urlUser.toUpperCase()}` : `Editor ${Math.floor(Math.random() * 90) + 10}`);
 
 export default function LiveEditor() {
-  // 1. Establish persistent socket connection using client singleton [cite: 108, 127]
+  // 2. Establish persistent socket connection using client singleton [cite: 108, 127]
   const { socket, isConnected } = useSocket();
 
-  // 2. State Management (Notion Dark Palette Defaults) [cite: 5, 12]
+  // 3. State Management for Workspace and Page Layout [cite: 10]
   const [documentText, setDocumentText] = useState<string>(
     `# ft_transcendence Collaborative Workspace\n\nWelcome to your unified teamspace! This platform combines real-time document synchronization with database relations and an AI Copilot.\n\nHighlight any text in this editor and right-click to trigger the context-aware AI tools! Try highlighting this sentence and see what happens.`
   );
@@ -24,12 +30,12 @@ export default function LiveEditor() {
   const [showCover, setShowCover] = useState<boolean>(true);
   const [pageIcon, setPageIcon] = useState<string>('🚀');
 
-  // Sidebar Folder Expansion [cite: 12]
+  // Interactive Sidebar Tree States [cite: 12]
   const [favoritesExpanded, setFavoritesExpanded] = useState<boolean>(true);
   const [workspaceExpanded, setWorkspaceExpanded] = useState<boolean>(true);
   const [privateExpanded, setPrivateExpanded] = useState<boolean>(false);
 
-  // Floating Context Menu State for Right-Click Highlight [cite: 10]
+  // Custom Context Menu & Submenu States [cite: 10]
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -38,12 +44,15 @@ export default function LiveEditor() {
   } | null>(null);
   const [submenuVisible, setSubmenuVisible] = useState<boolean>(false);
 
-  // 3. Guards and References [cite: 59, 145]
+  // 4. PREDICTIVE MARKOV ENGINE (Local Autocomplete - Approach 1) [cite: 6]
+  const [ngramMap, setNgramMap] = useState<Record<string, string[]>>({});
+
+  // 5. Guards and Timeout References [cite: 59, 145]
   const revisionRef = useRef<number>(0);
   const debouncerRef = useRef<NodeJS.Timeout | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // 4. Pastel Tints Spectrum from DESIGN.md [cite: 3, 13]
+  // 6. Pastel Tints Spectrum from DESIGN.md [cite: 3, 13]
   const pastelTints = [
     { bg: '#ffe8d4', text: '#854e2b' }, // Peach
     { bg: '#fde0ec', text: '#9c3a64' }, // Rose
@@ -57,14 +66,18 @@ export default function LiveEditor() {
     return pastelTints[hash % pastelTints.length];
   };
 
-  // 5. Room Isolation Multiplexing Hooks (doc:join & doc:leave) [cite: 118, 127, 140]
+  // Connection Handshake Logger [cite: 127]
   useEffect(() => {
-    if (!isConnected || !socket) {
-      console.warn("⚠️ [Socket.io Status] Client is currently disconnected from the NestJS Gateway.");
-      return;
+    if (isConnected) {
+      console.log(`🔌 [WebSocket Connection] Online. Connected as user [${TEST_USER_ID}] - "${TEST_USERNAME}"`);
+    } else {
+      console.log(`⚠️ [WebSocket Connection] Offline. Operating in local-only fallback mode.`);
     }
+  }, [isConnected]);
 
-    console.log("🟢 [Socket.io Status] Connection established! Registering room handlers...");
+  // 7. Room Isolation Multiplexing Hooks (doc:join & doc:leave) [cite: 118, 127, 140]
+  useEffect(() => {
+    if (!isConnected || !socket) return;
 
     // A. Join room channel on component mount [cite: 118]
     socket.emit('doc:join', {
@@ -72,56 +85,68 @@ export default function LiveEditor() {
       userId: TEST_USER_ID,
       username: TEST_USERNAME,
     });
-    console.log(`📡 [WebSocket Outgoing] Emitted 'doc:join' for document: [${TEST_DOCUMENT_ID}]`);
+    console.log(`📡 [WebSocket Outgoing] Emitted 'doc:join' for document: [${TEST_DOCUMENT_ID}] as user: ${TEST_USERNAME}`);
 
     // B. Live event routing listeners
     socket.on('room:presence', (payload) => {
-      console.log("📥 [WebSocket Incoming] Received 'room:presence' update:", payload);
       if (payload.documentId === TEST_DOCUMENT_ID) {
+        console.log('📥 [WebSocket Incoming] Room presence update received:', payload.activeUsers);
         setActiveUsers(payload.activeUsers);
       }
     });
 
     socket.on('doc:sync', (payload) => {
-      console.log("📥 [WebSocket Incoming] Received 'doc:sync' document state delta:", payload);
-      if (payload.revision > revisionRef.current) {
+      // If the incoming edit was sent by another user, sync it safely [cite: 142]
+      if (payload.userId !== TEST_USER_ID && payload.revision > revisionRef.current) {
         revisionRef.current = payload.revision;
-        if (payload.changes.text) {
-          setDocumentText(payload.changes.text.join('\n'));
+        
+        if (payload.changes && payload.changes.text) {
+          const nextText = payload.changes.text.join('\n');
+          
+          // PREVENT CURSOR JUMP: Save selection offsets, update state, and restore focus smoothly
+          const textarea = textareaRef.current;
+          const start = textarea ? textarea.selectionStart : 0;
+          const end = textarea ? textarea.selectionEnd : 0;
+          
+          setDocumentText(nextText);
+          
+          if (textarea) {
+            requestAnimationFrame(() => {
+              textarea.selectionStart = start;
+              textarea.selectionEnd = end;
+            });
+          }
         }
       }
     });
 
     socket.on('ai:stream_chunk', (payload) => {
-      console.log("📥 [WebSocket Incoming] Received 'ai:stream_chunk' streaming package:", payload);
       if (payload.documentId === TEST_DOCUMENT_ID) {
         setIsAiStreaming(true);
         setAiResponse((prev) => prev + payload.chunk);
         if (payload.isComplete) {
           setIsAiStreaming(false);
-          console.log("✨ [Gemini Streaming] Chunk stream completed successfully.");
         }
       }
     });
 
     socket.on('system:error', (payload) => {
-      console.error("📥 [WebSocket Incoming] Received 'system:error' security alert:", payload);
       setSystemAlert({ message: `[${payload.code}] ${payload.message}`, type: 'error' });
       setTimeout(() => setSystemAlert(null), 5000);
     });
 
-    // C. Clean up listeners & leave room on unmount 
+    // C. Clean up listeners & leave room on unmount [cite: 118, 127]
     return () => {
       socket.off('room:presence');
       socket.off('doc:sync');
       socket.off('ai:stream_chunk');
       socket.off('system:error');
       socket.emit('doc:leave', TEST_DOCUMENT_ID);
-      console.log(`🚪 [WebSocket Outgoing] Emitted 'doc:leave' for document: [${TEST_DOCUMENT_ID}]`);
+      console.log(`🚪 Socket cleanly released from room: [${TEST_DOCUMENT_ID}]`);
     };
   }, [isConnected, socket]);
 
-  // 6. Context Menu Closures [cite: 10]
+  // 8. Right-Click Context Menu Closures [cite: 10]
   useEffect(() => {
     const handleGlobalClick = () => {
       if (contextMenu?.visible) {
@@ -148,7 +173,6 @@ export default function LiveEditor() {
         visible: true,
         selectedText: selectedText,
       });
-      console.log(`🎯 [Right-Click Menu] Triggered context-menu for text selection: "${selectedText}"`);
     } else {
       setContextMenu(null);
     }
@@ -162,7 +186,7 @@ export default function LiveEditor() {
     }
   }, [documentText]);
 
-  // 7. Typing Event Debouncing 
+  // 9. Typing Event Debouncing (Collaborative Synchronization) [cite: 145]
   const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newContent = e.target.value;
     setDocumentText(newContent);
@@ -192,28 +216,66 @@ export default function LiveEditor() {
     }, 500); 
   };
 
-  // 8. Ghost Autocomplete Suggestion Logic (Splits by lines to check active writing cursor line) [cite: 6]
+  // 10. REAL-TIME SELF-TRAINING PREDICTIVE MARKOV MAPPER [cite: 6]
+  useEffect(() => {
+    if (!documentText.trim()) return;
+
+    // Tokenize full text into lowercase word tokens, clearing punctuations
+    const words = documentText
+      .toLowerCase()
+      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"']/g, "")
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const newMap: Record<string, string[]> = {
+      // Seed keyboard hybrids out of the box so it works right away! [cite: 6]
+      "our backend": ["runs inside a unified NestJS Modular Monolith container."],
+      "the database": ["utilizes PostgreSQL with Prisma ORM for type safety."],
+      "real-time": ["collaboration is powered by stateful Socket.io gateways."],
+      "gemini": ["streaming generates generative text edits directly onto the page."],
+      "docker": ["containerizes each module on a shared virtual network."]
+    };
+
+    // Analyze transitions to learn sequences (Trigrams) [cite: 6]
+    for (let i = 0; i < words.length - 2; i++) {
+      const key = `${words[i]} ${words[i + 1]}`;
+      const nextWord = words[i + 2];
+
+      if (!newMap[key]) {
+        newMap[key] = [];
+      }
+      if (!newMap[key].includes(nextWord)) {
+        newMap[key].push(nextWord);
+      }
+    }
+
+    setNgramMap(newMap);
+  }, [documentText]);
+
+  // Extract suggestions from active writing cursor segment [cite: 6]
   const getSuggestion = (text: string): string => {
     if (!text) return '';
     const lines = text.split('\n');
-    const lastLine = lines[lines.length - 1] || '';
-    const normalized = lastLine.trim().toLowerCase();
+    const activeLine = lines[lines.length - 1] || '';
     
-    if (normalized.endsWith('our backend')) {
-      return ' runs inside a unified NestJS Modular Monolith container.';
+    const words = activeLine
+      .toLowerCase()
+      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"']/g, "")
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (words.length < 2) return '';
+
+    // Capture the last two typed words
+    const key = `${words[words.length - 2]} ${words[words.length - 1]}`;
+    const predictions = ngramMap[key];
+
+    if (predictions && predictions.length > 0) {
+      // Suggest the first discovered transition token
+      const suggestion = predictions[0];
+      return suggestion.startsWith(' ') || suggestion.startsWith('.') ? suggestion : ` ${suggestion}`;
     }
-    if (normalized.endsWith('the database')) {
-      return ' utilizes PostgreSQL with Prisma ORM for type safety.';
-    }
-    if (normalized.endsWith('real-time')) {
-      return ' collaboration is powered by stateful Socket.io gateways.';
-    }
-    if (normalized.endsWith('gemini')) {
-      return ' streaming generates generative text edits directly onto the page.';
-    }
-    if (normalized.endsWith('docker')) {
-      return ' containerizes each module on a shared virtual network.';
-    }
+
     return '';
   };
 
@@ -226,9 +288,8 @@ export default function LiveEditor() {
         e.preventDefault();
         const updatedText = documentText + activeSuggestion;
         setDocumentText(updatedText);
-        console.log(`💡 [Tab Completion] Autocompleted inline ghost text: "${activeSuggestion}"`);
 
-        // Emit change instantly to other clients
+        // Emit merged document sync state instantly to other clients [cite: 142]
         if (isConnected && socket) {
           revisionRef.current += 1;
           const editPayload: DocumentEditPayload = {
@@ -242,53 +303,49 @@ export default function LiveEditor() {
             revision: revisionRef.current
           };
           socket.emit('doc:edit', editPayload);
-          console.log(`📝 [WebSocket Outgoing] Emitting instant autocomplete update (Revision: ${revisionRef.current})`);
+          console.log(`📝 [WebSocket Outgoing] Emitting 'doc:edit' event with payload revision: ${revisionRef.current}`);
         }
       }
     }
   };
 
-  // 9. Stream prompt payload to LLM gateway
+  // 11. Stream prompt payload to LLM gateway [cite: 41, 139]
   const handleAiPromptSubmit = (e: React.FormEvent, customPrompt?: string) => {
     if (e) e.preventDefault();
     const promptToSend = customPrompt || aiPrompt;
     if (!promptToSend.trim()) return;
 
     if (!isConnected || !socket) {
-      console.warn("⚠️ [WebSocket Error] Aborting AI request: Gateway is offline.");
-      setSystemAlert({ message: "Gemini Copilot is offline. Please check your backend connection.", type: "error" });
+      console.warn(`⚠️ [WebSocket Offline] Aborting prompt: Connected server is offline.`);
       return;
     }
 
     setAiResponse('');
     setIsAiStreaming(true);
 
-    const payload = {
+    socket.emit('ai:prompt', {
       documentId: TEST_DOCUMENT_ID,
       userId: TEST_USER_ID,
       prompt: promptToSend,
-    };
-
-    socket.emit('ai:prompt', payload);
-    console.log("📡 [WebSocket Outgoing] Emitting 'ai:prompt' with payload:", payload);
+    });
+    console.log(`📡 [WebSocket Outgoing] Emitting 'ai:prompt' event: "${promptToSend}"`);
 
     if (!customPrompt) setAiPrompt('');
   };
 
-  // Format AI commands correctly [cite: 6, 10]
+  // Context-aware execution triggers [cite: 6, 10]
   const handleContextAction = (actionType: 'summarize' | 'rewrite' | 'translate', langCode?: 'EN' | 'FR' | 'AR') => {
     if (!contextMenu?.selectedText) return;
 
     if (!isConnected || !socket) {
-      console.warn(`⚠️ [WebSocket Error] Aborting context-aware AI request (${actionType}): Gateway is offline.`);
-      setSystemAlert({ message: "Gemini Copilot is offline. Please check your backend connection.", type: "error" });
+      console.warn(`⚠️ [WebSocket Offline] Aborting Action: Connected server is offline.`);
       return;
     }
 
     let targetPrompt = '';
     switch (actionType) {
       case 'summarize':
-        targetPrompt = `Summarize this segment concisely:\n"${contextMenu.selectedText}"`;
+        targetPrompt = `Summarize this highlighted segment concisely:\n"${contextMenu.selectedText}"`;
         break;
       case 'rewrite':
         targetPrompt = `Correct grammar, enhance tone, and improve this text segment:\n"${contextMenu.selectedText}"`;
@@ -302,14 +359,12 @@ export default function LiveEditor() {
     setAiResponse('');
     setIsAiStreaming(true);
 
-    const payload = {
+    socket.emit('ai:prompt', {
       documentId: TEST_DOCUMENT_ID,
       userId: TEST_USER_ID,
       prompt: targetPrompt,
-    };
-
-    socket.emit('ai:prompt', payload);
-    console.log(`📡 [WebSocket Outgoing] Emitted highlight context action '${actionType}' payload:`, payload);
+    });
+    console.log(`📡 [WebSocket Outgoing] Emitting 'ai:prompt' event: "${targetPrompt}"`);
 
     setContextMenu(null);
     setSubmenuVisible(false);
@@ -403,6 +458,12 @@ export default function LiveEditor() {
     navGroup: {
       padding: '12px 10px',
       flex: 1,
+      overflowY: 'auto' as const,
+    },
+    navGroupContainer: {
+      display: 'flex',
+      flexDirection: 'column' as const,
+      height: '100%',
       overflowY: 'auto' as const,
     },
     navHeader: {
@@ -499,13 +560,13 @@ export default function LiveEditor() {
       display: 'inline-flex',
       alignItems: 'center',
       gap: '5px',
-      padding: '4px 10px',
+      padding: '2px 8px',
       borderRadius: '12px',
       fontSize: '10px',
       fontWeight: 'bold',
-      backgroundColor: online ? 'rgba(42, 109, 65, 0.15)' : 'rgba(156, 58, 100, 0.15)',
-      color: online ? '#4caf50' : '#f44336',
-      border: `1px solid ${online ? 'rgba(76, 175, 80, 0.3)' : 'rgba(244, 67, 54, 0.3)'}`,
+      backgroundColor: online ? 'rgba(42, 109, 65, 0.2)' : 'rgba(156, 58, 100, 0.2)',
+      color: online ? '#2a6d41' : '#9c3a64',
+      border: `1px solid ${online ? 'rgba(42, 109, 65, 0.3)' : 'rgba(156, 58, 100, 0.3)'}`,
     }),
     mainArea: {
       flex: 1,
@@ -559,7 +620,7 @@ export default function LiveEditor() {
     canvasWrapper: {
       maxWidth: '720px',
       width: '100%',
-      marginLeft: '4.5rem', // EXACT Notion alignment structure 
+      marginLeft: '4.5rem', // ALIGNED TO THE LEFT OF THE CANVAS [cite: 16]
       marginRight: 'auto',
       padding: '0 24px 80px 24px',
       display: 'flex',
@@ -567,7 +628,7 @@ export default function LiveEditor() {
     },
     pageIcon: {
       fontSize: '4.5rem',
-      marginTop: '-3.5rem',
+      marginTop: showCover ? '-3.5rem' : '1.5rem', // Dynamically pushes down when banner is hidden! [cite: 10]
       marginBottom: '1.5rem',
       width: '80px',
       height: '80px',
@@ -730,7 +791,7 @@ export default function LiveEditor() {
       {/* 1. NOTION-STYLE COLLAPSIBLE LEFT SIDEBAR   */}
       {/* ========================================== */}
       <aside style={styles.sidebar}>
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflowY: 'auto' }}>
+        <div style={styles.navGroupContainer}>
           
           {/* Workspace Switcher */}
           <div style={styles.workspaceHeader}>
@@ -833,12 +894,12 @@ export default function LiveEditor() {
           </div>
         </div>
 
-        {/* Sync Indicator Footer (Clean cloud sync block)  */}
+        {/* Sync Indicator Footer (Clean cloud sync block) */}
         <div style={styles.userFooter}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-            <div style={styles.userBadge}>P1</div>
+            <div style={styles.userBadge}>{TEST_USERNAME.substring(0, 2).toUpperCase()}</div>
             <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff' }}>{TEST_USERNAME}</span>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{TEST_USERNAME}</span>
               <span style={{ fontSize: '9px', color: '#787671' }}>Architect</span>
             </div>
           </div>
@@ -853,7 +914,7 @@ export default function LiveEditor() {
       {/* ========================================== */}
       <main style={styles.mainArea}>
         
-        {/* Top bar with co-editors presence list  */}
+        {/* Top bar with co-editors presence list */}
         <header style={styles.topHeader}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#787671' }}>
             <span>DocFlow Workspace</span>
@@ -867,11 +928,11 @@ export default function LiveEditor() {
                 const tint = getTintForUser(user.userId);
                 return (
                   <div
-                    key={user.userId}
+                    key={user.userId} // UNIQUE USER KEY TO ELIMINATE RECONCILIATION MERGES [cite: 142]
                     title={`${user.username} is editing`}
                     style={styles.avatarBubble(tint.bg, tint.text)}
                   >
-                    {user.username[0].toUpperCase()}
+                    {user.username.substring(0, 2).toUpperCase()}
                   </div>
                 );
               })}
