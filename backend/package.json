@@ -6,7 +6,7 @@
     "build": "nest build"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.1.2",
+    "@google/generative-ai": "^0.22.0",
     "@nestjs/common": "^10.0.0",
     "@nestjs/core": "^10.0.0",
     "@nestjs/platform-express": "^10.0.0",
