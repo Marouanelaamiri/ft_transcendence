@@ -4,9 +4,9 @@ services:
     container_name: ft_database
     restart: always
     environment:
-      POSTGRES_USER: ${DB_USER:-transcendence_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-supersecret}
-      POSTGRES_DB: ${DB_NAME:-transcendence_db}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     ports:
       - "5432:5432"
     volumes:
@@ -21,8 +21,7 @@ services:
       - "3000:3000"
       - "5555:5555"
     environment:
-      - DATABASE_URL=postgresql://${DB_USER:-transcendence_user}:${DB_PASSWORD:-supersecret}@database:5432/${DB_NAME:-transcendence_db}?schema=public 
-      #need to be removed from the docker-compose file and set in the .env file
+      - DATABASE_URL=${DATABASE_URL}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
     depends_on:
       - database
@@ -38,7 +37,7 @@ services:
     ports:
       - "5173:5173"
     environment:
-      - VITE_BACKEND_URL=http://localhost:3000
+      - VITE_BACKEND_URL=${VITE_BACKEND_URL}
     depends_on:
       - backend
     volumes:
