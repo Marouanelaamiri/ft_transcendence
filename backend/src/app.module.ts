@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { RealtimeGateway } from './realtime.gateway';
+import { DocumentModule } from'./modules/documents/document.module'; // ◄ Points to src/modules/documents/
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [RealtimeGateway],
+  imports: [
+    DocumentModule, // ◄ Handles DocumentGateway & DocumentService automatically
+  ],
+  controllers: [],
+  providers: [],
 })
 export class AppModule {}
-	
