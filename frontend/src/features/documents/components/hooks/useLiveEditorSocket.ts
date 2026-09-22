@@ -7,7 +7,7 @@ import {
   SyncEditPayload,
   SystemErrorPayload,
   UserPresence,
-} from '../../../../types/shared-websocket-types';
+} from '../../../../../../shared/types/shared-websocket-types';
 
 interface UseLiveEditorSocketProps {
   socket: Socket | null;
