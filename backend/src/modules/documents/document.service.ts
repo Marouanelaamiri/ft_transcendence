@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 
 export interface UserPresence {
   userId: string;
@@ -9,56 +9,41 @@ export interface UserPresence {
 export interface DocumentState {
   documentId: string;
   text: string;
-  revision: number;
 }
 
 @Injectable()
 export class DocumentService {
-  // In-memory document state storage
   private documents = new Map<string, DocumentState>();
-
-  // In-memory room presences: documentId -> Map<socketId, UserPresence>
   private roomPresences = new Map<string, Map<string, UserPresence>>();
-
-  // Map to trace socketId -> documentId for clean disconnect lookups
   private clientRoomMap = new Map<string, string>();
-
-  private genAI: GoogleGenerativeAI | null = null;
+  private ai: GoogleGenAI | null = null;
 
   constructor() {
-    const apiKey = process.env.GEMINI_API_KEY || '';
+    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
     if (apiKey) {
-      this.genAI = new GoogleGenerativeAI(apiKey);
+      this.ai = new GoogleGenAI({ apiKey });
     } else {
-      console.warn('⚠️ [DocumentService] GEMINI_API_KEY is not defined in environment variables.');
+      console.warn('[DocumentService] GEMINI_API_KEY is not defined.');
     }
   }
 
-  // --------------------------------------------------------------------------
-  // 1. Document State Management
-  // --------------------------------------------------------------------------
   getDocument(documentId: string): DocumentState {
     if (!this.documents.has(documentId)) {
       this.documents.set(documentId, {
         documentId,
-        text: `# ft_transcendence Collaborative Workspace\n\nWelcome to your unified teamspace!`,
-        revision: 0,
+        text: '# ft_transcendence Collaborative Workspace\n\nWelcome to your unified teamspace!',
       });
     }
     return this.documents.get(documentId)!;
   }
 
-  updateDocumentText(documentId: string, newText: string, revision: number): DocumentState {
+  updateDocumentText(documentId: string, newText: string): DocumentState {
     const doc = this.getDocument(documentId);
     doc.text = newText;
-    doc.revision = Math.max(doc.revision, revision);
     return doc;
   }
 
-  // --------------------------------------------------------------------------
-  // 2. Room & Client Presence Management
-  // --------------------------------------------------------------------------
-  addClientToRoom(documentId: string, socketId: string, presence: UserPresence) {
+  addClientToRoom(documentId: string, socketId: string, presence: UserPresence): void {
     if (!this.roomPresences.has(documentId)) {
       this.roomPresences.set(documentId, new Map());
     }
@@ -69,13 +54,10 @@ export class DocumentService {
   removeClient(socketId: string): string | null {
     const documentId = this.clientRoomMap.get(socketId);
     if (!documentId) return null;
-
     const roomMap = this.roomPresences.get(documentId);
     if (roomMap) {
       roomMap.delete(socketId);
-      if (roomMap.size === 0) {
-        this.roomPresences.delete(documentId);
-      }
+      if (roomMap.size === 0) this.roomPresences.delete(documentId);
     }
     this.clientRoomMap.delete(socketId);
     return documentId;
@@ -87,43 +69,36 @@ export class DocumentService {
     return Array.from(roomMap.values());
   }
 
-  // --------------------------------------------------------------------------
-  // 3. Gemini Streaming Service Integration
-  // --------------------------------------------------------------------------
   async streamAiResponse(
     prompt: string,
-    onChunk: (chunk: string, isComplete: boolean) => void,
-  ) {
-    if (!this.genAI) {
-      onChunk('Gemini API key is not configured on the backend server.', true);
+    onChunk: (chunk: string, isComplete: boolean, isError?: boolean) => void,
+  ): Promise<void> {
+    if (!this.ai) {
+      onChunk('Gemini API key is not configured on the backend server.', true, true);
       return;
     }
 
-    // Active model candidates attempted sequentially
-    const candidateModels = [
-		'models/gemini-3.6-flash'
-	];
+    try {
+      const responseStream = await this.ai.models.generateContentStream({
+        model: 'gemini-3.6-flash',
+        contents: prompt,
+        config: {
+          temperature: 0.3,
+          maxOutputTokens: 500,
+          systemInstruction: 'You are a precise, ultra-fast writing assistant. Output ONLY the requested text modification or summary without conversational filler.',
+        },
+      });
 
-    let lastError: any = null;
-
-    for (const modelName of candidateModels) {
-      try {
-        const model = this.genAI.getGenerativeModel({ model: modelName });
-        const result = await model.generateContentStream(prompt);
-
-        for await (const chunk of result.stream) {
-          onChunk(chunk.text(), false);
+      for await (const chunk of responseStream) {
+        if (chunk.text) {
+          onChunk(chunk.text, false, false);
         }
-        onChunk('', true);
-        return; // Streaming successful
-      } catch (err: any) {
-        console.warn(`⚠️ [DocumentService] Model '${modelName}' failed: ${err?.message || err}. Trying next model...`);
-        lastError = err;
       }
-    }
 
-    // Fallback if all candidates fail
-    const errorMsg = lastError?.message || 'Failed to generate response across available Gemini models.';
-    onChunk(`AI Stream Error: ${errorMsg}`, true);
+      onChunk('', true, false);
+    } catch (err: any) {
+      console.error('[DocumentService] AI stream failed:', err);
+      onChunk(`AI Stream Error: ${err?.message || err}`, true, true);
+    }
   }
 }

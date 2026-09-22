@@ -2,10 +2,11 @@
   "name": "backend",
   "version": "1.0.0",
   "scripts": {
-    "start:dev": "nest start --watch",
+    "start:dev":"npx prisma generate && nest start --watch",
     "build": "nest build"
   },
   "dependencies": {
+    "@google/genai": "^2.24.0",
     "@google/generative-ai": "^0.22.0",
     "@nestjs/common": "^10.0.0",
     "@nestjs/core": "^10.0.0",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@nestjs/cli": "^10.0.0",
+    "@types/node": "^26.6.2",
     "prisma": "^5.10.0",
     "typescript": "^5.1.3"
   }
