@@ -59,7 +59,6 @@ export interface DocumentEditPayload {
     to: { line: number; ch: number };
     text: string[]; // Lines of text inserted to replace the range   
   };
-  revision: number; // Monotonically increasing counter to resolve race conditions   
 }
 
 /**
@@ -107,7 +106,6 @@ export interface SyncEditPayload {
     to: { line: number; ch: number };
     text: string[];
   };
-  revision: number;
 }
 
 /**
