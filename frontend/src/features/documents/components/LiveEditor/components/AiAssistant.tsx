@@ -167,7 +167,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
           <div style={styles.emptyState}>
             <div style={styles.emptyTitle}>How can I help you today?</div>
             <div style={styles.emptySubtitle}>
-              Ask me to draft content, brainstorm ideas, or highlight text in your document to rewrite and translate it instantly.
+              Ask me something , bear in mind this model is slow af , but free 😆.
             </div>
           </div>
         )}

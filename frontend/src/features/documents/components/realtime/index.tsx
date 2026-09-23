@@ -159,7 +159,7 @@ export default function LiveEditor() {
             justifyContent: 'center',
             color: '#eaeaea',
             fontSize: '9px',
-            opacity: isHoveringEdge ? 1 : 0, // <-- CHANGED: Now completely invisible until hovered
+            opacity: isHoveringEdge ? 1 : 0,
             transition: 'opacity 0.2s',
             boxShadow: '-2px 0 5px rgba(0,0,0,0.1)',
           }}
