@@ -179,7 +179,7 @@ export function useLiveEditorSocket({
 				break;
 		}
 
-		console.info(`[AI Copilot] Sending inline ${actionType} request:`, targetPrompt); // <-- Add this line
+		console.info(`[AI Copilot] Sending inline ${actionType} request:`, targetPrompt);
 
 		socket.emit('ai:prompt', { documentId, userId, prompt: targetPrompt });
 	};

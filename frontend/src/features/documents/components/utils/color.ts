@@ -1,6 +1,5 @@
 /**
- * Notion-Style Pastel Color Mapping Utility
- * Matches the CSS hex-token spectrum in DESIGN.md.
+ * Notion-Style Pastel Color Mapping from Designs.md
  */
 
 export const pastelTints = [
