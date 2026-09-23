@@ -1,175 +1,233 @@
 import {
-  SubscribeMessage,
-  WebSocketGateway,
-  WebSocketServer,
-  OnGatewayConnection,
-  OnGatewayDisconnect,
-  ConnectedSocket,
-  MessageBody,
+	SubscribeMessage,
+	WebSocketGateway,
+	WebSocketServer,
+	OnGatewayConnection,
+	OnGatewayDisconnect,
+	ConnectedSocket,
+	MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 
 import {
-  ClientToServerEvents,
-  ServerToClientEvents,
-  JoinDocumentPayload,
-  DocumentEditPayload,
-  AIPromptPayload,
+	ClientToServerEvents,
+	ServerToClientEvents,
+	JoinDocumentPayload,
+	DocumentEditPayload,
+	AIPromptPayload,
 } from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
 import { AiService } from '../ai/ai.service';
 
-type DocumentSocket = Socket<
-  ClientToServerEvents,
-  ServerToClientEvents
->;
-
-type DocumentServer = Server<
-  ClientToServerEvents,
-  ServerToClientEvents
->;
+type DocumentSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
+type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
 @WebSocketGateway({
-  cors: {
-    origin: ['http://localhost:5173', 'http://localhost:3000'],
-    credentials: true,
-  },
+	cors: {
+		origin: ['http://localhost:5173', 'http://localhost:3000'],
+		credentials: true,
+	},
 })
 export class DocumentGateway
-  implements OnGatewayConnection, OnGatewayDisconnect
-{
-  @WebSocketServer()
-  server: DocumentServer;
+	implements OnGatewayConnection, OnGatewayDisconnect {
+	@WebSocketServer()
+	server: DocumentServer;
 
-  constructor(
-    private readonly documentService: DocumentService,
-    private readonly aiService: AiService,
-  ) {}
+	private aiRateLimitMap = new Map<string, number>();
+	// 1. Add map to track pending database writes per document
+	private pendingSaves = new Map<string, NodeJS.Timeout>();
 
-  handleConnection(client: DocumentSocket) {
-    console.log(`Client connected: ${client.id}`);
-  }
+	constructor(
+		private readonly documentService: DocumentService,
+		private readonly aiService: AiService,
+	) { }
 
-  handleDisconnect(client: DocumentSocket) {
-    console.log(`Client disconnected: ${client.id}`);
+	handleConnection(client: DocumentSocket) {
+		console.log(`Client connected: ${client.id}`);
+	}
 
-    const leftRoom = this.documentService.removeClient(client.id);
+	handleDisconnect(client: DocumentSocket) {
+		console.log(`Client disconnected: ${client.id}`);
 
-    if (leftRoom) {
-      client.leave(leftRoom);
-      this.broadcastPresence(leftRoom);
-    }
-  }
+		const leftRoom = this.documentService.removeClient(client.id);
 
-  @SubscribeMessage('doc:join')
-  handleJoin(
-    @ConnectedSocket() client: DocumentSocket,
-    @MessageBody() payload: JoinDocumentPayload,
-  ) {
-    const { documentId, userId, username } = payload;
+		if (leftRoom) {
+			client.leave(leftRoom);
+			this.broadcastPresence(leftRoom);
+		}
+	}
 
-    const previousRoom =
-      this.documentService.removeClient(client.id);
+	@SubscribeMessage('doc:join')
+	async handleJoin(
+		@ConnectedSocket() client: DocumentSocket,
+		@MessageBody() payload: JoinDocumentPayload,
+	) {
+		const { documentId, userId, username } = payload;
 
-    if (previousRoom) {
-      client.leave(previousRoom);
-      this.broadcastPresence(previousRoom);
-    }
+		const previousRoom = this.documentService.removeClient(client.id);
 
-    client.join(documentId);
+		if (previousRoom) {
+			client.leave(previousRoom);
+			this.broadcastPresence(previousRoom);
+		}
 
-    this.documentService.addClientToRoom(
-      documentId,
-      client.id,
-      {
-        userId,
-        username,
-      },
-    );
+		client.join(documentId);
 
-    this.broadcastPresence(documentId);
+		this.documentService.addClientToRoom(documentId, client.id, {
+			userId,
+			username,
+		});
 
-    const currentDoc =
-      this.documentService.getDocument(documentId);
+		this.broadcastPresence(documentId);
 
-    client.emit('doc:sync', {
-      documentId,
-      changes: {
-        from: { line: 0, ch: 0 },
-        to: { line: 0, ch: 0 },
-        text: currentDoc.text.split('\n'),
-      },
-    });
-  }
+		try {
+			const currentDoc = await this.documentService.getDocument(documentId);
 
-  @SubscribeMessage('doc:leave')
-  handleLeave(
-    @ConnectedSocket() client: DocumentSocket,
-    @MessageBody() documentId: string,
-  ) {
-    client.leave(documentId);
+			client.emit('doc:sync', {
+				documentId,
+				changes: {
+					from: { line: 0, ch: 0 },
+					to: { line: 0, ch: 0 },
+					text: currentDoc.text.split('\n'),
+				},
+			});
+		} catch (error: unknown) {
+			const message =
+				error instanceof Error ? error.message : 'Error fetching document';
 
-    this.documentService.removeClient(client.id);
-    this.broadcastPresence(documentId);
-  }
+			client.emit('system:error', {
+				code: 'NOT_FOUND',
+				message,
+				timestamp: new Date().toISOString(),
+			});
+		}
+	}
+	
+	@SubscribeMessage('doc:typing')
+	handleTyping(
+		@ConnectedSocket() client: DocumentSocket,
+		@MessageBody() payload: { documentId: string; username: string },
+	) {
+		// Instantly broadcast the typing lock to all OTHER users in the room
+		client.to(payload.documentId).emit('doc:typing', payload.username);
+	}
 
-  @SubscribeMessage('doc:edit')
-  handleEdit(
-    @ConnectedSocket() client: DocumentSocket,
-    @MessageBody() payload: DocumentEditPayload,
-  ) {
-    const { documentId, changes } = payload;
+	@SubscribeMessage('doc:leave')
+	handleLeave(@ConnectedSocket() client: DocumentSocket) {
+		// Authoritative cleanup: clean up whatever room the server registered for this client
+		const leftRoom = this.documentService.removeClient(client.id);
 
-    if (changes?.text) {
-      this.documentService.updateDocumentText(
-        documentId,
-        changes.text.join('\n'),
-      );
-    }
+		if (leftRoom) {
+			client.leave(leftRoom);
+			this.broadcastPresence(leftRoom);
+		}
+	}
 
-    client.to(documentId).emit('doc:sync', payload);
-  }
+	@SubscribeMessage('doc:edit')
+	async handleEdit(
+		@ConnectedSocket() client: DocumentSocket,
+		@MessageBody() payload: DocumentEditPayload,
+	) {
+		const { documentId, changes } = payload;
 
-  @SubscribeMessage('ai:prompt')
-  async handleAiPrompt(
-    @ConnectedSocket() client: DocumentSocket,
-    @MessageBody() payload: AIPromptPayload,
-  ) {
-    const { documentId, prompt } = payload;
+		// Authorization: reject edits if the socket has not joined this room
+		if (!client.rooms.has(documentId)) {
+			client.emit('system:error', {
+				code: 'UNAUTHORIZED',
+				message: `Socket is not registered in document room ${documentId}`,
+				timestamp: new Date().toISOString(),
+			});
+			return;
+		}
 
-    try {
-      await this.aiService.streamAiResponse(
-        prompt,
-        (chunkText: string, isComplete: boolean) => {
-          client.emit('ai:stream_chunk', {
-            documentId,
-            chunk: chunkText,
-            isComplete,
-          });
-        },
-      );
-    } catch (error: unknown) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Error executing AI prompt stream.';
+		// 1. INSTANT BROADCAST: Send text to peers immediately so the UI doesn't lag
+		client.to(documentId).emit('doc:sync', payload);
 
-      client.emit('system:error', {
-        code: 'AI_STREAM_ERROR',
-        message,
-        timestamp: new Date().toISOString(),
-      });
-    }
-  }
+		// 2. DATABASE DEBOUNCE: Delay the PostgreSQL write
+		if (changes?.text) {
+			// Clear the previous pending save if it exists
+			if (this.pendingSaves.has(documentId)) {
+				clearTimeout(this.pendingSaves.get(documentId));
+			}
 
-  private broadcastPresence(documentId: string) {
-    const activeUsers =
-      this.documentService.getRoomPresences(documentId);
+			// Create a new timer that waits 2 seconds after the last edit before writing to the DB
+			const timeoutId = setTimeout(async () => {
+				try {
+					await this.documentService.updateDocumentText(
+						documentId,
+						changes.text.join('\n'),
+					);
+					// Cleanup the map once successfully saved
+					this.pendingSaves.delete(documentId);
+				} catch (error: unknown) {
+					console.error(`[DB Save Error] Failed to persist document ${documentId}:`, error);
+				}
+			}, 2000); // 2000ms delay
 
-    this.server.to(documentId).emit('room:presence', {
-      documentId,
-      activeUsers,
-    });
-  }
+			this.pendingSaves.set(documentId, timeoutId);
+		}
+	}
+
+	@SubscribeMessage('ai:prompt')
+	async handleAiPrompt(
+		@ConnectedSocket() client: DocumentSocket,
+		@MessageBody() payload: AIPromptPayload,
+	) {
+		const { documentId, prompt } = payload;
+
+		// 1. Rate Limiting Check (5-second cooldown)
+		const now = Date.now();
+		const lastRequestTime = this.aiRateLimitMap.get(client.id) || 0;
+
+		if (now - lastRequestTime < 5000) {
+			client.emit('system:error', {
+				code: 'RATE_LIMIT_EXCEEDED',
+				message: 'Please wait 5 seconds before sending another AI request.',
+				timestamp: new Date().toISOString(),
+			});
+			return;
+		}
+		this.aiRateLimitMap.set(client.id, now);
+
+		// 2. Authorization Check
+		if (!client.rooms.has(documentId)) {
+			client.emit('system:error', {
+				code: 'UNAUTHORIZED',
+				message: `Socket is not registered in document room ${documentId}`,
+				timestamp: new Date().toISOString(),
+			});
+			return;
+		}
+
+		// 3. Execute AI Stream
+		try {
+			await this.aiService.streamAiResponse(
+				prompt,
+				(chunkText: string, isComplete: boolean) => {
+					client.emit('ai:stream_chunk', {
+						documentId,
+						chunk: chunkText,
+						isComplete,
+					});
+				},
+			);
+		} catch (error: unknown) {
+			const message = error instanceof Error ? error.message : 'Error executing AI prompt stream.';
+			client.emit('system:error', {
+				code: 'AI_STREAM_ERROR',
+				message,
+				timestamp: new Date().toISOString(),
+			});
+		}
+	}
+
+	private broadcastPresence(documentId: string) {
+		const activeUsers = this.documentService.getRoomPresences(documentId);
+
+		this.server.to(documentId).emit('room:presence', {
+			documentId,
+			activeUsers,
+		});
+	}
 }

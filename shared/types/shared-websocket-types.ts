@@ -6,13 +6,13 @@
  */
 
 export interface UserPresence {
-  userId: string;
-  username: string;
-  avatarUrl?: string;
-  cursor?: {
-    line: number;
-    ch: number;
-  };
+	userId: string;
+	username: string;
+	avatarUrl?: string;
+	cursor?: {
+		line: number;
+		ch: number;
+	};
 }
 
 // ============================================================================
@@ -20,36 +20,36 @@ export interface UserPresence {
 // ============================================================================
 
 export interface JoinDocumentPayload {
-  documentId: string;
-  userId: string;
-  username: string;
+	documentId: string;
+	userId: string;
+	username: string;
 }
 
 export interface CursorMovePayload {
-  documentId: string;
-  userId: string;
-  line: number;
-  ch: number;
+	documentId: string;
+	userId: string;
+	line: number;
+	ch: number;
 }
 
 export interface DocumentEditPayload {
-  documentId: string;
-  userId: string;
-  changes: {
-    from: { line: number; ch: number };
-    to: { line: number; ch: number };
-    text: string[];
-  };
+	documentId: string;
+	userId: string;
+	changes: {
+		from: { line: number; ch: number };
+		to: { line: number; ch: number };
+		text: string[];
+	};
 }
 
 export interface AIPromptPayload {
-  documentId: string;
-  userId: string;
-  prompt: string;
-  contextRange?: {
-    startLine: number;
-    endLine: number;
-  };
+	documentId: string;
+	userId: string;
+	prompt: string;
+	contextRange?: {
+		startLine: number;
+		endLine: number;
+	};
 }
 
 // ============================================================================
@@ -57,15 +57,15 @@ export interface AIPromptPayload {
 // ============================================================================
 
 export interface RoomPresencePayload {
-  documentId: string;
-  activeUsers: UserPresence[];
+	documentId: string;
+	activeUsers: UserPresence[];
 }
 
 export interface SyncCursorPayload {
-  userId: string;
-  username: string;
-  line: number;
-  ch: number;
+	userId: string;
+	username: string;
+	line: number;
+	ch: number;
 }
 
 /**
@@ -77,29 +77,31 @@ export interface SyncCursorPayload {
  * originate from another user.
  */
 export interface SyncEditPayload {
-  documentId: string;
-  userId?: string;
-  changes: {
-    from: { line: number; ch: number };
-    to: { line: number; ch: number };
-    text: string[];
-  };
+	documentId: string;
+	userId?: string;
+	changes: {
+		from: { line: number; ch: number };
+		to: { line: number; ch: number };
+		text: string[];
+	};
 }
 
 export interface AIStreamChunkPayload {
-  documentId: string;
-  chunk: string;
-  isComplete: boolean;
+	documentId: string;
+	chunk: string;
+	isComplete: boolean;
 }
 
 export interface SystemErrorPayload {
-  code:
-    | 'MODERATION_BLOCKED'
-    | 'RATE_LIMIT_EXCEEDED'
-    | 'UNAUTHORIZED'
-    | 'AI_STREAM_ERROR';
-  message: string;
-  timestamp: string;
+	code:
+	| 'MODERATION_BLOCKED'
+	| 'RATE_LIMIT_EXCEEDED'
+	| 'UNAUTHORIZED'
+	| 'AI_STREAM_ERROR'
+	| 'NOT_FOUND'
+	| 'SYSTEM_ERROR';
+	message: string;
+	timestamp?: string;
 }
 
 // ============================================================================
@@ -107,17 +109,19 @@ export interface SystemErrorPayload {
 // ============================================================================
 
 export interface ClientToServerEvents {
-  'doc:join': (payload: JoinDocumentPayload) => void;
-  'doc:leave': (documentId: string) => void;
-  'cursor:move': (payload: CursorMovePayload) => void;
-  'doc:edit': (payload: DocumentEditPayload) => void;
-  'ai:prompt': (payload: AIPromptPayload) => void;
+	'doc:typing': (payload: { documentId: string; username: string }) => void;
+	'doc:join': (payload: JoinDocumentPayload) => void;
+	'doc:leave': (documentId: string) => void;
+	'cursor:move': (payload: CursorMovePayload) => void;
+	'doc:edit': (payload: DocumentEditPayload) => void;
+	'ai:prompt': (payload: AIPromptPayload) => void;
 }
 
 export interface ServerToClientEvents {
-  'room:presence': (payload: RoomPresencePayload) => void;
-  'cursor:sync': (payload: SyncCursorPayload) => void;
-  'doc:sync': (payload: SyncEditPayload) => void;
-  'ai:stream_chunk': (payload: AIStreamChunkPayload) => void;
-  'system:error': (payload: SystemErrorPayload) => void;
+	'doc:typing': (username: string) => void;
+	'room:presence': (payload: RoomPresencePayload) => void;
+	'cursor:sync': (payload: SyncCursorPayload) => void;
+	'doc:sync': (payload: SyncEditPayload) => void;
+	'ai:stream_chunk': (payload: AIStreamChunkPayload) => void;
+	'system:error': (payload: SystemErrorPayload) => void;
 }

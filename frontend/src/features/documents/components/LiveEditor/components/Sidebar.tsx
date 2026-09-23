@@ -294,7 +294,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
         <span style={styles.connectionPill(isConnected)}>
-          <span>{isConnected ? '☁️ Synced' : '⚠️ Offline'}</span>
+          <span>{isConnected ? '🌐 Online' : '⚠️ Offline'}</span>
         </span>
       </div>
     </aside>

@@ -1,13 +1,17 @@
-FROM node:20-alpine
+# Inside frontend/Dockerfile
+FROM node:18-alpine
 
 WORKDIR /app
 
-COPY package*.json ./
+# Copy shared types FIRST
+COPY shared/ ./shared/
 
+# Copy frontend config and install
+COPY frontend/package*.json ./frontend/
+WORKDIR /app/frontend
 RUN npm install
 
-COPY . .
+# Copy the rest of the frontend code
+COPY frontend/ ./
 
-EXPOSE 5173
-
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+CMD ["npm", "run", "dev"]
