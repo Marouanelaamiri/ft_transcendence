@@ -27,6 +27,7 @@ services:
       - database
     volumes:
       - ./backend:/app
+      - ./shared:/app/shared:ro
       - /app/node_modules
 
   frontend:
@@ -42,7 +43,5 @@ services:
       - backend
     volumes:
       - ./frontend:/app
+      - ./shared:/app/shared:ro
       - /app/node_modules
-
-volumes:
-  pgdata:

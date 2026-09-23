@@ -8,8 +8,27 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
+
+import {
+  ClientToServerEvents,
+  ServerToClientEvents,
+  JoinDocumentPayload,
+  DocumentEditPayload,
+  AIPromptPayload,
+} from '../../../shared/types/shared-websocket-types';
+
 import { DocumentService } from './document.service';
-import { AiService } from '../ai/ai.service'; // <-- Import AiService
+import { AiService } from '../ai/ai.service';
+
+type DocumentSocket = Socket<
+  ClientToServerEvents,
+  ServerToClientEvents
+>;
+
+type DocumentServer = Server<
+  ClientToServerEvents,
+  ServerToClientEvents
+>;
 
 @WebSocketGateway({
   cors: {
@@ -21,20 +40,22 @@ export class DocumentGateway
   implements OnGatewayConnection, OnGatewayDisconnect
 {
   @WebSocketServer()
-  server: Server;
+  server: DocumentServer;
 
   constructor(
     private readonly documentService: DocumentService,
-    private readonly aiService: AiService, // <-- Inject AiService here
+    private readonly aiService: AiService,
   ) {}
 
-  handleConnection(client: Socket) {
+  handleConnection(client: DocumentSocket) {
     console.log(`Client connected: ${client.id}`);
   }
 
-  handleDisconnect(client: Socket) {
+  handleDisconnect(client: DocumentSocket) {
     console.log(`Client disconnected: ${client.id}`);
+
     const leftRoom = this.documentService.removeClient(client.id);
+
     if (leftRoom) {
       client.leave(leftRoom);
       this.broadcastPresence(leftRoom);
@@ -42,12 +63,14 @@ export class DocumentGateway
   }
 
   @SubscribeMessage('doc:join')
-  async handleJoin(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { documentId: string; userId: string; username: string },
+  handleJoin(
+    @ConnectedSocket() client: DocumentSocket,
+    @MessageBody() payload: JoinDocumentPayload,
   ) {
     const { documentId, userId, username } = payload;
-    const previousRoom = this.documentService.removeClient(client.id);
+
+    const previousRoom =
+      this.documentService.removeClient(client.id);
 
     if (previousRoom) {
       client.leave(previousRoom);
@@ -55,10 +78,21 @@ export class DocumentGateway
     }
 
     client.join(documentId);
-    this.documentService.addClientToRoom(documentId, client.id, { userId, username });
+
+    this.documentService.addClientToRoom(
+      documentId,
+      client.id,
+      {
+        userId,
+        username,
+      },
+    );
+
     this.broadcastPresence(documentId);
 
-    const currentDoc = await this.documentService.getDocument(documentId);
+    const currentDoc =
+      this.documentService.getDocument(documentId);
+
     client.emit('doc:sync', {
       documentId,
       changes: {
@@ -70,33 +104,41 @@ export class DocumentGateway
   }
 
   @SubscribeMessage('doc:leave')
-  handleLeave(@ConnectedSocket() client: Socket, @MessageBody() documentId: string) {
+  handleLeave(
+    @ConnectedSocket() client: DocumentSocket,
+    @MessageBody() documentId: string,
+  ) {
     client.leave(documentId);
+
     this.documentService.removeClient(client.id);
     this.broadcastPresence(documentId);
   }
 
   @SubscribeMessage('doc:edit')
-  async handleEdit(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { documentId: string; userId: string; changes: { text: string[] } },
+  handleEdit(
+    @ConnectedSocket() client: DocumentSocket,
+    @MessageBody() payload: DocumentEditPayload,
   ) {
     const { documentId, changes } = payload;
+
     if (changes?.text) {
-      await this.documentService.updateDocumentText(documentId, changes.text.join('\n'));
+      this.documentService.updateDocumentText(
+        documentId,
+        changes.text.join('\n'),
+      );
     }
+
     client.to(documentId).emit('doc:sync', payload);
   }
 
   @SubscribeMessage('ai:prompt')
   async handleAiPrompt(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { documentId: string; userId: string; prompt: string },
+    @ConnectedSocket() client: DocumentSocket,
+    @MessageBody() payload: AIPromptPayload,
   ) {
     const { documentId, prompt } = payload;
 
     try {
-      // Stream chunks directly using the optimized AiService
       await this.aiService.streamAiResponse(
         prompt,
         (chunkText: string, isComplete: boolean) => {
@@ -107,16 +149,27 @@ export class DocumentGateway
           });
         },
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Error executing AI prompt stream.';
+
       client.emit('system:error', {
         code: 'AI_STREAM_ERROR',
-        message: error?.message || 'Error executing AI prompt stream.',
+        message,
+        timestamp: new Date().toISOString(),
       });
     }
   }
 
   private broadcastPresence(documentId: string) {
-    const activeUsers = this.documentService.getRoomPresences(documentId);
-    this.server.to(documentId).emit('room:presence', { documentId, activeUsers });
+    const activeUsers =
+      this.documentService.getRoomPresences(documentId);
+
+    this.server.to(documentId).emit('room:presence', {
+      documentId,
+      activeUsers,
+    });
   }
 }

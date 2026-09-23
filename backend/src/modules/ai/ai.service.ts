@@ -3,33 +3,66 @@ import { GoogleGenAI } from '@google/genai';
 
 @Injectable()
 export class AiService {
-  private ai: GoogleGenAI;
+  private readonly ai: GoogleGenAI | null = null;
 
   constructor() {
-    this.ai = new GoogleGenAI({});
+    const apiKey =
+      process.env.GEMINI_API_KEY ||
+      process.env.GOOGLE_API_KEY ||
+      '';
+
+    if (!apiKey) {
+      console.warn(
+        '[AiService] GEMINI_API_KEY / GOOGLE_API_KEY is not defined.',
+      );
+      return;
+    }
+
+    this.ai = new GoogleGenAI({ apiKey });
   }
 
   async streamAiResponse(
     prompt: string,
     onChunk: (text: string, isComplete: boolean) => void,
-  ) {
-    const responseStream = await this.ai.models.generateContentStream({
-      model: 'gemini-3.6-flash',
-      contents: prompt,
-      config: {
-        temperature: 0.3,
-        maxOutputTokens: 500,
-        systemInstruction:
-          'You are a precise, ultra-fast writing assistant. Output ONLY the requested text modification or summary without conversational filler.',
-      },
-    });
-
-    for await (const chunk of responseStream) {
-      if (chunk.text) {
-        onChunk(chunk.text, false);
-      }
+  ): Promise<void> {
+    if (!this.ai) {
+      throw new Error(
+        'Gemini API key is not configured on the backend server.',
+      );
     }
 
-    onChunk('', true);
+    if (!prompt.trim()) {
+      throw new Error('AI prompt cannot be empty.');
+    }
+
+    try {
+      const responseStream = await this.ai.models.generateContentStream({
+        model: 'gemini-3.6-flash',
+        contents: prompt,
+        config: {
+          temperature: 0.3,
+          maxOutputTokens: 500,
+          systemInstruction:
+            'You are a precise, ultra-fast writing assistant. Output ONLY the requested text modification or summary without conversational filler.',
+        },
+      });
+
+      for await (const chunk of responseStream) {
+        if (chunk.text) {
+          onChunk(chunk.text, false);
+        }
+      }
+
+      onChunk('', true);
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Unknown error while generating AI response.';
+
+      console.error('[AiService] AI stream failed:', message);
+
+      throw new Error(`AI Stream Error: ${message}`);
+    }
   }
 }

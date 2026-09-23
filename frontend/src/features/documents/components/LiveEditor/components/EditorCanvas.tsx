@@ -3,7 +3,7 @@
 /** @jsxFrag React.Fragment */
 
 import React, { useState, useEffect } from 'react';
-import { UserPresence } from '../../../../../../../shared/types/shared-websocket-types';
+import { UserPresence } from '../../../../../../shared/types/shared-websocket-types';
 import { getTintForUser } from '../../utils/color';
 
 declare global {
