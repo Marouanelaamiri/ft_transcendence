@@ -3,31 +3,37 @@
 /** @jsxFrag React.Fragment */
 
 import React, { useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
 import { useLiveEditorSocket } from '../hooks/useLiveEditorSocket';
 import { Sidebar } from '../LiveEditor/components/Sidebar';
 import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
 
-// Local JSX fallback
-declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      [elemName: string]: any;
-    }
-  }
-}
-
-const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-const urlUser = params ? params.get('user') : '';
-const urlUsername = params ? params.get('username') : '';
-
-const TEST_DOCUMENT_ID = 'doc-test-123';
-const TEST_USER_ID = urlUser ? `user-${urlUser.toLowerCase()}` : `user-p1`;
-const TEST_USERNAME = urlUsername || (urlUser ? `${urlUser.toUpperCase()}` : `Person 1 Dev`);
-
 export default function LiveEditor() {
   const { socket, isConnected } = useSocket();
+
+  // 1. Get the document ID from the route path
+  const { documentId } = useParams<{ documentId: string }>();
+  
+  // 2. Get the user from the query parameters (e.g., ?user=shaco)
+  const [searchParams] = useSearchParams();
+  const urlUser = searchParams.get('user');
+
+  // 3. Keep the random ID fallback for when you don't type a custom name
+  const [randomSessionId] = useState(() => {
+    let id = sessionStorage.getItem('temp_user_id');
+    if (!id) {
+      id = `temp-user-${Math.random().toString(36).substring(2, 9)}`;
+      sessionStorage.setItem('temp_user_id', id);
+    }
+    return id;
+  });
+
+  // 4. If ?user= exists, use it. Otherwise, use the random session ID.
+  const activeDocumentId = documentId || 'doc-test-123';
+  const activeUserId = urlUser ? `user-${urlUser.toLowerCase()}` : randomSessionId;
+  const activeUsername = urlUser ? urlUser.toUpperCase() : `User-${randomSessionId.substring(10)}`;
 
   const {
     documentText,
@@ -39,12 +45,13 @@ export default function LiveEditor() {
     handleEditorChange,
     sendAiPrompt,
     sendContextAction,
+	lockedBy, // --- NEW: EXPORT THE LOCK STATE --- --- IGNORE ---
   } = useLiveEditorSocket({
     socket,
     isConnected,
-    documentId: TEST_DOCUMENT_ID,
-    userId: TEST_USER_ID,
-    username: TEST_USERNAME,
+    documentId: activeDocumentId,
+    userId: activeUserId,
+    username: activeUsername, // Pass the chosen username down to the hook
   });
 
   const [title, setTitle] = useState<string>('System Design & Monolith Blueprint');
@@ -106,7 +113,7 @@ export default function LiveEditor() {
 
       <Sidebar
         title={title}
-        username={TEST_USERNAME}
+        username={activeUsername}
         isConnected={isConnected}
         showCover={showCover}
         setShowCover={setShowCover}
@@ -115,6 +122,7 @@ export default function LiveEditor() {
       />
 
       <EditorCanvas
+	  	lockedBy={lockedBy} // --- NEW: PASS THE LOCK STATE TO THE EDITOR --- --- IGNORE ---	
         title={title}
         setTitle={setTitle}
         content={documentText}

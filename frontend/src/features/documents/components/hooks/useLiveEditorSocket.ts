@@ -33,156 +33,164 @@ export function useLiveEditorSocket({
     `# ft_transcendence Collaborative Workspace\n\nWelcome to your unified teamspace! This platform combines real-time document synchronization with database relations and an AI Copilot.\n\nHighlight any text in this editor and right-click to trigger the context-aware AI tools!`,
   );
 
-  const [activeUsers, setActiveUsers] =
-    useState<UserPresence[]>([]);
+  const [activeUsers, setActiveUsers] = useState<UserPresence[]>([]);
+  const [aiResponse, setAiResponse] = useState<string>('');
+  const [isAiStreaming, setIsAiStreaming] = useState<boolean>(false);
+  const [systemAlert, setSystemAlert] = useState<{
+    message: string;
+    type: 'error' | 'success';
+  } | null>(null);
 
-  const [aiResponse, setAiResponse] =
-    useState<string>('');
+  // --- NEW PESSIMISTIC LOCK STATE ---
+  const [lockedBy, setLockedBy] = useState<string | null>(null);
+  const lockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  
+  const debouncerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const aiTargetRef = useRef<'sidebar' | 'inline'>('sidebar');
+  const alertTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inlineContextRef = useRef<{ pre: string; post: string } | null>(null);
+  const inlineAccumulatorRef = useRef<string>('');
 
-  const [isAiStreaming, setIsAiStreaming] =
-    useState<boolean>(false);
+  useEffect(() => {
+    if (!isConnected || !socket) return;
 
-  const [systemAlert, setSystemAlert] =
-    useState<{
-      message: string;
-      type: 'error' | 'success';
-    } | null>(null);
-
-  const debouncerRef =
-    useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const textareaRef =
-    useRef<HTMLTextAreaElement | null>(null);
-
-  const aiTargetRef =
-    useRef<'sidebar' | 'inline'>('sidebar');
-  const alertTimeoutRef =
-  	useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inlineContextRef =
-    useRef<{ pre: string; post: string } | null>(null);
-
-  const inlineAccumulatorRef =
-    useRef<string>('');
-
- useEffect(() => {
-  if (!isConnected || !socket) return;
-
-  socket.emit('doc:join', {
-    documentId,
-    userId,
-    username,
-  });
-
-  const handlePresence = (payload: RoomPresencePayload) => {
-    if (payload.documentId === documentId) {
-      setActiveUsers(payload.activeUsers);
-    }
-  };
-
-  const handleDocumentSync = (payload: SyncEditPayload) => {
-    if (payload.userId === userId) return;
-
-    if (payload.changes?.text) {
-      const nextText = payload.changes.text.join('\n');
-      const textarea = textareaRef.current;
-
-      const start = textarea?.selectionStart ?? 0;
-      const end = textarea?.selectionEnd ?? 0;
-
-      setDocumentText(nextText);
-
-      if (textarea) {
-        requestAnimationFrame(() => {
-          textarea.selectionStart = start;
-          textarea.selectionEnd = end;
-        });
-      }
-    }
-  };
-
-  const handleAiStream = (payload: AIStreamChunkPayload) => {
-    if (payload.documentId !== documentId) return;
-
-    setIsAiStreaming(!payload.isComplete);
-
-    if (aiTargetRef.current === 'sidebar') {
-      setAiResponse((prev) => prev + payload.chunk);
-    } else if (
-      aiTargetRef.current === 'inline' &&
-      inlineContextRef.current
-    ) {
-      inlineAccumulatorRef.current += payload.chunk;
-
-      const newDocText =
-        inlineContextRef.current.pre +
-        inlineAccumulatorRef.current +
-        inlineContextRef.current.post;
-
-      setDocumentText(newDocText);
-
-      socket.emit('doc:edit', {
-        documentId,
-        userId,
-        changes: {
-          from: { line: 0, ch: 0 },
-          to: { line: 0, ch: 0 },
-          text: newDocText.split('\n'),
-        },
-      });
-    }
-  };
-
-  const handleSystemError = (payload: SystemErrorPayload) => {
-    setSystemAlert({
-      message: `[${payload.code}] ${payload.message}`,
-      type: 'error',
+    socket.emit('doc:join', {
+      documentId,
+      userId,
+      username,
     });
 
-    if (alertTimeoutRef.current) {
-      clearTimeout(alertTimeoutRef.current);
-    }
+    const handlePresence = (payload: RoomPresencePayload) => {
+      if (payload.documentId === documentId) {
+        setActiveUsers(payload.activeUsers);
+      }
+    };
 
-    alertTimeoutRef.current = setTimeout(() => {
-      setSystemAlert(null);
-      alertTimeoutRef.current = null;
-    }, 5000);
-  };
+    const handleDocumentSync = (payload: SyncEditPayload) => {
+      if (payload.userId === userId) return;
 
-  socket.on('room:presence', handlePresence);
-  socket.on('doc:sync', handleDocumentSync);
-  socket.on('ai:stream_chunk', handleAiStream);
-  socket.on('system:error', handleSystemError);
+      if (payload.changes?.text) {
+        const nextText = payload.changes.text.join('\n');
+        const textarea = textareaRef.current;
 
-  return () => {
-    socket.off('room:presence', handlePresence);
-    socket.off('doc:sync', handleDocumentSync);
-    socket.off('ai:stream_chunk', handleAiStream);
-    socket.off('system:error', handleSystemError);
+        const start = textarea?.selectionStart ?? 0;
+        const end = textarea?.selectionEnd ?? 0;
 
-    if (debouncerRef.current) {
-      clearTimeout(debouncerRef.current);
-      debouncerRef.current = null;
-    }
+        setDocumentText(nextText);
 
-    if (alertTimeoutRef.current) {
-      clearTimeout(alertTimeoutRef.current);
-      alertTimeoutRef.current = null;
-    }
+        if (textarea) {
+          requestAnimationFrame(() => {
+            textarea.selectionStart = start;
+            textarea.selectionEnd = end;
+          });
+        }
+      }
+    };
 
-    if (socket.connected) {
-      socket.emit('doc:leave', documentId);
-    }
-  };
-}, [isConnected, socket, documentId, userId, username]);
+    const handleAiStream = (payload: AIStreamChunkPayload) => {
+      if (payload.documentId !== documentId) return;
 
-  const handleEditorChange = (
-    newContent: string,
-  ) => {
+      setIsAiStreaming(!payload.isComplete);
+
+      if (aiTargetRef.current === 'sidebar') {
+        setAiResponse((prev) => prev + payload.chunk);
+      } else if (
+        aiTargetRef.current === 'inline' &&
+        inlineContextRef.current
+      ) {
+        inlineAccumulatorRef.current += payload.chunk;
+
+        const newDocText =
+          inlineContextRef.current.pre +
+          inlineAccumulatorRef.current +
+          inlineContextRef.current.post;
+
+        setDocumentText(newDocText);
+
+        socket.emit('doc:edit', {
+          documentId,
+          userId,
+          changes: {
+            from: { line: 0, ch: 0 },
+            to: { line: 0, ch: 0 },
+            text: newDocText.split('\n'),
+          },
+        });
+      }
+    };
+
+    const handleSystemError = (payload: SystemErrorPayload) => {
+      setSystemAlert({
+        message: `[${payload.code}] ${payload.message}`,
+        type: 'error',
+      });
+
+      if (alertTimeoutRef.current) {
+        clearTimeout(alertTimeoutRef.current);
+      }
+
+      alertTimeoutRef.current = setTimeout(() => {
+        setSystemAlert(null);
+        alertTimeoutRef.current = null;
+      }, 5000);
+    };
+
+    const handleTypingLock = (typingUsername: string) => {
+      setLockedBy(typingUsername);
+      
+      if (lockTimeoutRef.current) {
+        clearTimeout(lockTimeoutRef.current);
+      }
+      
+      // Auto-release the lock if they stop typing for 1.5 seconds
+      lockTimeoutRef.current = setTimeout(() => {
+        setLockedBy(null);
+      }, 1500);
+    };
+
+    socket.on('room:presence', handlePresence);
+    socket.on('doc:sync', handleDocumentSync);
+    socket.on('ai:stream_chunk', handleAiStream);
+    socket.on('system:error', handleSystemError);
+    socket.on('doc:typing', handleTypingLock);
+
+    return () => {
+      socket.off('room:presence', handlePresence);
+      socket.off('doc:sync', handleDocumentSync);
+      socket.off('ai:stream_chunk', handleAiStream);
+      socket.off('system:error', handleSystemError);
+      socket.off('doc:typing', handleTypingLock);
+
+      if (debouncerRef.current) {
+        clearTimeout(debouncerRef.current);
+        debouncerRef.current = null;
+      }
+
+      if (alertTimeoutRef.current) {
+        clearTimeout(alertTimeoutRef.current);
+        alertTimeoutRef.current = null;
+      }
+
+      if (lockTimeoutRef.current) {
+        clearTimeout(lockTimeoutRef.current);
+        lockTimeoutRef.current = null;
+      }
+
+      if (socket.connected) {
+        socket.emit('doc:leave', documentId);
+      }
+    };
+  }, [isConnected, socket, documentId, userId, username]);
+
+  const handleEditorChange = (newContent: string) => {
     setDocumentText(newContent);
 
     if (!isConnected || !socket) {
       return;
     }
+
+    socket.emit('doc:typing', { documentId, username });
 
     if (debouncerRef.current) {
       clearTimeout(debouncerRef.current);
@@ -199,28 +207,18 @@ export function useLiveEditorSocket({
         },
       };
 
-      socket.emit(
-        'doc:edit',
-        editPayload,
-      );
+      socket.emit('doc:edit', editPayload);
 
       debouncerRef.current = null;
     }, 500);
   };
 
-  const sendAiPrompt = (
-    promptToSend: string,
-  ) => {
-    if (
-      !promptToSend.trim() ||
-      !isConnected ||
-      !socket
-    ) {
+  const sendAiPrompt = (promptToSend: string) => {
+    if (!promptToSend.trim() || !isConnected || !socket) {
       return;
     }
 
     aiTargetRef.current = 'sidebar';
-
     setAiResponse('');
     setIsAiStreaming(true);
 
@@ -232,33 +230,21 @@ export function useLiveEditorSocket({
   };
 
   const sendContextAction = (
-    actionType:
-      | 'summarize'
-      | 'rewrite'
-      | 'translate',
+    actionType: 'summarize' | 'rewrite' | 'translate',
     selectedText: string,
     startIndex: number,
     endIndex: number,
     langCode?: 'EN' | 'FR' | 'AR',
   ) => {
-    if (
-      !selectedText.trim() ||
-      !isConnected ||
-      !socket
-    ) {
+    if (!selectedText.trim() || !isConnected || !socket) {
       return;
     }
 
     aiTargetRef.current = 'inline';
 
     inlineContextRef.current = {
-      pre: documentText.substring(
-        0,
-        startIndex,
-      ),
-      post: documentText.substring(
-        endIndex,
-      ),
+      pre: documentText.substring(0, startIndex),
+      post: documentText.substring(endIndex),
     };
 
     inlineAccumulatorRef.current = '';
@@ -298,7 +284,6 @@ export function useLiveEditorSocket({
           `Constraint: Output ONLY the translation, ` +
           `with zero introductory text or quotation wrappers.\n\n` +
           `Text:\n${selectedText}`;
-
         break;
       }
     }
@@ -322,5 +307,6 @@ export function useLiveEditorSocket({
     handleEditorChange,
     sendAiPrompt,
     sendContextAction,
+    lockedBy,
   };
 }

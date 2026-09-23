@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../../prisma/prisma.service';
 
 export interface UserPresence {
   userId: string;
@@ -12,33 +13,39 @@ export interface DocumentState {
 
 @Injectable()
 export class DocumentService {
-  private readonly documents = new Map<string, DocumentState>();
-  private readonly roomPresences = new Map<
-    string,
-    Map<string, UserPresence>
-  >();
+  private readonly roomPresences = new Map<string, Map<string, UserPresence>>();
   private readonly clientRoomMap = new Map<string, string>();
 
-  getDocument(documentId: string): DocumentState {
-    if (!this.documents.has(documentId)) {
-      this.documents.set(documentId, {
-        documentId,
-        text:
-          '# ft_transcendence Collaborative Workspace\n\nWelcome to your unified teamspace!',
-      });
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getDocument(documentId: string): Promise<DocumentState> {
+    const doc = await this.prisma.document.findUnique({
+      where: { id: documentId },
+    });
+
+    if (!doc) {
+      throw new NotFoundException(`Document with ID ${documentId} not found`);
     }
 
-    return this.documents.get(documentId)!;
+    return {
+      documentId: doc.id,
+      text: doc.content,
+    };
   }
 
-  updateDocumentText(
+  async updateDocumentText(
     documentId: string,
     newText: string,
-  ): DocumentState {
-    const doc = this.getDocument(documentId);
-    doc.text = newText;
+  ): Promise<DocumentState> {
+    const updatedDoc = await this.prisma.document.update({
+      where: { id: documentId },
+      data: { content: newText },
+    });
 
-    return doc;
+    return {
+      documentId: updatedDoc.id,
+      text: updatedDoc.content,
+    };
   }
 
   addClientToRoom(
