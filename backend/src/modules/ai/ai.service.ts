@@ -40,8 +40,8 @@ export class AiService {
         model: 'gemini-3.6-flash',
         contents: prompt,
         config: {
-          temperature: 0.3,
-          maxOutputTokens: 500,
+          temperature: 0.3, // lower temperature for more accurate and deterministic responses
+          maxOutputTokens: 8192, // increase max tokens for larger responses
           systemInstruction:
             'You are a precise, ultra-fast writing assistant. Output ONLY the requested text modification or summary without conversational filler.',
         },

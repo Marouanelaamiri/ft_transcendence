@@ -109,6 +109,7 @@ export interface SystemErrorPayload {
 // ============================================================================
 
 export interface ClientToServerEvents {
+	'doc:rename': (payload: { documentId: string; title: string }) => void;
 	'doc:typing': (payload: { documentId: string; username: string }) => void;
 	'doc:join': (payload: JoinDocumentPayload) => void;
 	'doc:leave': (documentId: string) => void;
@@ -118,6 +119,7 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+	'doc:rename': (title: string) => void;
 	'doc:typing': (username: string) => void;
 	'room:presence': (payload: RoomPresencePayload) => void;
 	'cursor:sync': (payload: SyncCursorPayload) => void;
