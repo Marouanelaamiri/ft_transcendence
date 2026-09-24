@@ -1,95 +1,76 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
-
-export interface UserPresence {
-  userId: string;
-  username: string;
-}
-
-export interface DocumentState {
-  documentId: string;
-  text: string;
-} 
+import { UserPresence } from '../../../shared/types/shared-websocket-types';
 
 @Injectable()
 export class DocumentService {
-  private readonly roomPresences = new Map<string, Map<string, UserPresence>>();
-  private readonly clientRoomMap = new Map<string, string>();
+  private roomPresences = new Map<string, UserPresence[]>();
+  
+  // FIX: Track both documentId AND the actual userId for proper disconnect cleanup
+  private clientMap = new Map<string, { documentId: string; userId: string }>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) {}
 
-  async getDocument(documentId: string): Promise<DocumentState> {
-    const doc = await this.prisma.document.findUnique({
-      where: { id: documentId },
-    });
-
-    if (!doc) {
-      throw new NotFoundException(`Document with ID ${documentId} not found`);
+  addClientToRoom(documentId: string, clientId: string, user: Pick<UserPresence, 'userId' | 'username'>) {
+    // Store the real userId
+    this.clientMap.set(clientId, { documentId, userId: user.userId }); 
+    const presences = this.roomPresences.get(documentId) || [];
+    
+    if (!presences.find(p => p.userId === user.userId)) {
+      presences.push({ ...user });
     }
-
-    return {
-      documentId: doc.id,
-      text: doc.content,
-    };
+    this.roomPresences.set(documentId, presences);
   }
 
-  async updateDocumentText(
-    documentId: string,
-    newText: string,
-  ): Promise<DocumentState> {
-    const updatedDoc = await this.prisma.document.update({
-      where: { id: documentId },
-      data: { content: newText },
-    });
+  removeClient(clientId: string): string | null {
+    const clientData = this.clientMap.get(clientId);
+    if (!clientData) return null;
 
-    return {
-      documentId: updatedDoc.id,
-      text: updatedDoc.content,
-    };
-  }
-
-  addClientToRoom(
-    documentId: string,
-    socketId: string,
-    presence: UserPresence,
-  ): void {
-    if (!this.roomPresences.has(documentId)) {
-      this.roomPresences.set(documentId, new Map());
+    const { documentId, userId } = clientData;
+    const presences = this.roomPresences.get(documentId) || [];
+    
+    // FIX: Now we correctly filter out the user by their actual userId, not the socket ID
+    this.roomPresences.set(documentId, presences.filter(p => p.userId !== userId)); 
+    
+    this.clientMap.delete(clientId);
+    
+    if (this.roomPresences.get(documentId)?.length === 0) {
+      this.roomPresences.delete(documentId);
     }
-
-    this.roomPresences.get(documentId)!.set(socketId, presence);
-    this.clientRoomMap.set(socketId, documentId);
-  }
-
-  removeClient(socketId: string): string | null {
-    const documentId = this.clientRoomMap.get(socketId);
-
-    if (!documentId) {
-      return null;
-    }
-
-    const roomMap = this.roomPresences.get(documentId);
-
-    if (roomMap) {
-      roomMap.delete(socketId);
-
-      if (roomMap.size === 0) {
-        this.roomPresences.delete(documentId);
-      }
-    }
-
-    this.clientRoomMap.delete(socketId);
-
+    
     return documentId;
   }
 
   getRoomPresences(documentId: string): UserPresence[] {
-    const roomMap = this.roomPresences.get(documentId);
+    return this.roomPresences.get(documentId) || [];
+  }
 
-    if (!roomMap) {
-      return [];
+  async getDocument(documentId: string) {
+    const doc = await this.prisma.document.findUnique({
+      where: { id: documentId },
+    });
+    if (!doc) {
+      throw new NotFoundException(`Document ${documentId} not found`);
     }
+    return doc;
+  }
 
-    return Array.from(roomMap.values());
+  async updateDocumentText(documentId: string, content: string) {
+    return this.prisma.$transaction([
+      this.prisma.document.update({
+        where: { id: documentId },
+        data: { content },
+      }),
+      this.prisma.documentRevision.create({
+        data: { documentId, content },
+      }),
+    ]);
+  }
+
+  async updateDocumentTitle(documentId: string, title: string) {
+    return this.prisma.document.update({
+      where: { id: documentId },
+      data: { title },
+    });
   }
 }
