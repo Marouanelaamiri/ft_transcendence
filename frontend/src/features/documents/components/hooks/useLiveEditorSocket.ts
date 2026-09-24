@@ -10,6 +10,7 @@ import {
   SyncEditPayload,
   SystemErrorPayload,
   UserPresence,
+  SyncCursorPayload, // <-- Imported
 } from '../../../../../shared/types/shared-websocket-types';
 
 interface UseLiveEditorSocketProps {
@@ -41,10 +42,14 @@ export function useLiveEditorSocket({
     type: 'error' | 'success';
   } | null>(null);
 
-  // --- NEW PESSIMISTIC LOCK STATE ---
   const [lockedBy, setLockedBy] = useState<string | null>(null);
-  const lockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
+  // --- NEW: REMOTE CURSORS STATE ---
+  const [remoteCursors, setRemoteCursors] = useState<
+    Record<string, SyncCursorPayload>
+  >({});
+
+  const lockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const debouncerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const aiTargetRef = useRef<'sidebar' | 'inline'>('sidebar');
@@ -64,6 +69,16 @@ export function useLiveEditorSocket({
     const handlePresence = (payload: RoomPresencePayload) => {
       if (payload.documentId === documentId) {
         setActiveUsers(payload.activeUsers);
+        
+        // Clean up cursors of users who left the room
+        setRemoteCursors((prev) => {
+          const next = { ...prev };
+          const activeIds = payload.activeUsers.map(u => u.userId);
+          Object.keys(next).forEach(id => {
+            if (!activeIds.includes(id)) delete next[id];
+          });
+          return next;
+        });
       }
     };
 
@@ -143,10 +158,18 @@ export function useLiveEditorSocket({
         clearTimeout(lockTimeoutRef.current);
       }
       
-      // Auto-release the lock if they stop typing for 1.5 seconds
       lockTimeoutRef.current = setTimeout(() => {
         setLockedBy(null);
       }, 1500);
+    };
+
+    // --- NEW: HANDLE INCOMING CURSORS ---
+    const handleCursorSync = (payload: SyncCursorPayload) => {
+      if (payload.userId === userId) return;
+      setRemoteCursors((prev) => ({
+        ...prev,
+        [payload.userId]: payload,
+      }));
     };
 
     socket.on('room:presence', handlePresence);
@@ -154,6 +177,7 @@ export function useLiveEditorSocket({
     socket.on('ai:stream_chunk', handleAiStream);
     socket.on('system:error', handleSystemError);
     socket.on('doc:typing', handleTypingLock);
+    socket.on('cursor:sync', handleCursorSync); // <-- Listener Added
 
     return () => {
       socket.off('room:presence', handlePresence);
@@ -161,21 +185,11 @@ export function useLiveEditorSocket({
       socket.off('ai:stream_chunk', handleAiStream);
       socket.off('system:error', handleSystemError);
       socket.off('doc:typing', handleTypingLock);
+      socket.off('cursor:sync', handleCursorSync); // <-- Cleanup Added
 
-      if (debouncerRef.current) {
-        clearTimeout(debouncerRef.current);
-        debouncerRef.current = null;
-      }
-
-      if (alertTimeoutRef.current) {
-        clearTimeout(alertTimeoutRef.current);
-        alertTimeoutRef.current = null;
-      }
-
-      if (lockTimeoutRef.current) {
-        clearTimeout(lockTimeoutRef.current);
-        lockTimeoutRef.current = null;
-      }
+      if (debouncerRef.current) clearTimeout(debouncerRef.current);
+      if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
+      if (lockTimeoutRef.current) clearTimeout(lockTimeoutRef.current);
 
       if (socket.connected) {
         socket.emit('doc:leave', documentId);
@@ -186,9 +200,7 @@ export function useLiveEditorSocket({
   const handleEditorChange = (newContent: string) => {
     setDocumentText(newContent);
 
-    if (!isConnected || !socket) {
-      return;
-    }
+    if (!isConnected || !socket) return;
 
     socket.emit('doc:typing', { documentId, username });
 
@@ -208,25 +220,33 @@ export function useLiveEditorSocket({
       };
 
       socket.emit('doc:edit', editPayload);
-
       debouncerRef.current = null;
     }, 500);
   };
 
-  const sendAiPrompt = (promptToSend: string) => {
-    if (!promptToSend.trim() || !isConnected || !socket) {
-      return;
-    }
+  // --- NEW: CONVERT INDEX TO LINE/CH AND BROADCAST ---
+  const sendCursorPosition = (index: number) => {
+    if (!isConnected || !socket) return;
+    
+    const lines = documentText.substring(0, index).split('\n');
+    const line = lines.length - 1;
+    const ch = lines[lines.length - 1].length;
+    
+    socket.emit('cursor:move', {
+      documentId,
+      userId,
+      line,
+      ch
+    });
+  };
 
+  const sendAiPrompt = (promptToSend: string) => {
+    // ... exact same as before
+    if (!promptToSend.trim() || !isConnected || !socket) return;
     aiTargetRef.current = 'sidebar';
     setAiResponse('');
     setIsAiStreaming(true);
-
-    socket.emit('ai:prompt', {
-      documentId,
-      userId,
-      prompt: promptToSend,
-    });
+    socket.emit('ai:prompt', { documentId, userId, prompt: promptToSend });
   };
 
   const sendContextAction = (
@@ -236,63 +256,32 @@ export function useLiveEditorSocket({
     endIndex: number,
     langCode?: 'EN' | 'FR' | 'AR',
   ) => {
-    if (!selectedText.trim() || !isConnected || !socket) {
-      return;
-    }
-
+    // ... exact same as before
+    if (!selectedText.trim() || !isConnected || !socket) return;
     aiTargetRef.current = 'inline';
-
     inlineContextRef.current = {
       pre: documentText.substring(0, startIndex),
       post: documentText.substring(endIndex),
     };
-
     inlineAccumulatorRef.current = '';
-
     setAiResponse('');
     setIsAiStreaming(true);
 
     let targetPrompt = '';
-
     switch (actionType) {
       case 'summarize':
-        targetPrompt =
-          `Task: Summarize the following text concisely.\n` +
-          `Constraint: Output ONLY the summary text, ` +
-          `with zero introductory text or quotation wrappers.\n\n` +
-          `Text:\n${selectedText}`;
+        targetPrompt = `Task: Summarize the following text concisely.\nConstraint: Output ONLY the summary text, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
         break;
-
       case 'rewrite':
-        targetPrompt =
-          `Task: Fix grammar, improve tone, and enhance clarity.\n` +
-          `Constraint: Output ONLY the revised text, ` +
-          `with zero introductory text or quotation wrappers.\n\n` +
-          `Text:\n${selectedText}`;
+        targetPrompt = `Task: Fix grammar, improve tone, and enhance clarity.\nConstraint: Output ONLY the revised text, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
         break;
-
-      case 'translate': {
-        const langName =
-          langCode === 'AR'
-            ? 'Arabic'
-            : langCode === 'FR'
-              ? 'French'
-              : 'English';
-
-        targetPrompt =
-          `Task: Translate the following text directly into ${langName}.\n` +
-          `Constraint: Output ONLY the translation, ` +
-          `with zero introductory text or quotation wrappers.\n\n` +
-          `Text:\n${selectedText}`;
+      case 'translate':
+        const langName = langCode === 'AR' ? 'Arabic' : langCode === 'FR' ? 'French' : 'English';
+        targetPrompt = `Task: Translate the following text directly into ${langName}.\nConstraint: Output ONLY the translation, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
         break;
-      }
     }
 
-    socket.emit('ai:prompt', {
-      documentId,
-      userId,
-      prompt: targetPrompt,
-    });
+    socket.emit('ai:prompt', { documentId, userId, prompt: targetPrompt });
   };
 
   return {
@@ -308,5 +297,7 @@ export function useLiveEditorSocket({
     sendAiPrompt,
     sendContextAction,
     lockedBy,
+    remoteCursors,      // <-- Exported for UI
+    sendCursorPosition, // <-- Exported for UI
   };
 }

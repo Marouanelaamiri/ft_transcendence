@@ -15,6 +15,7 @@ import {
 	JoinDocumentPayload,
 	DocumentEditPayload,
 	AIPromptPayload,
+	CursorMovePayload,
 } from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
@@ -103,7 +104,28 @@ export class DocumentGateway
 			});
 		}
 	}
-	
+
+	@SubscribeMessage('cursor:move')
+	handleCursorMove(
+		@ConnectedSocket() client: DocumentSocket,
+		@MessageBody() payload: CursorMovePayload,
+	) {
+		// 1. Get the username of the person who moved their cursor
+		const presence = this.documentService
+			.getRoomPresences(payload.documentId)
+			.find((p) => p.userId === payload.userId);
+
+		if (presence) {
+			// 2. Broadcast to everyone else in the room
+			client.to(payload.documentId).emit('cursor:sync', {
+				userId: payload.userId,
+				username: presence.username,
+				line: payload.line,
+				ch: payload.ch,
+			});
+		}
+	}
+
 	@SubscribeMessage('doc:typing')
 	handleTyping(
 		@ConnectedSocket() client: DocumentSocket,

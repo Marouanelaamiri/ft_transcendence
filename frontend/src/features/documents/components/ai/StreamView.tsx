@@ -66,7 +66,7 @@ export default function StreamView({
           </div>
 
           <div style={styles.emptySubtitle}>
-            Ask me something.
+            Ask me something and wait ...
           </div>
         </div>
       )}
