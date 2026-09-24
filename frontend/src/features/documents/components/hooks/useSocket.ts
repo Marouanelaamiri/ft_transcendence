@@ -1,24 +1,35 @@
 import { useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { 
+  ClientToServerEvents, 
+  ServerToClientEvents 
+} from '../../../../../shared/types/shared-websocket-types';
 
-const socket: Socket = io('http://localhost:3000', {
-  autoConnect: true,
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+
+const socketInstance: Socket<ServerToClientEvents, ClientToServerEvents> = io(BACKEND_URL, {
+  autoConnect: false,
+  withCredentials: true,
 });
 
 export const useSocket = () => {
-  const [isConnected, setIsConnected] = useState<boolean>(socket.connected);
+  // Track the actual connection status so the UI can unlock the editor
+  const [isConnected, setIsConnected] = useState(socketInstance.connected);
 
   useEffect(() => {
+    socketInstance.connect();
+
     const onConnect = () => setIsConnected(true);
     const onDisconnect = () => setIsConnected(false);
-    socket.on('connect', onConnect);
-    socket.on('disconnect', onDisconnect);
-	
+
+    socketInstance.on('connect', onConnect);
+    socketInstance.on('disconnect', onDisconnect);
+
     return () => {
-      socket.off('connect', onConnect);
-      socket.off('disconnect', onDisconnect);
+      socketInstance.off('connect', onConnect);
+      socketInstance.off('disconnect', onDisconnect);
     };
   }, []);
 
-  return { socket, isConnected };
-}; 
+  return { socket: socketInstance, isConnected };
+};

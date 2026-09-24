@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../../prisma/prisma.service';
 
 export interface UserPresence {
   userId: string;
@@ -9,121 +9,87 @@ export interface UserPresence {
 export interface DocumentState {
   documentId: string;
   text: string;
-  revision: number;
 }
 
 @Injectable()
 export class DocumentService {
-  // In-memory document state storage
-  private documents = new Map<string, DocumentState>();
+  private readonly roomPresences = new Map<string, Map<string, UserPresence>>();
+  private readonly clientRoomMap = new Map<string, string>();
 
-  // In-memory room presences: documentId -> Map<socketId, UserPresence>
-  private roomPresences = new Map<string, Map<string, UserPresence>>();
+  constructor(private readonly prisma: PrismaService) {}
 
-  // Map to trace socketId -> documentId for clean disconnect lookups
-  private clientRoomMap = new Map<string, string>();
+  async getDocument(documentId: string): Promise<DocumentState> {
+    const doc = await this.prisma.document.findUnique({
+      where: { id: documentId },
+    });
 
-  private genAI: GoogleGenerativeAI | null = null;
-
-  constructor() {
-    const apiKey = process.env.GEMINI_API_KEY || '';
-    if (apiKey) {
-      this.genAI = new GoogleGenerativeAI(apiKey);
-    } else {
-      console.warn('⚠️ [DocumentService] GEMINI_API_KEY is not defined in environment variables.');
+    if (!doc) {
+      throw new NotFoundException(`Document with ID ${documentId} not found`);
     }
+
+    return {
+      documentId: doc.id,
+      text: doc.content,
+    };
   }
 
-  // --------------------------------------------------------------------------
-  // 1. Document State Management
-  // --------------------------------------------------------------------------
-  getDocument(documentId: string): DocumentState {
-    if (!this.documents.has(documentId)) {
-      this.documents.set(documentId, {
-        documentId,
-        text: `# ft_transcendence Collaborative Workspace\n\nWelcome to your unified teamspace!`,
-        revision: 0,
-      });
-    }
-    return this.documents.get(documentId)!;
+  async updateDocumentText(
+    documentId: string,
+    newText: string,
+  ): Promise<DocumentState> {
+    const updatedDoc = await this.prisma.document.update({
+      where: { id: documentId },
+      data: { content: newText },
+    });
+
+    return {
+      documentId: updatedDoc.id,
+      text: updatedDoc.content,
+    };
   }
 
-  updateDocumentText(documentId: string, newText: string, revision: number): DocumentState {
-    const doc = this.getDocument(documentId);
-    doc.text = newText;
-    doc.revision = Math.max(doc.revision, revision);
-    return doc;
-  }
-
-  // --------------------------------------------------------------------------
-  // 2. Room & Client Presence Management
-  // --------------------------------------------------------------------------
-  addClientToRoom(documentId: string, socketId: string, presence: UserPresence) {
+  addClientToRoom(
+    documentId: string,
+    socketId: string,
+    presence: UserPresence,
+  ): void {
     if (!this.roomPresences.has(documentId)) {
       this.roomPresences.set(documentId, new Map());
     }
+
     this.roomPresences.get(documentId)!.set(socketId, presence);
     this.clientRoomMap.set(socketId, documentId);
   }
 
   removeClient(socketId: string): string | null {
     const documentId = this.clientRoomMap.get(socketId);
-    if (!documentId) return null;
+
+    if (!documentId) {
+      return null;
+    }
 
     const roomMap = this.roomPresences.get(documentId);
+
     if (roomMap) {
       roomMap.delete(socketId);
+
       if (roomMap.size === 0) {
         this.roomPresences.delete(documentId);
       }
     }
+
     this.clientRoomMap.delete(socketId);
+
     return documentId;
   }
 
   getRoomPresences(documentId: string): UserPresence[] {
     const roomMap = this.roomPresences.get(documentId);
-    if (!roomMap) return [];
+
+    if (!roomMap) {
+      return [];
+    }
+
     return Array.from(roomMap.values());
-  }
-
-  // --------------------------------------------------------------------------
-  // 3. Gemini Streaming Service Integration
-  // --------------------------------------------------------------------------
-  async streamAiResponse(
-    prompt: string,
-    onChunk: (chunk: string, isComplete: boolean) => void,
-  ) {
-    if (!this.genAI) {
-      onChunk('Gemini API key is not configured on the backend server.', true);
-      return;
-    }
-
-    // Active model candidates attempted sequentially
-    const candidateModels = [
-		'models/gemini-3.6-flash'
-	];
-
-    let lastError: any = null;
-
-    for (const modelName of candidateModels) {
-      try {
-        const model = this.genAI.getGenerativeModel({ model: modelName });
-        const result = await model.generateContentStream(prompt);
-
-        for await (const chunk of result.stream) {
-          onChunk(chunk.text(), false);
-        }
-        onChunk('', true);
-        return; // Streaming successful
-      } catch (err: any) {
-        console.warn(`⚠️ [DocumentService] Model '${modelName}' failed: ${err?.message || err}. Trying next model...`);
-        lastError = err;
-      }
-    }
-
-    // Fallback if all candidates fail
-    const errorMsg = lastError?.message || 'Failed to generate response across available Gemini models.';
-    onChunk(`AI Stream Error: ${errorMsg}`, true);
   }
 }
