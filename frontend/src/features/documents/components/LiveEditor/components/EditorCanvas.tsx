@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
 import { getTintForUser } from '../../utils/color';
-import { getCaretCoordinates } from '../../utils/caretCoordinates'; // <-- Make sure this path is correct
+import { getCaretCoordinates } from '../../utils/caretCoordinates';
 
 declare global {
 	namespace JSX {
@@ -34,8 +34,8 @@ interface EditorCanvasProps {
 		endIndex: number,
 		langCode?: 'EN' | 'FR' | 'AR'
 	) => void;
-	remoteCursors: Record<string, SyncCursorPayload>; // <-- Added
-	sendCursorPosition: (position: number) => void;   // <-- Added
+	remoteCursors: Record<string, SyncCursorPayload>; 
+	sendCursorPosition: (position: number, currentText?: string) => void; // <-- NEW: Signature updated
 }
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
@@ -64,12 +64,10 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	} | null>(null);
 	const [submenuVisible, setSubmenuVisible] = useState<boolean>(false);
 	
-	// --- NEW: LOCAL CURSOR PIXEL STATE ---
 	const [cursorCoords, setCursorCoords] = useState<
 		Record<string, { x: number; y: number; username: string }>
 	>({});
 
-	// --- NEW: CALCULATE PIXELS ON DEMAND ---
 	useEffect(() => {
 		if (!textareaRef.current) return;
 		
@@ -79,7 +77,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		Object.entries(remoteCursors).forEach(([id, cursor]) => {
 			let idx = 0;
 			for (let i = 0; i < cursor.line && i < lines.length; i++) {
-				idx += lines[i].length + 1; // +1 for the newline char
+				idx += lines[i].length + 1;
 			}
 			idx += cursor.ch;
 			
@@ -231,7 +229,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 					</div>
 
 					<div style={styles.editorContainer}>
-						{/* --- NEW: RENDER FLOATING CURSORS --- */}
 						{Object.entries(cursorCoords).map(([id, cursor]) => {
 							const tint = getTintForUser(id);
 							return (
@@ -271,9 +268,13 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 						<textarea
 							ref={textareaRef}
 							value={content}
-							onChange={(e) => onChange(e.target.value)}
+							onChange={(e) => {
+								onChange(e.target.value);
+								// --- NEW: Broadcast immediately during typing ---
+								sendCursorPosition(e.target.selectionStart, e.target.value); 
+							}}
 							onContextMenu={handleTextAreaContextMenu}
-							onSelect={(e) => sendCursorPosition(e.currentTarget.selectionStart)} // <-- Trigger Broadcast
+							onSelect={(e) => sendCursorPosition(e.currentTarget.selectionStart, e.currentTarget.value)} // --- NEW: Include text ---
 							readOnly={isAiStreaming || !!lockedBy}
 							placeholder={isConnected ? 'Start writing...' : 'Connecting to server...'}
 							disabled={!isConnected}

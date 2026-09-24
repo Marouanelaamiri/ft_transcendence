@@ -35,6 +35,11 @@ export default function LiveEditor() {
   const activeUserId = urlUser ? `user-${urlUser.toLowerCase()}` : randomSessionId;
   const activeUsername = urlUser ? urlUser.toUpperCase() : `User-${randomSessionId.substring(10)}`;
 
+  // Define the title state BEFORE passing it to the hook
+  const [title, setTitle] = useState<string>('System Design & Monolith Blueprint');
+  const [showCover, setShowCover] = useState<boolean>(true);
+  const [pageIcon, setPageIcon] = useState<string>('🚀');
+
   const {
     documentText,
     activeUsers,
@@ -46,19 +51,23 @@ export default function LiveEditor() {
     sendAiPrompt,
     sendContextAction,
     lockedBy, 
-    remoteCursors,      // <-- NEW: Extracted remoteCursors
-    sendCursorPosition, // <-- NEW: Extracted sendCursorPosition
+    remoteCursors,    
+    sendCursorPosition, 
+    updateDocumentTitle, // <-- Extracted network emitter
   } = useLiveEditorSocket({
     socket,
     isConnected,
     documentId: activeDocumentId,
     userId: activeUserId,
     username: activeUsername,
+    onTitleChange: setTitle,
   });
 
-  const [title, setTitle] = useState<string>('System Design & Monolith Blueprint');
-  const [showCover, setShowCover] = useState<boolean>(true);
-  const [pageIcon, setPageIcon] = useState<string>('🚀');
+  // Combine UI state update with network broadcast
+  const handleTitleChange = (newTitle: string) => {
+    setTitle(newTitle);
+    updateDocumentTitle(newTitle);
+  };
   
   // Sidebar visibility and hover states
   const [isAiSidebarVisible, setIsAiSidebarVisible] = useState<boolean>(true);
@@ -125,10 +134,10 @@ export default function LiveEditor() {
 
       <EditorCanvas
         lockedBy={lockedBy}
-        remoteCursors={remoteCursors}           // <-- NEW: Passed to EditorCanvas
-        sendCursorPosition={sendCursorPosition} // <-- NEW: Passed to EditorCanvas
+        remoteCursors={remoteCursors}           
+        sendCursorPosition={sendCursorPosition} 
         title={title}
-        setTitle={setTitle}
+        setTitle={handleTitleChange} // <-- Use combined handler
         content={documentText}
         onChange={handleEditorChange}
         activeUsers={activeUsers}

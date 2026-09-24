@@ -29,7 +29,12 @@ export function getCaretCoordinates(
   div.appendChild(span);
   document.body.appendChild(div);
 
-  const coordinates = { x: span.offsetLeft, y: span.offsetTop };
+  // Apply the scroll offset fix here:
+  const coordinates = { 
+    x: span.offsetLeft - element.scrollLeft, 
+    y: span.offsetTop - element.scrollTop 
+  };
+  
   document.body.removeChild(div);
   return coordinates;
 }
