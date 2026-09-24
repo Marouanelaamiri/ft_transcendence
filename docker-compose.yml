@@ -12,7 +12,7 @@ services:
     volumes:
       - /home/malaamir/goinfre/pgdata:/var/lib/postgresql/data
 
-backend:
+  backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -30,13 +30,14 @@ backend:
       - ./backend:/app
       - ./shared:/app/shared:ro
       - /app/node_modules
-
+      
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     container_name: ft_frontend
     restart: always
+    command: sh -c "npm install && npm run dev"
     ports:
       - "5173:5173"
     environment:

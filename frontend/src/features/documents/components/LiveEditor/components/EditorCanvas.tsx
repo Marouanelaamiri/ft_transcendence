@@ -3,8 +3,9 @@
 /** @jsxFrag React.Fragment */
 
 import React, { useState, useEffect } from 'react';
-import { UserPresence } from '../../../../../../shared/types/shared-websocket-types';
+import { UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
 import { getTintForUser } from '../../utils/color';
+import { getCaretCoordinates } from '../../utils/caretCoordinates';
 
 declare global {
 	namespace JSX {
@@ -33,6 +34,8 @@ interface EditorCanvasProps {
 		endIndex: number,
 		langCode?: 'EN' | 'FR' | 'AR'
 	) => void;
+	remoteCursors: Record<string, SyncCursorPayload>; 
+	sendCursorPosition: (position: number, currentText?: string) => void; // <-- NEW: Signature updated
 }
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
@@ -48,6 +51,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	pageIcon,
 	textareaRef,
 	onContextAction,
+	remoteCursors,
+	sendCursorPosition,
 }) => {
 	const [contextMenu, setContextMenu] = useState<{
 		x: number;
@@ -58,6 +63,30 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		endIndex: number;
 	} | null>(null);
 	const [submenuVisible, setSubmenuVisible] = useState<boolean>(false);
+	
+	const [cursorCoords, setCursorCoords] = useState<
+		Record<string, { x: number; y: number; username: string }>
+	>({});
+
+	useEffect(() => {
+		if (!textareaRef.current) return;
+		
+		const coords: Record<string, { x: number; y: number; username: string }> = {};
+		const lines = content.split('\n');
+		
+		Object.entries(remoteCursors).forEach(([id, cursor]) => {
+			let idx = 0;
+			for (let i = 0; i < cursor.line && i < lines.length; i++) {
+				idx += lines[i].length + 1;
+			}
+			idx += cursor.ch;
+			
+			const { x, y } = getCaretCoordinates(textareaRef.current!, idx);
+			coords[id] = { x, y, username: cursor.username };
+		});
+		
+		setCursorCoords(coords);
+	}, [remoteCursors, content, textareaRef]);
 
 	useEffect(() => {
 		if (textareaRef.current) {
@@ -168,7 +197,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 					<div style={styles.pageIcon}>{pageIcon}</div>
 					<input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Page" style={styles.titleInput} />
 
-					{/* --- NEW CLEANER PLACEMENT --- */}
 					<div style={{
 						display: 'flex',
 						justifyContent: 'space-between',
@@ -199,14 +227,54 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							</div>
 						)}
 					</div>
-					{/* ----------------------------- */}
 
 					<div style={styles.editorContainer}>
+						{Object.entries(cursorCoords).map(([id, cursor]) => {
+							const tint = getTintForUser(id);
+							return (
+								<div
+									key={id}
+									style={{
+										position: 'absolute',
+										top: `${cursor.y}px`,
+										left: `${cursor.x}px`,
+										width: '2px',
+										height: '20px',
+										backgroundColor: tint.bg,
+										zIndex: 10,
+										pointerEvents: 'none',
+										transition: 'top 0.1s linear, left 0.1s linear', 
+									}}
+								>
+									<div style={{
+										position: 'absolute',
+										top: '-20px',
+										left: '0',
+										backgroundColor: tint.bg,
+										color: tint.text,
+										fontSize: '10px',
+										fontWeight: 700,
+										padding: '2px 6px',
+										borderRadius: '4px',
+										whiteSpace: 'nowrap',
+										boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+									}}>
+										{cursor.username}
+									</div>
+								</div>
+							);
+						})}
+
 						<textarea
 							ref={textareaRef}
 							value={content}
-							onChange={(e) => onChange(e.target.value)}
+							onChange={(e) => {
+								onChange(e.target.value);
+								// --- NEW: Broadcast immediately during typing ---
+								sendCursorPosition(e.target.selectionStart, e.target.value); 
+							}}
 							onContextMenu={handleTextAreaContextMenu}
+							onSelect={(e) => sendCursorPosition(e.currentTarget.selectionStart, e.currentTarget.value)} // --- NEW: Include text ---
 							readOnly={isAiStreaming || !!lockedBy}
 							placeholder={isConnected ? 'Start writing...' : 'Connecting to server...'}
 							disabled={!isConnected}

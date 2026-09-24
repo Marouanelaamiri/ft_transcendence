@@ -35,6 +35,11 @@ export default function LiveEditor() {
   const activeUserId = urlUser ? `user-${urlUser.toLowerCase()}` : randomSessionId;
   const activeUsername = urlUser ? urlUser.toUpperCase() : `User-${randomSessionId.substring(10)}`;
 
+  // Define the title state BEFORE passing it to the hook
+  const [title, setTitle] = useState<string>('System Design & Monolith Blueprint');
+  const [showCover, setShowCover] = useState<boolean>(true);
+  const [pageIcon, setPageIcon] = useState<string>('🚀');
+
   const {
     documentText,
     activeUsers,
@@ -45,18 +50,24 @@ export default function LiveEditor() {
     handleEditorChange,
     sendAiPrompt,
     sendContextAction,
-	lockedBy, // --- NEW: EXPORT THE LOCK STATE --- --- IGNORE ---
+    lockedBy, 
+    remoteCursors,    
+    sendCursorPosition, 
+    updateDocumentTitle, // <-- Extracted network emitter
   } = useLiveEditorSocket({
     socket,
     isConnected,
     documentId: activeDocumentId,
     userId: activeUserId,
-    username: activeUsername, // Pass the chosen username down to the hook
+    username: activeUsername,
+    onTitleChange: setTitle,
   });
 
-  const [title, setTitle] = useState<string>('System Design & Monolith Blueprint');
-  const [showCover, setShowCover] = useState<boolean>(true);
-  const [pageIcon, setPageIcon] = useState<string>('🚀');
+  // Combine UI state update with network broadcast
+  const handleTitleChange = (newTitle: string) => {
+    setTitle(newTitle);
+    updateDocumentTitle(newTitle);
+  };
   
   // Sidebar visibility and hover states
   const [isAiSidebarVisible, setIsAiSidebarVisible] = useState<boolean>(true);
@@ -122,9 +133,11 @@ export default function LiveEditor() {
       />
 
       <EditorCanvas
-	  	lockedBy={lockedBy} // --- NEW: PASS THE LOCK STATE TO THE EDITOR --- --- IGNORE ---	
+        lockedBy={lockedBy}
+        remoteCursors={remoteCursors}           
+        sendCursorPosition={sendCursorPosition} 
         title={title}
-        setTitle={setTitle}
+        setTitle={handleTitleChange} // <-- Use combined handler
         content={documentText}
         onChange={handleEditorChange}
         activeUsers={activeUsers}
