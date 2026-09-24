@@ -2,302 +2,267 @@ import { useState, useEffect, useRef } from 'react';
 import { Socket } from 'socket.io-client';
 
 import {
-  AIStreamChunkPayload,
-  ClientToServerEvents,
-  DocumentEditPayload,
-  RoomPresencePayload,
-  ServerToClientEvents,
-  SyncEditPayload,
-  SystemErrorPayload,
-  UserPresence,
-  SyncCursorPayload, // <-- Imported
+	AIStreamChunkPayload,
+	ClientToServerEvents,
+	DocumentEditPayload,
+	RoomPresencePayload,
+	ServerToClientEvents,
+	SyncEditPayload,
+	SystemErrorPayload,
+	UserPresence,
+	SyncCursorPayload,
 } from '../../../../../shared/types/shared-websocket-types';
 
 interface UseLiveEditorSocketProps {
-  socket:
-    | Socket<ServerToClientEvents, ClientToServerEvents>
-    | null;
-  isConnected: boolean;
-  documentId: string;
-  userId: string;
-  username: string;
+	socket: Socket<ServerToClientEvents, ClientToServerEvents> | null;
+	isConnected: boolean;
+	documentId: string;
+	userId: string;
+	username: string;
+	onTitleChange?: (title: string) => void;
 }
 
 export function useLiveEditorSocket({
-  socket,
-  isConnected,
-  documentId,
-  userId,
-  username,
+	socket,
+	isConnected,
+	documentId,
+	userId,
+	username,
+	onTitleChange,
 }: UseLiveEditorSocketProps) {
-  const [documentText, setDocumentText] = useState<string>(
-    `# ft_transcendence Collaborative Workspace\n\nWelcome to your unified teamspace! This platform combines real-time document synchronization with database relations and an AI Copilot.\n\nHighlight any text in this editor and right-click to trigger the context-aware AI tools!`,
-  );
+	const [documentText, setDocumentText] = useState<string>('');
+	const [activeUsers, setActiveUsers] = useState<UserPresence[]>([]);
+	const [aiResponse, setAiResponse] = useState<string>('');
+	const [isAiStreaming, setIsAiStreaming] = useState<boolean>(false);
+	const [systemAlert, setSystemAlert] = useState<{ message: string; type: 'error' | 'success' } | null>(null);
+	const [lockedBy, setLockedBy] = useState<string | null>(null);
+	const [remoteCursors, setRemoteCursors] = useState<Record<string, SyncCursorPayload>>({});
 
-  const [activeUsers, setActiveUsers] = useState<UserPresence[]>([]);
-  const [aiResponse, setAiResponse] = useState<string>('');
-  const [isAiStreaming, setIsAiStreaming] = useState<boolean>(false);
-  const [systemAlert, setSystemAlert] = useState<{
-    message: string;
-    type: 'error' | 'success';
-  } | null>(null);
+	const lockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+	const aiTargetRef = useRef<'sidebar' | 'inline'>('sidebar');
+	const alertTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const inlineContextRef = useRef<{ pre: string; post: string } | null>(null);
+	const inlineAccumulatorRef = useRef<string>('');
 
-  const [lockedBy, setLockedBy] = useState<string | null>(null);
-  
-  // --- NEW: REMOTE CURSORS STATE ---
-  const [remoteCursors, setRemoteCursors] = useState<
-    Record<string, SyncCursorPayload>
-  >({});
+	useEffect(() => {
+		if (!isConnected || !socket) return;
 
-  const lockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const debouncerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const aiTargetRef = useRef<'sidebar' | 'inline'>('sidebar');
-  const alertTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inlineContextRef = useRef<{ pre: string; post: string } | null>(null);
-  const inlineAccumulatorRef = useRef<string>('');
+		socket.emit('doc:join', { documentId, userId, username });
 
-  useEffect(() => {
-    if (!isConnected || !socket) return;
+		const handlePresence = (payload: RoomPresencePayload) => {
+			// 1. Use an early return to reduce nesting
+			if (payload.documentId !== documentId) return;
 
-    socket.emit('doc:join', {
-      documentId,
-      userId,
-      username,
-    });
+			setActiveUsers(payload.activeUsers);
 
-    const handlePresence = (payload: RoomPresencePayload) => {
-      if (payload.documentId === documentId) {
-        setActiveUsers(payload.activeUsers);
-        
-        // Clean up cursors of users who left the room
-        setRemoteCursors((prev) => {
-          const next = { ...prev };
-          const activeIds = payload.activeUsers.map(u => u.userId);
-          Object.keys(next).forEach(id => {
-            if (!activeIds.includes(id)) delete next[id];
-          });
-          return next;
-        });
-      }
-    };
+			// 2. Use a Set for O(1) lookups instead of .includes()
+			const activeIds = new Set(payload.activeUsers.map(u => u.userId));
 
-    const handleDocumentSync = (payload: SyncEditPayload) => {
-      if (payload.userId === userId) return;
+			// 3. Filter using Object.fromEntries to avoid the mutating 'delete' keyword
+			setRemoteCursors((prev) =>
+				Object.fromEntries(
+					Object.entries(prev).filter(([id]) => activeIds.has(id))
+				)
+			);
+		};
 
-      if (payload.changes?.text) {
-        const nextText = payload.changes.text.join('\n');
-        const textarea = textareaRef.current;
+		const handleDocumentSync = (payload: SyncEditPayload) => {
+			if (payload.userId === userId) return;
 
-        const start = textarea?.selectionStart ?? 0;
-        const end = textarea?.selectionEnd ?? 0;
+			if (payload.changes?.text) {
+				const nextText = payload.changes.text.join('\n');
+				const textarea = textareaRef.current;
+				const start = textarea?.selectionStart ?? 0;
+				const end = textarea?.selectionEnd ?? 0;
 
-        setDocumentText(nextText);
+				setDocumentText(nextText);
 
-        if (textarea) {
-          requestAnimationFrame(() => {
-            textarea.selectionStart = start;
-            textarea.selectionEnd = end;
-          });
-        }
-      }
-    };
+				if (textarea) {
+					requestAnimationFrame(() => {
+						textarea.selectionStart = start;
+						textarea.selectionEnd = end;
+					});
+				}
+			}
+		};
 
-    const handleAiStream = (payload: AIStreamChunkPayload) => {
-      if (payload.documentId !== documentId) return;
+		const handleAiStream = (payload: AIStreamChunkPayload) => {
+			if (payload.documentId !== documentId) return;
 
-      setIsAiStreaming(!payload.isComplete);
+			setIsAiStreaming(!payload.isComplete);
 
-      if (aiTargetRef.current === 'sidebar') {
-        setAiResponse((prev) => prev + payload.chunk);
-      } else if (
-        aiTargetRef.current === 'inline' &&
-        inlineContextRef.current
-      ) {
-        inlineAccumulatorRef.current += payload.chunk;
+			if (aiTargetRef.current === 'sidebar') {
+				setAiResponse((prev) => prev + payload.chunk);
+			} else if (aiTargetRef.current === 'inline' && inlineContextRef.current) {
+				inlineAccumulatorRef.current += payload.chunk;
 
-        const newDocText =
-          inlineContextRef.current.pre +
-          inlineAccumulatorRef.current +
-          inlineContextRef.current.post;
+				const newDocText =
+					inlineContextRef.current.pre +
+					inlineAccumulatorRef.current +
+					inlineContextRef.current.post;
 
-        setDocumentText(newDocText);
+				setDocumentText(newDocText);
 
-        socket.emit('doc:edit', {
-          documentId,
-          userId,
-          changes: {
-            from: { line: 0, ch: 0 },
-            to: { line: 0, ch: 0 },
-            text: newDocText.split('\n'),
-          },
-        });
-      }
-    };
+				// Only emit the save to the network/database when the AI finishes its thought
+				if (payload.isComplete) {
+					socket.emit('doc:edit', {
+						documentId,
+						userId,
+						changes: {
+							from: { line: 0, ch: 0 },
+							to: { line: 0, ch: 0 },
+							text: newDocText.split('\n'),
+						},
+					});
+				}
+			}
+		};
 
-    const handleSystemError = (payload: SystemErrorPayload) => {
-      setSystemAlert({
-        message: `[${payload.code}] ${payload.message}`,
-        type: 'error',
-      });
+		const handleSystemError = (payload: SystemErrorPayload) => {
+			setSystemAlert({ message: `[${payload.code}] ${payload.message}`, type: 'error' });
+			if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
+			alertTimeoutRef.current = setTimeout(() => {
+				setSystemAlert(null);
+				alertTimeoutRef.current = null;
+			}, 5000);
+		};
 
-      if (alertTimeoutRef.current) {
-        clearTimeout(alertTimeoutRef.current);
-      }
+		const handleTypingLock = (typingUsername: string) => {
+			setLockedBy(typingUsername);
+			if (lockTimeoutRef.current) clearTimeout(lockTimeoutRef.current);
+			lockTimeoutRef.current = setTimeout(() => setLockedBy(null), 1500);
+		};
 
-      alertTimeoutRef.current = setTimeout(() => {
-        setSystemAlert(null);
-        alertTimeoutRef.current = null;
-      }, 5000);
-    };
+		const handleCursorSync = (payload: SyncCursorPayload) => {
+			if (payload.userId === userId) return;
+			setRemoteCursors((prev) => ({ ...prev, [payload.userId]: payload }));
+		};
 
-    const handleTypingLock = (typingUsername: string) => {
-      setLockedBy(typingUsername);
-      
-      if (lockTimeoutRef.current) {
-        clearTimeout(lockTimeoutRef.current);
-      }
-      
-      lockTimeoutRef.current = setTimeout(() => {
-        setLockedBy(null);
-      }, 1500);
-    };
+		const handleRenameSync = (newTitle: string) => {
+			if (onTitleChange) {
+				onTitleChange(newTitle);
+			}
+		};
 
-    // --- NEW: HANDLE INCOMING CURSORS ---
-    const handleCursorSync = (payload: SyncCursorPayload) => {
-      if (payload.userId === userId) return;
-      setRemoteCursors((prev) => ({
-        ...prev,
-        [payload.userId]: payload,
-      }));
-    };
+		socket.on('room:presence', handlePresence);
+		socket.on('doc:sync', handleDocumentSync);
+		socket.on('ai:stream_chunk', handleAiStream);
+		socket.on('system:error', handleSystemError);
+		socket.on('doc:typing', handleTypingLock);
+		socket.on('cursor:sync', handleCursorSync);
+		socket.on('doc:rename', handleRenameSync);
 
-    socket.on('room:presence', handlePresence);
-    socket.on('doc:sync', handleDocumentSync);
-    socket.on('ai:stream_chunk', handleAiStream);
-    socket.on('system:error', handleSystemError);
-    socket.on('doc:typing', handleTypingLock);
-    socket.on('cursor:sync', handleCursorSync); // <-- Listener Added
+		return () => {
+			socket.off('room:presence', handlePresence);
+			socket.off('doc:sync', handleDocumentSync);
+			socket.off('ai:stream_chunk', handleAiStream);
+			socket.off('system:error', handleSystemError);
+			socket.off('doc:typing', handleTypingLock);
+			socket.off('cursor:sync', handleCursorSync);
+			socket.off('doc:rename', handleRenameSync);
 
-    return () => {
-      socket.off('room:presence', handlePresence);
-      socket.off('doc:sync', handleDocumentSync);
-      socket.off('ai:stream_chunk', handleAiStream);
-      socket.off('system:error', handleSystemError);
-      socket.off('doc:typing', handleTypingLock);
-      socket.off('cursor:sync', handleCursorSync); // <-- Cleanup Added
+			if (debouncerRef.current) clearTimeout(debouncerRef.current);
+			if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
+			if (lockTimeoutRef.current) clearTimeout(lockTimeoutRef.current);
 
-      if (debouncerRef.current) clearTimeout(debouncerRef.current);
-      if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
-      if (lockTimeoutRef.current) clearTimeout(lockTimeoutRef.current);
+			if (socket.connected) {
+				socket.emit('doc:leave', documentId);
+			}
+		};
+	}, [isConnected, socket, documentId, userId, username, onTitleChange]);
 
-      if (socket.connected) {
-        socket.emit('doc:leave', documentId);
-      }
-    };
-  }, [isConnected, socket, documentId, userId, username]);
+	const handleEditorChange = (newContent: string) => {
+		setDocumentText(newContent);
+		if (!isConnected || !socket) return;
 
-  const handleEditorChange = (newContent: string) => {
-    setDocumentText(newContent);
+		socket.emit('doc:typing', { documentId, username });
 
-    if (!isConnected || !socket) return;
+		socket.emit('doc:edit', {
+			documentId,
+			userId,
+			changes: {
+				from: { line: 0, ch: 0 },
+				to: { line: 0, ch: 0 },
+				text: newContent.split('\n'),
+			},
+		});
+	};
 
-    socket.emit('doc:typing', { documentId, username });
+	const sendCursorPosition = (index: number, currentText?: string) => {
+		if (!isConnected || !socket) return;
 
-    if (debouncerRef.current) {
-      clearTimeout(debouncerRef.current);
-    }
+		// Use the immediate text string passed from the onChange event to prevent lag
+		const textToMeasure = currentText ?? documentText;
+		const lines = textToMeasure.substring(0, index).split('\n');
+		const line = lines.length - 1;
+		const ch = lines[lines.length - 1].length;
 
-    debouncerRef.current = setTimeout(() => {
-      const editPayload: DocumentEditPayload = {
-        documentId,
-        userId,
-        changes: {
-          from: { line: 0, ch: 0 },
-          to: { line: 0, ch: 0 },
-          text: newContent.split('\n'),
-        },
-      };
+		socket.emit('cursor:move', { documentId, userId, line, ch });
+	};
 
-      socket.emit('doc:edit', editPayload);
-      debouncerRef.current = null;
-    }, 500);
-  };
+	const sendAiPrompt = (promptToSend: string) => {
+		if (!promptToSend.trim() || !isConnected || !socket) return;
+		aiTargetRef.current = 'sidebar';
+		setAiResponse('');
+		setIsAiStreaming(true);
+		socket.emit('ai:prompt', { documentId, userId, prompt: promptToSend });
+	};
 
-  // --- NEW: CONVERT INDEX TO LINE/CH AND BROADCAST ---
-  const sendCursorPosition = (index: number) => {
-    if (!isConnected || !socket) return;
-    
-    const lines = documentText.substring(0, index).split('\n');
-    const line = lines.length - 1;
-    const ch = lines[lines.length - 1].length;
-    
-    socket.emit('cursor:move', {
-      documentId,
-      userId,
-      line,
-      ch
-    });
-  };
+	const sendContextAction = (
+		actionType: 'summarize' | 'rewrite' | 'translate',
+		selectedText: string,
+		startIndex: number,
+		endIndex: number,
+		langCode?: 'EN' | 'FR' | 'AR',
+	) => {
+		if (!selectedText.trim() || !isConnected || !socket) return;
+		aiTargetRef.current = 'inline';
+		inlineContextRef.current = {
+			pre: documentText.substring(0, startIndex),
+			post: documentText.substring(endIndex),
+		};
+		inlineAccumulatorRef.current = '';
+		setAiResponse('');
+		setIsAiStreaming(true);
 
-  const sendAiPrompt = (promptToSend: string) => {
-    // ... exact same as before
-    if (!promptToSend.trim() || !isConnected || !socket) return;
-    aiTargetRef.current = 'sidebar';
-    setAiResponse('');
-    setIsAiStreaming(true);
-    socket.emit('ai:prompt', { documentId, userId, prompt: promptToSend });
-  };
+		let targetPrompt = '';
+		switch (actionType) {
+			case 'summarize':
+				targetPrompt = `Task: Summarize the following text concisely.\nConstraint: Output ONLY the summary text, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
+				break;
+			case 'rewrite':
+				targetPrompt = `Task: Fix grammar, improve tone, and enhance clarity.\nConstraint: Output ONLY the revised text, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
+				break;
+			case 'translate':
+				const langName = langCode === 'AR' ? 'Arabic' : langCode === 'FR' ? 'French' : 'English';
+				targetPrompt = `Task: Translate the following text directly into ${langName}.\nConstraint: Output ONLY the translation, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
+				break;
+		}
 
-  const sendContextAction = (
-    actionType: 'summarize' | 'rewrite' | 'translate',
-    selectedText: string,
-    startIndex: number,
-    endIndex: number,
-    langCode?: 'EN' | 'FR' | 'AR',
-  ) => {
-    // ... exact same as before
-    if (!selectedText.trim() || !isConnected || !socket) return;
-    aiTargetRef.current = 'inline';
-    inlineContextRef.current = {
-      pre: documentText.substring(0, startIndex),
-      post: documentText.substring(endIndex),
-    };
-    inlineAccumulatorRef.current = '';
-    setAiResponse('');
-    setIsAiStreaming(true);
+		socket.emit('ai:prompt', { documentId, userId, prompt: targetPrompt });
+	};
 
-    let targetPrompt = '';
-    switch (actionType) {
-      case 'summarize':
-        targetPrompt = `Task: Summarize the following text concisely.\nConstraint: Output ONLY the summary text, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
-        break;
-      case 'rewrite':
-        targetPrompt = `Task: Fix grammar, improve tone, and enhance clarity.\nConstraint: Output ONLY the revised text, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
-        break;
-      case 'translate':
-        const langName = langCode === 'AR' ? 'Arabic' : langCode === 'FR' ? 'French' : 'English';
-        targetPrompt = `Task: Translate the following text directly into ${langName}.\nConstraint: Output ONLY the translation, with zero introductory text or quotation wrappers.\n\nText:\n${selectedText}`;
-        break;
-    }
+	const updateDocumentTitle = (newTitle: string) => {
+		if (!isConnected || !socket) return;
+		socket.emit('doc:rename', { documentId, title: newTitle });
+	};
 
-    socket.emit('ai:prompt', { documentId, userId, prompt: targetPrompt });
-  };
-
-  return {
-    documentText,
-    setDocumentText,
-    activeUsers,
-    aiResponse,
-    isAiStreaming,
-    systemAlert,
-    setSystemAlert,
-    textareaRef,
-    handleEditorChange,
-    sendAiPrompt,
-    sendContextAction,
-    lockedBy,
-    remoteCursors,      // <-- Exported for UI
-    sendCursorPosition, // <-- Exported for UI
-  };
+	return {
+		documentText,
+		setDocumentText,
+		activeUsers,
+		aiResponse,
+		isAiStreaming,
+		systemAlert,
+		setSystemAlert,
+		textareaRef,
+		handleEditorChange,
+		sendAiPrompt,
+		sendContextAction,
+		lockedBy,
+		remoteCursors,
+		sendCursorPosition,
+		updateDocumentTitle,
+	};
 }
