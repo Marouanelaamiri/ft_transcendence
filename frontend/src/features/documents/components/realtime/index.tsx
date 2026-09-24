@@ -45,13 +45,15 @@ export default function LiveEditor() {
     handleEditorChange,
     sendAiPrompt,
     sendContextAction,
-	lockedBy, // --- NEW: EXPORT THE LOCK STATE --- --- IGNORE ---
+    lockedBy, 
+    remoteCursors,      // <-- NEW: Extracted remoteCursors
+    sendCursorPosition, // <-- NEW: Extracted sendCursorPosition
   } = useLiveEditorSocket({
     socket,
     isConnected,
     documentId: activeDocumentId,
     userId: activeUserId,
-    username: activeUsername, // Pass the chosen username down to the hook
+    username: activeUsername,
   });
 
   const [title, setTitle] = useState<string>('System Design & Monolith Blueprint');
@@ -122,7 +124,9 @@ export default function LiveEditor() {
       />
 
       <EditorCanvas
-	  	lockedBy={lockedBy} // --- NEW: PASS THE LOCK STATE TO THE EDITOR --- --- IGNORE ---	
+        lockedBy={lockedBy}
+        remoteCursors={remoteCursors}           // <-- NEW: Passed to EditorCanvas
+        sendCursorPosition={sendCursorPosition} // <-- NEW: Passed to EditorCanvas
         title={title}
         setTitle={setTitle}
         content={documentText}
