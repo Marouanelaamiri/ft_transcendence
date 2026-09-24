@@ -9,7 +9,7 @@ export interface UserPresence {
 export interface DocumentState {
   documentId: string;
   text: string;
-}
+} 
 
 @Injectable()
 export class DocumentService {
