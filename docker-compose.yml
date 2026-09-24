@@ -12,9 +12,10 @@ services:
     volumes:
       - /home/malaamir/goinfre/pgdata:/var/lib/postgresql/data
 
-  backend:
+backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: ft_backend
     restart: always
     ports:
@@ -27,11 +28,13 @@ services:
       - database
     volumes:
       - ./backend:/app
+      - ./shared:/app/shared:ro
       - /app/node_modules
 
   frontend:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: frontend/Dockerfile
     container_name: ft_frontend
     restart: always
     ports:
@@ -42,7 +45,5 @@ services:
       - backend
     volumes:
       - ./frontend:/app
+      - ./shared:/app/shared:ro
       - /app/node_modules
-
-volumes:
-  pgdata:
