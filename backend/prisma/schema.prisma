@@ -39,6 +39,18 @@ model Document {
   author      User         @relation(fields: [authorId], references: [id])
   orgId       String
   organization Organization @relation(fields: [orgId], references: [id])
+  
+  // Link to revisions
+  revisions    DocumentRevision[]
+}
+
+// --- NEW: Document history tracking ---
+model DocumentRevision {
+  id         String   @id @default(uuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  content    String
+  createdAt  DateTime @default(now())
 }
 
 // Real-time chat history managed by Person 1's Socket Hub

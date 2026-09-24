@@ -15,6 +15,7 @@ import {
 	JoinDocumentPayload,
 	DocumentEditPayload,
 	AIPromptPayload,
+	CursorMovePayload,
 } from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
@@ -50,8 +51,10 @@ export class DocumentGateway
 	handleDisconnect(client: DocumentSocket) {
 		console.log(`Client disconnected: ${client.id}`);
 
-		const leftRoom = this.documentService.removeClient(client.id);
+		// Clean up the rate limit map memory leak
+		this.aiRateLimitMap.delete(client.id);
 
+		const leftRoom = this.documentService.removeClient(client.id);
 		if (leftRoom) {
 			client.leave(leftRoom);
 			this.broadcastPresence(leftRoom);
@@ -89,7 +92,7 @@ export class DocumentGateway
 				changes: {
 					from: { line: 0, ch: 0 },
 					to: { line: 0, ch: 0 },
-					text: currentDoc.text.split('\n'),
+					text: currentDoc.content.split('\n'),
 				},
 			});
 		} catch (error: unknown) {
@@ -103,7 +106,28 @@ export class DocumentGateway
 			});
 		}
 	}
-	
+
+	@SubscribeMessage('cursor:move')
+	handleCursorMove(
+		@ConnectedSocket() client: DocumentSocket,
+		@MessageBody() payload: CursorMovePayload,
+	) {
+		// 1. Get the username of the person who moved their cursor
+		const presence = this.documentService
+			.getRoomPresences(payload.documentId)
+			.find((p) => p.userId === payload.userId);
+
+		if (presence) {
+			// 2. Broadcast to everyone else in the room
+			client.to(payload.documentId).emit('cursor:sync', {
+				userId: payload.userId,
+				username: presence.username,
+				line: payload.line,
+				ch: payload.ch,
+			});
+		}
+	}
+
 	@SubscribeMessage('doc:typing')
 	handleTyping(
 		@ConnectedSocket() client: DocumentSocket,
@@ -166,6 +190,23 @@ export class DocumentGateway
 			}, 2000); // 2000ms delay
 
 			this.pendingSaves.set(documentId, timeoutId);
+		}
+	}
+	@SubscribeMessage('doc:rename')
+	async handleRename(
+		@ConnectedSocket() client: DocumentSocket,
+		@MessageBody() payload: { documentId: string; title: string },
+	) {
+		const { documentId, title } = payload;
+
+		// 1. INSTANT BROADCAST: Send to peers so UI stays fast
+		client.to(documentId).emit('doc:rename', title);
+
+		// 2. DATABASE SAVE: Commit the new title to PostgreSQL
+		try {
+			await this.documentService.updateDocumentTitle(documentId, title);
+		} catch (error: unknown) {
+			console.error(`[DB Save Error] Failed to rename document ${documentId}:`, error);
 		}
 	}
 
