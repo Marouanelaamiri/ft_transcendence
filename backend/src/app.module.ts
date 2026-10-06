@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { DocumentModule } from'./modules/documents/document.module'; // ◄ Points to src/modules/documents/
+import { DocumentModule } from'./modules/documents/document.module';
 
 @Module({
   imports: [DocumentModule,],

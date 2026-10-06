@@ -2,6 +2,8 @@
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
 
+//need some changes after person4 finish authentication and authorization
+
 import React, { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
@@ -36,7 +38,7 @@ export default function LiveEditor() {
   const activeUsername = urlUser ? urlUser.toUpperCase() : `User-${randomSessionId.substring(10)}`;
 
   // Define the title state BEFORE passing it to the hook
-  const [title, setTitle] = useState<string>('System Design & Monolith Blueprint');
+  const [title, setTitle] = useState<string>('Untitled');
   const [showCover, setShowCover] = useState<boolean>(true);
   const [pageIcon, setPageIcon] = useState<string>('🚀');
 
