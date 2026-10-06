@@ -89,6 +89,7 @@ export class DocumentGateway
 
 			client.emit('doc:sync', {
 				documentId,
+				title: currentDoc.title,
 				changes: {
 					from: { line: 0, ch: 0 },
 					to: { line: 0, ch: 0 },
