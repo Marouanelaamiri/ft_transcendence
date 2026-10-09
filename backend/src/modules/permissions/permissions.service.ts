@@ -44,4 +44,70 @@ export class PermissionsService {
 
         return role != null;
     }
+
+    async canReadDocument(
+        userId: string,
+        documentId: string,
+    ){
+        const document = await this.prisma.document.findUnique({
+             where: {
+                id: documentId,
+            },
+            select: {
+                orgId: true,
+            },
+        });
+        if (!document)
+            return false;
+
+        return this.canReadWorkspace(userId, document.orgId);
+    }
+
+    async canEditDocument(
+        userId: string,
+        documentId: string,
+    ){
+        const document = await this.prisma.document.findUnique({
+            where: {
+                id: documentId,
+            },
+            select: {
+                orgId: true,
+            },
+        });
+        if (!document)
+            return false;
+
+        const role = await this.getUserRole(userId, document.orgId);
+
+        return role === Role.ADMIN || role === Role.EDITOR;
+    }
+
+    async canDeleteDocument(
+        userId: string,
+        documentId: string,
+    ){
+        const document = await this.prisma.document.findUnique({
+            where: {
+                id: documentId,
+            },
+            select: {
+                orgId: true,
+            },
+        });
+
+        if (!document)
+                return false;
+        
+        return this.isAdmin(userId, document.orgId);
+    }
+
+    async canCreateDocument(
+        userId: string,
+        orgId: string,
+    ){
+        const role = await this.getUserRole(userId, orgId);
+
+        return role === Role.ADMIN || role === Role.EDITOR;
+    }
 }
