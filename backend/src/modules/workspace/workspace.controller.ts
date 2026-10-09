@@ -1,6 +1,9 @@
 import { Body, Controller, Param, Delete, Get, Patch, Post } from '@nestjs/common';
 import { WorkspaceService } from './workspace.service';
-import { Role } from '@prisma/client'
+import { Role } from '@prisma/client';
+import { UseGuards } from '@nestjs/common';
+import { AdminGuard } from '../permissions/admin.guard';
+import { MemberGuard } from '../permissions/member.guard';
 
 @Controller('workspace')
 export class WorkspaceController {
@@ -13,6 +16,7 @@ export class WorkspaceController {
         return this.workspaceService.getWorkspaces();
     }
 
+    @UseGuards(MemberGuard)
     @Get(':id')
     getWorkspace(
         @Param('id') id: string,
@@ -22,19 +26,21 @@ export class WorkspaceController {
 
     @Post()
     createWorkspace(
-        @Body() body: { name : string },
+        @Body('name') name : string,
     ) {
-        return this.workspaceService.createWorkspace(body.name, 'user-p1');        
+        return this.workspaceService.createWorkspace(name, 'user-p1');        
     }
 
+    @UseGuards(AdminGuard)
     @Patch(':id')
     updateWorkspace(
         @Param('id') id: string,
-        @Body() body: { name: string },
+        @Body('name')  name: string,
     ){
-        return this.workspaceService.updateWorkspace(id, body.name);
+        return this.workspaceService.updateWorkspace(id, name);
     }
 
+    @UseGuards(AdminGuard)
     @Delete(':id')
     deleteWorkspace(
         @Param('id') id: string,
@@ -42,6 +48,7 @@ export class WorkspaceController {
         return this.workspaceService.deleteWorkspace(id);
     }
 
+    @UseGuards(MemberGuard)
     @Get(':id/members')
     getMembers(
         @Param('id') id: string,
@@ -49,6 +56,7 @@ export class WorkspaceController {
         return this.workspaceService.getMemebers(id);
     }
 
+    @UseGuards(AdminGuard)
     @Delete(':id/members/:userId')
     removeMember(
         @Param('id') id: string,
@@ -57,6 +65,7 @@ export class WorkspaceController {
         return this.workspaceService.removeMember(id, userId);
     }
 
+    @UseGuards(AdminGuard)
     @Patch(':id/members/:userId/role')
     changeMemberRole(
         @Param('id') id: string,
@@ -66,6 +75,7 @@ export class WorkspaceController {
         return  this.workspaceService.changeMemberRole(id, userId, role);
     }
 
+    @UseGuards(AdminGuard)
     @Post(':id/invitations')
     inviteMember(
         @Param('id') id: string,
