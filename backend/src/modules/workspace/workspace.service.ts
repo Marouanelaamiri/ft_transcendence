@@ -1,0 +1,211 @@
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Role, InvitationStatus } from '@prisma/client';
+import { PrismaService }  from '../../../prisma/prisma.service';
+import { randomUUID } from 'crypto';
+
+@Injectable()
+export class WorkspaceService {
+    constructor(private readonly prisma:PrismaService,){}
+    async getWorkspaces (){
+        return this.prisma.organization.findMany();
+    }
+
+    async getWorkspace(id: string){
+        const workspace = await this.prisma.organization.findUnique({
+            where: {
+                id,
+            }
+        });
+
+        if (!workspace){
+            throw new NotFoundException('Workspace not found');
+        }
+
+        return workspace;
+    }
+
+    async createWorkspace(name: string, userId: string) {
+        return this.prisma.$transaction(async (tx)=> {
+            const workspace = await tx.organization.create({
+                data: {
+                    name,
+                },
+            });
+            await tx.membership.create({
+                data: {
+                    userId,
+                    orgId: workspace.id,
+                    role: Role.ADMIN,
+                },
+            });
+            return workspace;
+        });
+    }
+
+    async updateWorkspace(id: string, name: string) {
+        await this.getWorkspace(id);
+
+        return this.prisma.organization.update({
+            where: {id,},
+            data: {name,},
+        });
+    }
+
+    async deleteWorkspace(id: string) {
+        await this.getWorkspace(id);
+
+        return this.prisma.organization.delete({
+             where: {
+                id,
+            }
+        });
+    }
+
+    async getMemebers(orgId: string){
+        return this.prisma.membership.findMany({
+            where: {
+                orgId,
+            },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        email: true,
+                        avatarUrl: true,
+                    },
+                },
+            },
+        });
+    }
+
+    async removeMember(orgId: string, userId: string){
+        const result = await this.prisma.membership.deleteMany({
+            where : {
+                orgId,
+                userId,
+            },
+        });
+
+        if (result.count === 0){
+            throw new NotFoundException('Member not found in this workspace');
+        }
+
+        return {
+            message: 'Member removed successfully',
+        };
+    }
+
+    async changeMemberRole(
+        orgId: string,
+        userId: string,
+        role: Role,
+    ){
+        const membership = await this.prisma.membership.findUnique({
+            where: {
+                userId_orgId: {
+                    userId,
+                    orgId,
+                },
+            },
+        });
+
+        if (!membership){
+            throw new NotFoundException('Member not found in this workspace');
+        }
+
+        return this.prisma.membership.update({
+            where: {
+                userId_orgId: {
+                    userId,
+                    orgId,
+                },
+            },
+            data: {
+                role,
+            },
+        });
+    }
+
+    // for invitation and all other staff
+    async inviteMember(
+        orgId: string,
+        email: string,
+        role: Role,
+    ){
+        console.log({orgId, email, role});        
+        const invitation = await this.prisma.invitation.create({
+            data: {
+                email,
+                role,
+                orgId,
+                token: randomUUID(),
+                expiresAt: new Date(
+                    Date.now() + 24 * 60 * 60 * 1000
+                ),
+            },
+        });
+
+        return invitation;
+    }
+
+    async acceptInvitation(token: string){
+        const invitation = await this.prisma.invitation.findUnique({
+            where: {
+                token,
+            },
+        });
+
+        if (!invitation){
+            throw new NotFoundException('Invitation not found');
+        }
+
+        if (invitation.status !== InvitationStatus.PENDING){
+            throw new BadRequestException('Invitation is no longer pending');
+        }
+
+        if (invitation.expiresAt < new Date()){
+            throw new BadRequestException('Inviation has expired');
+        }
+
+        const user = await this.prisma.user.findUnique({
+            where: {
+                email: invitation.email,
+            },
+        });
+
+        if (!user){
+            throw new NotFoundException('Invited user not found');
+        }
+        return this.prisma.$transaction(async (tx) => {
+            const membership = await tx.membership.upsert({
+                where: {
+                    userId_orgId: {
+                        userId: user.id,
+                        orgId: invitation.orgId,
+                    },
+                },
+                update: {
+                    role: invitation.role,
+                },
+                create: {
+                    userId: user.id,
+                    orgId: invitation.orgId,
+                    role: invitation.role,
+                },
+            });
+            const updatedInvitation = await tx.invitation.update({
+                where: {
+                    id: invitation.id,
+                }, 
+                data: {
+                    status: InvitationStatus.ACCEPTED,
+                },
+            });
+            
+            return {
+                membership,
+                invitation: updatedInvitation,
+            }
+        });
+    }
+}

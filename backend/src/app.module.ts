@@ -1,8 +1,12 @@
 import { Module } from '@nestjs/common';
-import { DocumentModule } from'./modules/documents/document.module';
+import { DocumentModule } from './modules/documents/document.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
 
 @Module({
-  imports: [DocumentModule,],
+  imports: [
+    DocumentModule,
+    WorkspaceModule,
+  ],
   controllers: [],
   providers: [],
 })
