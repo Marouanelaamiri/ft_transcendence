@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by [login1], [login2], [login3], [login4].*
+*This project has been created as part of the 42 curriculum by [malaamir], [login2], [login3], [login4].*
 
 # ft_transcendence: Real-Time Collaborative Workspace
 
@@ -46,7 +46,7 @@ This project is a real-time collaborative web application that allows multiple u
 AI Usage: Generative AI tools (like ChatGPT and Gemini) were used during the development of this project strictly for explaining complex WebSocket connection lifecycles, debugging Docker container network isolation issues, and generating sample UI component structures. All final implementation logic, architectural decisions, and bug resolutions were performed manually by the team.
 
 ## Team Information & Individual Contributions
-* [login1]
+* [malaamir]
 * Role: Technical Lead / Architect.
 
 * Responsibilities: Oversee technical architecture, ensure code quality, make technology stack decisions, and review critical code changes.
@@ -124,14 +124,14 @@ The database is structured around four primary entities:
 
 * Implementation: Configured Socket.io gateways in NestJS and matching client listeners in React to broadcast document keystrokes instantly.
 
-* Ownership: [login1]
+* Ownership: [malaamir]
 
 3. LLM System Interface (Major - 2 Points)
 * Justification: Enhances user productivity by integrating modern AI tools directly into the workflow.
 
 * Implementation: Built endpoints that securely format user prompts, stream responses from the Gemini API, and handle rate-limiting.
 
-* Ownership: [login1]
+* Ownership: [malaamir]
 
 4. User Interaction (Major - 2 Points)
 * Justification: Collaboration requires seamless communication between team members.
@@ -166,7 +166,7 @@ The database is structured around four primary entities:
 
 * Implementation: Built NestJS interceptors that run chat payloads through an AI toxicity check before allowing the database insertion.
 
-* Ownership: [login1]
+* Ownership: [malaamir]
 
 9. Notification System (Minor - 1 Point)
 * Justification: Keeps users informed of critical updates even when they are not actively viewing a specific document.
