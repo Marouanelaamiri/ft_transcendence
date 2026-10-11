@@ -18,7 +18,7 @@ export class MemberGuard implements CanActivate {
         const orgId = request.params.id;
 
         // waiting form auth // later will be request.user.id
-        const userId = 'user-p1';
+        const userId = 'user-1';
 
         const canRead = await this.permissionsService.canReadWorkspace(userId, orgId);
 
