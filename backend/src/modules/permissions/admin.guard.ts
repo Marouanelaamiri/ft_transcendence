@@ -14,16 +14,25 @@ export class AdminGuard implements CanActivate {
     ){}
 
     async canActivate(context: ExecutionContext,): Promise<boolean> {
+
+         console.log("admin guard invited, askour ......");
+
         const request = context.switchToHttp().getRequest();
         const orgId = request.params.id;
 
         // waiting form auth // later will be request.user.id
-        const userId = 'user-p1';
+        const userId = 'user-1';
 
         const isAdmin = await this.permissionsService.isAdmin(userId, orgId);
 
+        console.log("ADMIN GUARD DEBUG: ", {
+            userId,
+            orgId,
+            isAdmin,
+        });
+
         if (!isAdmin){
-            throw new ForbiddenException('admin permission is required');
+            throw new ForbiddenException('admin permission is required 1');
         }
         return true;
     }

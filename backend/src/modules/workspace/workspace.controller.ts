@@ -28,7 +28,7 @@ export class WorkspaceController {
     createWorkspace(
         @Body('name') name : string,
     ) {
-        return this.workspaceService.createWorkspace(name, 'user-p1');        
+        return this.workspaceService.createWorkspace(name, 'user-1');        
     }
 
     @UseGuards(AdminGuard)

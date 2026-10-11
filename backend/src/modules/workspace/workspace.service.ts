@@ -1,23 +1,23 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { Role, InvitationStatus } from '@prisma/client';
-import { PrismaService }  from '../../../prisma/prisma.service';
+import { PrismaService } from '../../../prisma/prisma.service';
 import { randomUUID } from 'crypto';
 
 @Injectable()
 export class WorkspaceService {
-    constructor(private readonly prisma:PrismaService,){}
-    async getWorkspaces (){
+    constructor(private readonly prisma: PrismaService,) { }
+    async getWorkspaces() {
         return this.prisma.organization.findMany();
     }
 
-    async getWorkspace(id: string){
+    async getWorkspace(id: string) {
         const workspace = await this.prisma.organization.findUnique({
             where: {
                 id,
             }
         });
 
-        if (!workspace){
+        if (!workspace) {
             throw new NotFoundException('Workspace not found');
         }
 
@@ -25,7 +25,7 @@ export class WorkspaceService {
     }
 
     async createWorkspace(name: string, userId: string) {
-        return this.prisma.$transaction(async (tx)=> {
+        return this.prisma.$transaction(async (tx) => {
             const workspace = await tx.organization.create({
                 data: {
                     name,
@@ -46,8 +46,8 @@ export class WorkspaceService {
         await this.getWorkspace(id);
 
         return this.prisma.organization.update({
-            where: {id,},
-            data: {name,},
+            where: { id, },
+            data: { name, },
         });
     }
 
@@ -55,13 +55,13 @@ export class WorkspaceService {
         await this.getWorkspace(id);
 
         return this.prisma.organization.delete({
-             where: {
+            where: {
                 id,
             }
         });
     }
 
-    async getMemebers(orgId: string){
+    async getMemebers(orgId: string) {
         return this.prisma.membership.findMany({
             where: {
                 orgId,
@@ -78,15 +78,41 @@ export class WorkspaceService {
         });
     }
 
-    async removeMember(orgId: string, userId: string){
+    async removeMember(orgId: string, userId: string) {
+
+        const membership = await this.prisma.membership.findUnique({
+            where: {
+                userId_orgId: {
+                    userId,
+                    orgId,
+                },
+            },
+        });
+
+        if (!membership) {
+            throw new NotFoundException('Member not found in this workspace');
+        }
+
+        if (membership.role === Role.ADMIN) {
+            const adminCount = await this.prisma.membership.count({
+                where: {
+                    orgId,
+                    role: Role.ADMIN,
+                }
+            });
+            if (adminCount === 1) {
+                throw new BadRequestException('Cannot remove the last workspace admin');
+            }
+        }
+
         const result = await this.prisma.membership.deleteMany({
-            where : {
+            where: {
                 orgId,
                 userId,
             },
         });
 
-        if (result.count === 0){
+        if (result.count === 0) {
             throw new NotFoundException('Member not found in this workspace');
         }
 
@@ -99,7 +125,7 @@ export class WorkspaceService {
         orgId: string,
         userId: string,
         role: Role,
-    ){
+    ) {
         const membership = await this.prisma.membership.findUnique({
             where: {
                 userId_orgId: {
@@ -109,8 +135,20 @@ export class WorkspaceService {
             },
         });
 
-        if (!membership){
+        if (!membership) {
             throw new NotFoundException('Member not found in this workspace');
+        }
+
+        if (membership.role === Role.ADMIN && role !== Role.ADMIN) {
+            const adminCount = await this.prisma.membership.count({
+                where: {
+                    orgId,
+                    role: Role.ADMIN,
+                },
+            });
+            if (adminCount === 1) {
+                throw new BadRequestException('Workspace must have ata least one admin');
+            }
         }
 
         return this.prisma.membership.update({
@@ -131,8 +169,30 @@ export class WorkspaceService {
         orgId: string,
         email: string,
         role: Role,
-    ){
-        console.log({orgId, email, role});        
+    ) {
+
+        const user = await this.prisma.user.findUnique({
+            where: {
+                email,
+            },
+        });
+
+        if (!user){
+            throw new NotFoundException("User does not exit");
+        }
+
+        const existingMembership = await this.prisma.membership.findUnique({
+            where: {
+                userId_orgId : {
+                    userId: user.id,
+                    orgId,
+                },
+            },
+        });
+        if (existingMembership){
+            throw new BadRequestException("user is already a member of the workspace [ASKOUR INVITE MEMBER]");
+        }
+        console.log({ orgId, email, role });
         const invitation = await this.prisma.invitation.create({
             data: {
                 email,
@@ -148,22 +208,22 @@ export class WorkspaceService {
         return invitation;
     }
 
-    async acceptInvitation(token: string){
+    async acceptInvitation(token: string) {
         const invitation = await this.prisma.invitation.findUnique({
             where: {
                 token,
             },
         });
 
-        if (!invitation){
+        if (!invitation) {
             throw new NotFoundException('Invitation not found');
         }
 
-        if (invitation.status !== InvitationStatus.PENDING){
+        if (invitation.status !== InvitationStatus.PENDING) {
             throw new BadRequestException('Invitation is no longer pending');
         }
 
-        if (invitation.expiresAt < new Date()){
+        if (invitation.expiresAt < new Date()) {
             throw new BadRequestException('Inviation has expired');
         }
 
@@ -173,7 +233,7 @@ export class WorkspaceService {
             },
         });
 
-        if (!user){
+        if (!user) {
             throw new NotFoundException('Invited user not found');
         }
         return this.prisma.$transaction(async (tx) => {
@@ -196,12 +256,12 @@ export class WorkspaceService {
             const updatedInvitation = await tx.invitation.update({
                 where: {
                     id: invitation.id,
-                }, 
+                },
                 data: {
                     status: InvitationStatus.ACCEPTED,
                 },
             });
-            
+
             return {
                 membership,
                 invitation: updatedInvitation,
