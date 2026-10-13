@@ -6,8 +6,33 @@ import { randomUUID } from 'crypto';
 @Injectable()
 export class WorkspaceService {
     constructor(private readonly prisma: PrismaService,) { }
-    async getWorkspaces() {
-        return this.prisma.organization.findMany();
+    async getWorkspaces(userId: string) {
+        const workspaces =  await this.prisma.organization.findMany({
+            where: {
+                memberships : {
+                    some: {
+                        userId,
+                    },
+                },
+            },
+            include: {
+                memberships: {
+                    where: {
+                        userId,
+                    },
+                    select: {
+                        role: true,
+                    },
+                },
+            },
+        });
+        return workspaces.map((workspace)=> ({
+            id: workspace.id,
+            name: workspace.name,
+            createAt: workspace.createdAt,
+            updatedAt: workspace.updatedAt,
+            role: workspace.memberships[0]?.role,
+        }));
     }
 
     async getWorkspace(id: string) {

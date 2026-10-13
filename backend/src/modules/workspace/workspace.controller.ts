@@ -13,7 +13,8 @@ export class WorkspaceController {
 
     @Get()
     getWorkspaces () {
-        return this.workspaceService.getWorkspaces();
+        const userId = 'user-3';
+        return this.workspaceService.getWorkspaces(userId);
     }
 
     @UseGuards(MemberGuard)

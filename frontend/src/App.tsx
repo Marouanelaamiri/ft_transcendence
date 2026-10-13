@@ -4,7 +4,7 @@ import LiveEditor from './features/documents/components/realtime';
 
 // [START]  iaskour imports
 import WorkspaceDashboard from './features/documents/components/workspace/pages/workspaceDashboard';
-import WorkspaceDetails from './features/documents/components/workspace/pages/WorksplaceDetails'
+import WorkspaceDetails from './features/documents/components/workspace/pages/WorkspaceDetails'
 import AcceptInvitation from './features/documents/components/workspace/pages/AcceptInvitation';
 // [END]
 
@@ -33,7 +33,7 @@ export default function App() {
 
           <Route path="/workspace/:id" element={<WorkspaceDetails />} />
 
-          <Route path="/workspace/invitations/accept" element={<AcceptInvitation/>} />
+          <Route path="/workspace/invitations/:token/accept" element={<AcceptInvitation/>} />
           {/* [END] idriss askour route (work spaces) */}
         </Routes>
       </div>

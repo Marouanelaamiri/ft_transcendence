@@ -87,6 +87,8 @@ export default function WorkspaceDashboard(){
                         <p style={{ color: '#aaa' }}>
                             ID: {workspace.id}
                         </p>
+
+                        <p style={{ color: 'white', marginTop: 0 }}>role: {workspace.role}</p>
                     </div>
                 ))}
             </div>
