@@ -30,6 +30,7 @@ export default function WorkspaceDetails() {
     const [inviteRole, setInviteRole] = useState<'ADMIN' | 'EDITOR' | 'ViEWER'>('VIEWER');
     const [inviteMessage, setInviteMessage] = useState('');
     const [newWorkspaceName, setNewWorkspaceName] = useState('');
+    const [copyMessage, setCopyMessage] = useState('');
     const navigate = useNavigate();
 
     const [inviteLink, setInviteLink] = useState('');
@@ -276,6 +277,19 @@ export default function WorkspaceDetails() {
                         <div style={{ marginTop: '10px' }}>
                             <p style={{ color: 'white' }}> Invitation link</p>
                             <p style={{ color: '#aaa' }}>{inviteLink}</p>
+
+                            <button onClick={async () => { 
+                                await navigator.clipboard.writeText(inviteLink);
+                                setCopyMessage('Copied');
+
+                                setTimeout(() => {
+                                    setCopyMessage('');
+                                }, 2000);
+                                }}>copy invitation link</button>
+
+                            {copyMessage && (
+                                <p style={{ color: 'white', marginTop: '8px' }}>{copyMessage}</p>
+                            )}
                         </div>
                     )}
                 </div>
