@@ -4,6 +4,7 @@ import { Role } from '@prisma/client';
 import { UseGuards } from '@nestjs/common';
 import { AdminGuard } from '../permissions/admin.guard';
 import { MemberGuard } from '../permissions/member.guard';
+import { InviteMemberDto } from './dto/invite-member-dto';
 
 @Controller('workspace')
 export class WorkspaceController {
@@ -80,10 +81,9 @@ export class WorkspaceController {
     @Post(':id/invitations')
     inviteMember(
         @Param('id') id: string,
-        @Body('email') email: string,
-        @Body('role') role: Role,
+        @Body() body: InviteMemberDto,
     ){
-        return this.workspaceService.inviteMember(id, email, role);
+        return this.workspaceService.inviteMember(id, body.email, body.role);
     }
 
     @Post('invitations/:token/accept')
