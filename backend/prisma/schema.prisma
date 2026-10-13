@@ -7,6 +7,19 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Role {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
 // Core account record
 model User {
   id            String       @id @default(uuid())
@@ -24,9 +37,12 @@ model Organization {
   id          String       @id @default(uuid())
   name        String
   createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @default(now()) @updatedAt
+
   documents   Document[]   // Links to Person 1's Document model
   messages    Message[]    // Links to Person 1's Message model
-  memberships Membership[] 
+  memberships Membership[]
+  invitations Invitation[]
 }
 
 // Workspace text data managed by Person 1's Real-Time Gateway
@@ -67,9 +83,29 @@ model Message {
 // Join table linking User and Organization to enforce Role-Based Access Control (RBAC)
 model Membership {
   id          String       @id @default(uuid())
-  role        String       // Admin/Editor/Viewer
+  role        Role         @default(VIEWER)
+  createdAt   DateTime     @default(now())
+
   userId      String
-  user        User         @relation(fields: [userId], references: [id])
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   orgId       String
-  organization Organization @relation(fields: [orgId], references: [id])
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  // A user can only have one membership per organization.
+  @@unique([userId, orgId])
+}
+
+model Invitation {
+  id        String           @id @default(uuid())
+  email     String
+  role      Role             @default(VIEWER)
+  status    InvitationStatus @default(PENDING)
+
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  orgId        String
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
 }
