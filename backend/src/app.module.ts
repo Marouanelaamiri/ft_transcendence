@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { DocumentModule } from'./modules/documents/document.module'; // ◄ Points to src/modules/documents/
-import { WorkspaceModule } from './modules/workspace/workspace.module'; // ◄ Points to src/modules/workspace/
+import { DocumentModule } from './modules/documents/document.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
 
 @Module({
   imports: [
-    DocumentModule, // ◄ Handles DocumentGateway & DocumentService automatically
-    WorkspaceModule, // ◄ Handles WorkspaceGateway & WorkspaceService automatically
+    DocumentModule,
+    WorkspaceModule,
   ],
   controllers: [],
   providers: [],
