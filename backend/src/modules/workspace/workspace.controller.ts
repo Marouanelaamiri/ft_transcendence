@@ -109,7 +109,7 @@ export class WorkspaceController {
     @Delete(':id/invitations/:invitationId')
     cancelInvitation(
         @Param('id') id: string,
-        @Param('invitationId') invitationId: string,
+        @Param('invitationId', new ParseUUIDPipe()) invitationId: string,
     ) {
         return this.workspaceService.cancelInvitation(id, invitationId);
     }
