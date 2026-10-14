@@ -175,7 +175,7 @@ export default function WorkspaceDetails() {
             const link = `${window.location.origin}/workspace/invitations/${data.token}/accept`;
             setInviteLink(link);
 
-            setPendingInvitations((currentInvitations)=>[
+            setPendingInvitations((currentInvitations) => [
                 data,
                 ...currentInvitations,
             ]);
@@ -252,6 +252,26 @@ export default function WorkspaceDetails() {
                 ),
             );
         }
+    }
+
+
+    function getTimeRemaining(expiresAt: string) {
+        const expires = new Date(expiresAt).getTime();
+        const now = Date.now();
+
+        const difference = expires - now;
+
+        if (difference <= 0) {
+            return 'Expired';
+        }
+
+        const hours = Math.floor(difference / (1000 * 60 * 60));
+
+        const minutes = Math.floor(
+            (difference % (1000 * 60 * 60)) / (1000 * 60),
+        );
+
+        return `${hours}h${minutes}m remaining`;
     }
 
     return (
@@ -429,6 +449,8 @@ export default function WorkspaceDetails() {
                             >
                                 <p style={{ color: 'white' }}>{invitation.email}</p>
                                 <p style={{ color: 'white' }}>{invitation.role}</p>
+                                <p style={{ color: '#aaa' }}>Expires: {new Date(invitation.expiresAt).toLocaleString()}</p>
+                                <p style={{ color: '#aaa' }}>{getTimeRemaining(invitation.expiresAt)}</p>
 
                                 <button
                                     onClick={async () => {
