@@ -217,6 +217,21 @@ export class WorkspaceService {
         if (existingMembership){
             throw new BadRequestException("user is already a member of the workspace [ASKOUR INVITE MEMBER]");
         }
+
+        const existingInvitations = await this.prisma.invitation.findFirst({
+            where: {
+                orgId,
+                email,
+                status: InvitationStatus.PENDING,
+                expiresAt: {
+                    gt: new Date(),
+                },
+            },
+        });
+
+        if (existingInvitations){
+            throw new BadRequestException("A pending invitation already exists for this user");
+        }
         console.log({ orgId, email, role });
         const invitation = await this.prisma.invitation.create({
             data: {
@@ -249,6 +264,14 @@ export class WorkspaceService {
         }
 
         if (invitation.expiresAt < new Date()) {
+            await this.prisma.invitation.update({
+                where: {
+                    id: invitation.id,
+                },
+                data: {
+                    status: InvitationStatus.EXPIRED,
+                }
+            });
             throw new BadRequestException('Inviation has expired');
         }
 
@@ -293,4 +316,44 @@ export class WorkspaceService {
             }
         });
     }
+
+    async getPendingInvitations(orgId: string){
+        return await this.prisma.invitation.findMany({
+            where: {
+                orgId,
+                status: InvitationStatus.PENDING,
+                expiresAt: {
+                    gt: new Date(),
+                },
+            },
+            orderBy: {
+                createdAt: 'desc',
+            },
+        });
+    }
+
+    async cancelInvitation(orgId: string, invitationId: string){
+        const invitation = await this.prisma.invitation.findFirst({
+            where: {
+                id: invitationId,
+                orgId,
+            },
+        });
+        if (!invitation){
+            throw new NotFoundException('invitation not found');
+        }
+        if (invitation.status !== InvitationStatus.PENDING){
+            throw new BadRequestException("only pending invitaions can be canceled");
+        }   
+        
+        return this.prisma.invitation.update({
+            where: {
+                id: invitation.id,
+            },
+            data: {
+                status: InvitationStatus.REJECTED,
+            },
+        });
+    }
+
 }

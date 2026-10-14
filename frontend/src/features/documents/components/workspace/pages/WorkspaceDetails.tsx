@@ -21,6 +21,17 @@ type Member = {
     };
 };
 
+type invitations = {
+    id: string;
+    email: string;
+    role: 'ADMIN' | 'EDITOR' | 'VIEWER';
+    status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED';
+    token: string;
+    expiresAt: string;
+    createdAt: string;
+    orgId: string;
+};
+
 export default function WorkspaceDetails() {
     const { id } = useParams();
 
@@ -31,6 +42,7 @@ export default function WorkspaceDetails() {
     const [inviteMessage, setInviteMessage] = useState('');
     const [newWorkspaceName, setNewWorkspaceName] = useState('');
     const [copyMessage, setCopyMessage] = useState('');
+    const [pendingInvitations, setPendingInvitations] = useState<invitations[]>([]);
     const navigate = useNavigate();
 
     const [inviteLink, setInviteLink] = useState('');
@@ -71,6 +83,24 @@ export default function WorkspaceDetails() {
                 console.error('failed to load memebers:', error);
             });
     }, [id]);
+
+    useEffect(() => {
+        if (!id || currentUserRole !== 'ADMIN')
+            return;
+
+        fetch(
+            `http://localhost:3000/workspace/${id}/invitations`
+        ).then((response) => response.json())
+            .then((data) => {
+                console.log("Pending invitations: ", data);
+                setPendingInvitations(data);
+            })
+            .catch((error) => {
+                console.error("failed to load pending invitations:",
+                    error,
+                );
+            });
+    }, [id, currentUserRole]);
 
     async function handleRoleChange(userId: string, role: 'ADMIN' | 'EDITOR' | 'VIEWER') {
         if (!id)
@@ -144,6 +174,12 @@ export default function WorkspaceDetails() {
             setInviteMessage("invitation sent successfully");
             const link = `${window.location.origin}/workspace/invitations/${data.token}/accept`;
             setInviteLink(link);
+
+            setPendingInvitations((currentInvitations)=>[
+                data,
+                ...currentInvitations,
+            ]);
+
             setInviteEmail('');
             setInviteRole('VIEWER');
         } else {
@@ -193,6 +229,28 @@ export default function WorkspaceDetails() {
         console.log("delete workspace response: ", data);
         if (response.ok) {
             navigate('/workspace');
+        }
+    }
+
+    async function handleCancelInvitation(invitaionId: string) {
+        if (!id)
+            return;
+
+        const response = await fetch(
+            `http://localhost:3000/workspace/${id}/invitaions/${invitaionId}`,
+            {
+                method: 'DELETE',
+            },
+        );
+
+        const data = response.json();
+        console.log("cancel invitation response : ", data);
+        if (response.ok) {
+            setPendingInvitations((currentInvitations) =>
+                currentInvitations.filter(
+                    (invitation) => invitation.id !== invitaionId,
+                ),
+            );
         }
     }
 
@@ -278,14 +336,14 @@ export default function WorkspaceDetails() {
                             <p style={{ color: 'white' }}> Invitation link</p>
                             <p style={{ color: '#aaa' }}>{inviteLink}</p>
 
-                            <button onClick={async () => { 
+                            <button onClick={async () => {
                                 await navigator.clipboard.writeText(inviteLink);
                                 setCopyMessage('Copied');
 
                                 setTimeout(() => {
                                     setCopyMessage('');
                                 }, 2000);
-                                }}>copy invitation link</button>
+                            }}>copy invitation link</button>
 
                             {copyMessage && (
                                 <p style={{ color: 'white', marginTop: '8px' }}>{copyMessage}</p>
@@ -348,7 +406,46 @@ export default function WorkspaceDetails() {
                         )}
                     </div>
                 ))}
+
+
             </div>
+
+            {currentUserRole === 'ADMIN' && (
+                <div style={{ marginTop: '24px' }}>
+                    <h2 style={{ color: 'white' }}>Pending invitations</h2>
+                    {pendingInvitations.length === 0 ? (
+                        <p style={{ color: '#aaa' }}>No pending invitaions</p>
+                    ) : (
+                        pendingInvitations.map((invitation) => (
+                            <div
+                                key={invitation.id}
+                                style={{
+                                    border: '1px solid #444',
+                                    borderRadius: '10px',
+                                    padding: '12px',
+                                    marginTop: '10px',
+                                    backgroudnColor: '#242424',
+                                }}
+                            >
+                                <p style={{ color: 'white' }}>{invitation.email}</p>
+                                <p style={{ color: 'white' }}>{invitation.role}</p>
+
+                                <button
+                                    onClick={async () => {
+                                        const link = `${window.location.origin}/workspace/invitations/${invitation.token}/accept`;
+                                        await navigator.clipboard.writeText(link);
+                                    }}
+                                >copy invitaion link</button>
+
+                                <button
+                                    onClick={() => handleCancelInvitation(invitation.id)}
+                                    style={{ marginLeft: '8px' }}
+                                >cancel Invitation</button>
+                            </div>
+                        ))
+                    )}
+                </div>
+            )}
         </div >
     );
 }

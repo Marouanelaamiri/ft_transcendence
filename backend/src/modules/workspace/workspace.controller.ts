@@ -1,19 +1,23 @@
-import { Body, Controller, Param, Delete, Get, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Param, Delete, Get, Patch, Post, ParseUUIDPipe } from '@nestjs/common';
 import { WorkspaceService } from './workspace.service';
 import { Role } from '@prisma/client';
 import { UseGuards } from '@nestjs/common';
 import { AdminGuard } from '../permissions/admin.guard';
 import { MemberGuard } from '../permissions/member.guard';
 import { InviteMemberDto } from './dto/invite-member-dto';
+import { ChangeMemberRoleDto } from './dto/change-member-role.dto';
+import { CreateWorkspaceDto } from './dto/create-workspace.dto';
+import { UpdateWorkspaceDto } from './dto/update-workspace.dto';
+import { get } from 'node:http';
 
 @Controller('workspace')
 export class WorkspaceController {
-    constructor (
-        private readonly workspaceService : WorkspaceService,
-    ) {}
+    constructor(
+        private readonly workspaceService: WorkspaceService,
+    ) { }
 
     @Get()
-    getWorkspaces () {
+    getWorkspaces() {
         const userId = 'user-3';
         return this.workspaceService.getWorkspaces(userId);
     }
@@ -22,31 +26,31 @@ export class WorkspaceController {
     @Get(':id')
     getWorkspace(
         @Param('id') id: string,
-    ){
+    ) {
         return this.workspaceService.getWorkspace(id);
     }
 
     @Post()
     createWorkspace(
-        @Body('name') name : string,
+        @Body() body: CreateWorkspaceDto,
     ) {
-        return this.workspaceService.createWorkspace(name, 'user-1');        
+        return this.workspaceService.createWorkspace(body.name, 'user-1');
     }
 
     @UseGuards(AdminGuard)
     @Patch(':id')
     updateWorkspace(
         @Param('id') id: string,
-        @Body('name')  name: string,
-    ){
-        return this.workspaceService.updateWorkspace(id, name);
+        @Body() body: UpdateWorkspaceDto,
+    ) {
+        return this.workspaceService.updateWorkspace(id, body.name);
     }
 
     @UseGuards(AdminGuard)
     @Delete(':id')
     deleteWorkspace(
         @Param('id') id: string,
-    ){
+    ) {
         return this.workspaceService.deleteWorkspace(id);
     }
 
@@ -54,7 +58,7 @@ export class WorkspaceController {
     @Get(':id/members')
     getMembers(
         @Param('id') id: string,
-    ){
+    ) {
         return this.workspaceService.getMemebers(id);
     }
 
@@ -63,7 +67,7 @@ export class WorkspaceController {
     removeMember(
         @Param('id') id: string,
         @Param('userId') userId: string,
-    ){
+    ) {
         return this.workspaceService.removeMember(id, userId);
     }
 
@@ -72,9 +76,9 @@ export class WorkspaceController {
     changeMemberRole(
         @Param('id') id: string,
         @Param('userId') userId: string,
-        @Body('role') role: Role,
-    ){
-        return  this.workspaceService.changeMemberRole(id, userId, role);
+        @Body() body: ChangeMemberRoleDto,
+    ) {
+        return this.workspaceService.changeMemberRole(id, userId, body.role);
     }
 
     @UseGuards(AdminGuard)
@@ -82,14 +86,32 @@ export class WorkspaceController {
     inviteMember(
         @Param('id') id: string,
         @Body() body: InviteMemberDto,
-    ){
+    ) {
         return this.workspaceService.inviteMember(id, body.email, body.role);
     }
 
     @Post('invitations/:token/accept')
     acceptInvitation(
-        @Param('token') token: string,
-    ){
+        @Param('token', new ParseUUIDPipe()) token: string,
+    ) {
         return this.workspaceService.acceptInvitation(token);
     }
+
+    @UseGuards(AdminGuard)
+    @Get(':id/invitations')
+    getPendingInvitations(
+        @Param('id') id: string,
+    ) {
+        return this.workspaceService.getPendingInvitations(id);
+    }
+
+    @UseGuards(AdminGuard)
+    @Delete(':id/invitations/:invitationId')
+    cancelInvitation(
+        @Param('id') id: string,
+        @Param('invitationId') invitationId: string,
+    ) {
+        return this.workspaceService.cancelInvitation(id, invitationId);
+    }
+
 }
