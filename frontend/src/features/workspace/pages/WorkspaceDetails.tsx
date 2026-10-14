@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import Button from '../../../../../components/ui/Button';
+import { CURRENT_USER_ID } from '../config/currentUser';
+import { API_BASE_URL } from '../config/api';
 
 type workspace = {
     id: string,
@@ -47,10 +48,10 @@ export default function WorkspaceDetails() {
 
     const [inviteLink, setInviteLink] = useState('');
 
-    const currentUserId = 'user-1';
+
 
     const currentMember = members.find(
-        (member) => member.userId === currentUserId,
+        (member) => member.userId === CURRENT_USER_ID,
     );
 
     const currentUserRole = currentMember?.role;
@@ -61,7 +62,7 @@ export default function WorkspaceDetails() {
         if (!id)
             return;
 
-        fetch((`http://localhost:3000/workspace/${id}`))
+        fetch((`${API_BASE_URL}/workspace/${id}`))
             .then((response) => response.json())
             .then((data) => { setWorkspaces(data) })
             .catch((error) => {
@@ -73,7 +74,7 @@ export default function WorkspaceDetails() {
         if (!id)
             return;
 
-        fetch(`http://localhost:3000/workspace/${id}/members`)
+        fetch(`${API_BASE_URL}/workspace/${id}/members`)
             .then((response) => response.json())
             .then((data) => {
                 console.log('members from api:', data);
@@ -89,7 +90,7 @@ export default function WorkspaceDetails() {
             return;
 
         fetch(
-            `http://localhost:3000/workspace/${id}/invitations`
+            `${API_BASE_URL}/workspace/${id}/invitations`
         ).then((response) => response.json())
             .then((data) => {
                 console.log("Pending invitations: ", data);
@@ -106,7 +107,7 @@ export default function WorkspaceDetails() {
         if (!id)
             return;
         const response = await fetch(
-            `http://localhost:3000/workspace/${id}/members/${userId}/role`,
+            `${API_BASE_URL}/workspace/${id}/members/${userId}/role`,
             {
                 method: 'PATCH',
                 headers: {
@@ -137,7 +138,7 @@ export default function WorkspaceDetails() {
             return;
 
         const response = await fetch(
-            `http://localhost:3000/workspace/${id}/memebers/${userId}`,
+            `${API_BASE_URL}/workspace/${id}/memebers/${userId}`,
             {
                 method: 'DELETE',
             },
@@ -155,7 +156,7 @@ export default function WorkspaceDetails() {
             return;
 
         const response = await fetch(
-            `http://localhost:3000/workspace/${id}/invitations`,
+            `${API_BASE_URL}/workspace/${id}/invitations`,
             {
                 method: 'POST',
                 headers: {
@@ -192,7 +193,7 @@ export default function WorkspaceDetails() {
             return;
 
         const response = await fetch(
-            `http://localhost:3000/workspace/${id}`,
+            `${API_BASE_URL}/workspace/${id}`,
             {
                 method: 'PATCH',
                 headers: {
@@ -219,7 +220,7 @@ export default function WorkspaceDetails() {
             return;
 
         const response = await fetch(
-            `http://localhost:3000/workspace/${id}`,
+            `${API_BASE_URL}/workspace/${id}`,
             {
                 method: "DELETE",
             }
@@ -237,7 +238,7 @@ export default function WorkspaceDetails() {
             return;
 
         const response = await fetch(
-            `http://localhost:3000/workspace/${id}/invitaions/${invitaionId}`,
+            `${API_BASE_URL}/workspace/${id}/invitaions/${invitaionId}`,
             {
                 method: 'DELETE',
             },
