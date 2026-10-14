@@ -318,6 +318,20 @@ export class WorkspaceService {
     }
 
     async getPendingInvitations(orgId: string){
+
+        await this.prisma.invitation.updateMany({
+            where: {
+                orgId,
+                status: InvitationStatus.PENDING,
+                expiresAt: {
+                    lt: new Date(),
+                },
+            },
+            data: {
+                status: InvitationStatus.EXPIRED,
+            },
+        });
+
         return await this.prisma.invitation.findMany({
             where: {
                 orgId,
