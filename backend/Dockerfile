@@ -15,4 +15,7 @@ RUN npm install
 COPY backend/ ./
 
 RUN npx prisma generate
-CMD ["npm", "run", "start:dev"]
+
+#CMD ["npm", "run", "start:dev"]
+
+CMD ["sh", "-c", "npx prisma migrate deploy && npm run start:dev"]
