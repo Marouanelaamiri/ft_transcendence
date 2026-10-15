@@ -29,7 +29,7 @@ export class WorkspaceService {
         return workspaces.map((workspace)=> ({
             id: workspace.id,
             name: workspace.name,
-            createAt: workspace.createdAt,
+            createdAt: workspace.createdAt,
             updatedAt: workspace.updatedAt,
             role: workspace.memberships[0]?.role,
         }));

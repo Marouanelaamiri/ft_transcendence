@@ -4,73 +4,119 @@ import { UserPresence } from '../../../shared/types/shared-websocket-types';
 
 @Injectable()
 export class DocumentService {
-  private roomPresences = new Map<string, UserPresence[]>();
-  
-  // FIX: Track both documentId AND the actual userId for proper disconnect cleanup
-  private clientMap = new Map<string, { documentId: string; userId: string }>();
+	private roomPresences = new Map<string, UserPresence[]>();
 
-  constructor(private prisma: PrismaService) {}
+	private clientMap = new Map<
+		string,
+		{
+			documentId: string;
+			userId: string;
+		}
+	>();
+	constructor(private readonly prisma: PrismaService) {}
+	addClientToRoom(
+		documentId: string,
+		clientId: string,
+		user: Pick<UserPresence, 'userId' | 'username'>,
+	) {
+		this.clientMap.set(clientId, {
+			documentId,
+			userId: user.userId,
+		});
 
-  addClientToRoom(documentId: string, clientId: string, user: Pick<UserPresence, 'userId' | 'username'>) {
-    // Store the real userId
-    this.clientMap.set(clientId, { documentId, userId: user.userId }); 
-    const presences = this.roomPresences.get(documentId) || [];
-    
-    if (!presences.find(p => p.userId === user.userId)) {
-      presences.push({ ...user });
-    }
-    this.roomPresences.set(documentId, presences);
-  }
+		const presences =
+			this.roomPresences.get(documentId) || [];
 
-  removeClient(clientId: string): string | null {
-    const clientData = this.clientMap.get(clientId);
-    if (!clientData) return null;
+		const existingUser = presences.find(
+			(presence) => presence.userId === user.userId,
+		);
 
-    const { documentId, userId } = clientData;
-    const presences = this.roomPresences.get(documentId) || [];
-    
-    // FIX: Now we correctly filter out the user by their actual userId, not the socket ID
-    this.roomPresences.set(documentId, presences.filter(p => p.userId !== userId)); 
-    
-    this.clientMap.delete(clientId);
-    
-    if (this.roomPresences.get(documentId)?.length === 0) {
-      this.roomPresences.delete(documentId);
-    }
-    
-    return documentId;
-  }
+		if (!existingUser) {
+			presences.push({
+				userId: user.userId,
+				username: user.username,
+			});
+		} else {
+			existingUser.username = user.username;
+		}
 
-  getRoomPresences(documentId: string): UserPresence[] {
-    return this.roomPresences.get(documentId) || [];
-  }
+		this.roomPresences.set(documentId, presences);
+	}
 
-  async getDocument(documentId: string) {
-    const doc = await this.prisma.document.findUnique({
-      where: { id: documentId },
-    });
-    if (!doc) {
-      throw new NotFoundException(`Document ${documentId} not found`);
-    }
-    return doc;
-  }
+	getClientSession(clientId: string) {
+		return this.clientMap.get(clientId) ?? null;
+	}
 
-  async updateDocumentText(documentId: string, content: string) {
-    return this.prisma.$transaction([
-      this.prisma.document.update({
-        where: { id: documentId },
-        data: { content },
-      }),
-      this.prisma.documentRevision.create({
-        data: { documentId, content },
-      }),
-    ]);
-  }
+	removeClient(clientId: string): string | null {
+		const clientData = this.clientMap.get(clientId);
 
-  async updateDocumentTitle(documentId: string, title: string) {
-    return this.prisma.document.update({
-      where: { id: documentId },
-      data: { title },
-    });
-  }
+		if (!clientData) {
+			return null;
+		}
+
+		const { documentId, userId } = clientData;
+
+		this.clientMap.delete(clientId);
+
+		const userStillConnected = Array.from(
+			this.clientMap.values(),
+		).some(
+			(client) =>
+				client.documentId === documentId &&
+				client.userId === userId,
+		);
+
+		if (!userStillConnected) {
+			const presences =
+				this.roomPresences.get(documentId) || [];
+
+			this.roomPresences.set(
+				documentId,
+				presences.filter(
+					(presence) => presence.userId !== userId,
+				),
+			);
+		}
+
+		if (
+			this.roomPresences.get(documentId)?.length === 0
+		) {
+			this.roomPresences.delete(documentId);
+		}
+
+		return documentId;
+	}
+
+	getRoomPresences(documentId: string): UserPresence[] {
+		return this.roomPresences.get(documentId) || [];
+	}
+
+	async getDocument(documentId: string) {
+		const doc = await this.prisma.document.findUnique({
+			where: { id: documentId },
+		});
+		if (!doc) {
+			throw new NotFoundException(`Document ${documentId} not found`);
+		}
+		return doc;
+	}
+
+	async updateDocumentText(documentId: string, content: string) {
+		return this.prisma.$transaction([
+			this.prisma.document.update({
+				where: { id: documentId },
+				data: { content },
+			}),
+			this.prisma.documentRevision.create({
+				data: { documentId, content },
+			}),
+		]);
+	}
+
+	async updateDocumentTitle(documentId: string, title: string) {
+		return this.prisma.document.update({
+			where: { id: documentId },
+			data: { title },
+		});
+	}
 }
