@@ -1,0 +1,856 @@
+Exhaustive Technical Blueprint & Architectural Breakdown: ft_transcendence (DocFlow)
+
+1. Monorepo Architecture & Containerized Infrastructure Orchestration
+
+Context & Strategic Importance
+
+In modern, multi-developer software engineering environments, building real-time collaborative applications requires strict infrastructure consistency and modular code organization. A monolithic repository (monorepo) combined with containerized infrastructure orchestration provides a unified development environment that guarantees full parity across local development, staging, and production targets. By encapsulating application logic, database instances, and gateway proxies inside lightweight, isolated container environments, developers eliminate "works on my machine" anti-patterns. Furthermore, container orchestration shields internal data stores and application micro-services from public network exposure, enforcing strict network boundaries and defense-in-depth security topologies.
+
+Monorepo Directory Taxonomy
+
+The repository structure for ft_transcendence (DocFlow) adopts a domain-driven, feature-folder architecture rather than a traditional, purely layer-based taxonomy (such as separating all controllers and services into global top-level directories). This pattern groups code by business domain, enabling distinct feature ownership across multi-developer teams.
+
+ft_transcendence/
+│
+├── backend/
+│   ├── prisma/
+│   │   ├── schema.prisma
+│   │   └── migrations/
+│   ├── src/
+│   │   ├── common/                    # Shared cross-cutting backend utilities
+│   │   │   ├── decorators/
+│   │   │   ├── filters/
+│   │   │   ├── guards/
+│   │   │   ├── interceptors/
+│   │   │   └── types/
+│   │   ├── modules/                   # Domain-encapsulated backend feature modules
+│   │   │   ├── auth/                  # Person 4: Authentication & Security
+│   │   │   ├── users/                 # Person 4: User Management & Profiles
+│   │   │   ├── analytics/             # Person 4: Activity Tracking & Analytics
+│   │   │   ├── chat/                  # Person 2: Real-Time Chat & Messaging
+│   │   │   ├── friends/               # Person 2: Social Graph & Relationships
+│   │   │   ├── notifications/         # Person 2: Event Notification Dispatch
+│   │   │   ├── workspace/             # Person 3: Workspace & Organization Management
+│   │   │   ├── permissions/           # Person 3: Role-Based Access Control (RBAC)
+│   │   │   ├── documents/             # Person 1: Document Collaboration Engine
+│   │   │   └── ai/                    # Person 1: Gemini AI Integration & Moderation
+│   │   ├── app.module.ts
+│   │   ├── app.controller.ts
+│   │   ├── app.service.ts
+│   │   └── main.ts
+│   ├── Dockerfile
+│   ├── package.json
+│   └── tsconfig.json
+│
+├── frontend/
+│   ├── src/
+│   │   ├── features/                  # Domain-encapsulated frontend feature folders
+│   │   │   ├── auth/                  # Person 4
+│   │   │   ├── analytics/             # Person 4
+│   │   │   ├── chat/                  # Person 2
+│   │   │   ├── workspace/             # Person 3
+│   │   │   └── documents/             # Person 1
+│   │   │       ├── components/
+│   │   │       │   ├── ai/            # Assistant UI & streaming panels
+│   │   │       │   └── realtime/      # Collaborative canvas & presence
+│   │   │       ├── hooks/
+│   │   │       ├── pages/
+│   │   │       ├── services/
+│   │   │       └── types/
+│   │   ├── components/                # Shared reusable UI elements
+│   │   ├── hooks/                     # Shared React hooks
+│   │   ├── layouts/                   # Shared UI view layouts
+│   │   ├── services/                  # Global network API clients
+│   │   ├── types/                     # Shared TypeScript contract definitions
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   ├── Dockerfile
+│   └── package.json
+│
+├── shared/                            # Universal cross-stack type contracts
+│   └── shared-websocket-types.ts
+│
+├── docs/                              # Architectural documentation & blueprints
+├── docker-compose.yml                 # Multi-container orchestration specification
+├── .env.example                       # Template environment variable schema
+├── .dockerignore
+└── README.md
+
+
+Organizing by feature folders ensures that each module encapsulates its own controllers, services, gateways, Data Transfer Objects (DTOs), and component UI views. This prevents cross-domain code pollution and reduces merge conflicts during concurrent development.
+
+Architectural Note: Source Documentation Governance
+Operational domain mappings across team members follow FT_Transcendence_TEAM_WORK.md as the authoritative standard for system ownership and evaluation points. An earlier repository draft (FT_Transcendence_PROJECT_STRUCTURE.md) contained an inverted assignment mapping between auth/users and documents/ai. The team standardizes on FT_Transcendence_TEAM_WORK.md: Person 1 owns AI, Real-Time WebSockets, and Documents (5 Points); Person 2 owns Chat, Social Graph, and Notifications (5 Points); Person 3 owns Workspaces, RBAC Permissions, and Prisma (5 Points); Person 4 owns Auth, Users, 2FA, and Analytics (4 Points).
+
+Docker Compose Multi-Container Orchestration
+
+The deployment architecture uses docker-compose.yml to coordinate isolated containers for primary system components:
+
+1. NestJS Backend Service: Houses application business logic, WebSocket gateways, and external API connectors.
+2. React Frontend Service: Serves the Single-Page Application (SPA) static assets and client interfaces.
+3. PostgreSQL Relational Database: Provides ACID-compliant persistence for system state, user profiles, workspaces, and document histories.
+
+Secrets and infrastructure variables are bound strictly via an environment configuration file (.env), validated against an .env.example template. Environment variable injection ensures sensitive assets—such as database administrative credentials, JWT secret keys, and Google Gemini API keys—remain entirely decoupled from source control.
+
+NGINX Gateway & Network Security
+
+To manage ingress network traffic, an NGINX reverse proxy gateway acts as the single entry point for client requests. NGINX manages:
+
+* SSL/TLS Termination: Decrypts incoming HTTPS and Secure WebSocket (wss://) traffic at the edge, passing unencrypted HTTP/WS requests over internal container bridge networks.
+* CORS Elimination: By serving static frontend assets and reverse-proxying REST API endpoints (/api/*) and WebSocket connections (/socket.io/*) under a unified single-origin domain, NGINX eliminates Cross-Origin Resource Sharing (CORS) preflight latencies and browser security blocks.
+* Network Isolation: The PostgreSQL database is placed within an isolated private container network, inaccessible from public ingress interfaces. Only the NestJS backend container shares network visibility with PostgreSQL, guaranteeing that database ports remain hidden from external exposure.
+
+Systems Engineering Bridge (C/C++ Analogy)
+
+In low-level systems engineering, Docker container isolation is functionally analogous to executing processes inside a Linux chroot jail augmented by Linux Kernel Namespaces (unshare). Namespaces isolate system resources via specific kernel clone flags: CLONE_NEWPID isolates process ID trees, CLONE_NEWNET virtualizes network device interfaces and loopback structures, and CLONE_NEWNS isolates mount point namespaces, granting the container a virtualized execution environment. Furthermore, Docker's multi-layered dynamic image caching mirrors static versus dynamic library linking (.a vs. .so binaries) in C/C++: shared base runtime layers (such as a Node.js OS base image) act as shared object files (.so), linked dynamically at container initialization to conserve memory and disk footprints across services.
+
+Transition
+
+This containerized foundation establishes a deterministic, secure runtime execution environment. With infrastructure dependencies isolated, system software design focuses on backend module encapsulation and domain assignment.
+
+2. System Software Design: Modular Monolith vs. Microservices Architecture
+
+Context & Strategic Importance
+
+Architecting backend services for mid-sized engineering teams requires balancing system distribution against operational complexity. While a distributed microservices architecture offers independent scalability per service, it introduces significant overheads: network transport serialization latencies, distributed transaction management challenges (such as two-phase commit protocols or Saga orchestrators), eventual consistency edge cases, and complex DevOps deployments. For ft_transcendence, a Modular Monolith architecture was selected. This pattern provides strict boundary isolation and modular encapsulation in code while compiling and running as a single process with zero internal network latency.
+
+NestJS Modular Encapsulation
+
+The NestJS backend framework enforces modular encapsulation using structured JavaScript decorators. The root AppModule imports domain-specific feature modules:
+
+AppModule
+  ├── AuthModule (Person 4)
+  ├── UsersModule (Person 4)
+  ├── AnalyticsModule (Person 4)
+  ├── WorkspaceModule (Person 3)
+  ├── PermissionsModule (Person 3)
+  ├── ChatModule (Person 2)
+  ├── FriendsModule (Person 2)
+  ├── NotificationsModule (Person 2)
+  ├── DocumentsModule (Person 1)
+  └── AiModule (Person 1)
+
+
+NestJS Dependency Injection (DI) manages provider scope using @Injectable() annotations. Modules explicitly declare controllers (handling incoming HTTP/WS routing), providers (encapsulating domain logic and database interactions), and exports. If ChatModule requires toxicity screening on incoming messages, it imports AiModule to consume AiService without exposing internal implementation details or duplicating external API client connections.
+
+Feature Ownership & Domain Boundaries
+
+To maximize development velocity and maintain clear accountability across a four-person engineering team, domain boundaries are divided into complete vertical slices (Frontend, Backend, Database Models, WebSocket Events, and Tests) per FT_Transcendence_TEAM_WORK.md:
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PERSON 1: AI + Real-Time + Document Collaboration (5 Points)                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ • Backend: DocumentsModule, AiModule, DocumentGateway                      │
+│ • Frontend: frontend/src/features/documents/                                │
+│ • Database Models: Document, DocumentRevision                               │
+│ • Core Responsibilities: Real-time document co-authoring, Socket.io rooms,  │
+│   Gemini API streaming, AI rate limiting, AI content moderation engine.     │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PERSON 2: Chat + Social + Notifications (5 Points)                          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ • Backend: ChatModule, FriendsModule, NotificationsModule, ChatGateway      │
+│ • Frontend: frontend/src/features/chat/                                     │
+│ • Database Models: Message, Conversation, Friendship, FriendRequest,        │
+│   Notification                                                              │
+│ • Core Responsibilities: Messaging, user presence, social connections,      │
+│   unread counts, consuming Person 1's AI Moderation for chat messages.      │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PERSON 3: Workspace + Permissions + Prisma (5 Points)                       │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ • Backend: WorkspaceModule, PermissionsModule                               │
+│ • Frontend: frontend/src/features/workspace/                                │
+│ • Database Models: Organization, Membership, Invitation, Role               │
+│ • Core Responsibilities: Organizational multi-tenancy, Role-Based Access     │
+│   Control (Admin/Editor/Viewer), Prisma schema validation/migrations.     │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PERSON 4: Authentication + User + 2FA + Analytics (4 Points)               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ • Backend: AuthModule, UsersModule, AnalyticsModule                         │
+│ • Frontend: frontend/src/features/auth/, frontend/src/features/analytics/  │
+│ • Database Models: User, Session / RefreshToken, TwoFactor, Activity        │
+│   Core Responsibilities: Registration/Login, JWT lifecycle, TOTP 2FA, QR    │
+│   code security, user profiles/avatars, activity analytics dashboard.       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+Architectural Trade-Off Analysis
+
+Metric	Modular Monolith (ft_transcendence)	Distributed Microservices Architecture
+Deployment Complexity	Low: Single containerized artifact deployment via Docker Compose.	High: Multi-container orchestration, dynamic service discovery, mesh configuration.
+Data Consistency	Strict (ACID): PostgreSQL atomic transactions via Prisma ORM across feature models.	Eventual: Requires distributed saga orchestrators or two-phase commit protocols.
+Network Latency	Zero Overhead: Inter-module invocation occurs in-memory via direct function execution.	Variable High: Inter-service transport over HTTP/gRPC introduces network hop latency.
+Developer Velocity	High: Rapid refactoring across feature modules within a single TypeScript workspace.	Medium/Low: Inter-repository interface versioning and distributed integration testing.
+Shared Types Efficiency	Direct Import: Compile-time shared interfaces (shared-websocket-types.ts) guarantee sync.	Complex: Requires external schema registries (e.g., Protobuf) or published NPM packages.
+
+Systems Engineering Bridge (C/C++ Analogy)
+
+A Modular Monolith maps directly to modular C compilation units (.c files and .h headers) statically compiled and linked into a single binary executable file via static archive libraries (.a). Inter-module communication occurs via direct memory function calls (CALL assembly instructions) using stack offset frames. In contrast, microservices represent discrete executable binaries running in separate process address spaces, forced to communicate across IPC boundary primitives—such as Unix domain sockets (AF_UNIX), named pipes, or Remote Procedure Calls (RPC).
+
+Transition
+
+Backend modular encapsulation ensures execution efficiency and type safety. Pairing this backend structure with a single-page frontend application maintains type integrity across the full execution stack.
+
+3. Full-Stack TypeScript & Frontend SPA Architecture
+
+Context & Strategic Importance
+
+Type mismatches between frontend client payloads and backend API endpoints are a primary source of runtime failures in web applications. End-to-end full-stack TypeScript eliminates runtime contract breakage by establishing a shared compile-time type system. When API parameters or real-time event schemas are altered in the backend domain, the TypeScript compiler immediately flags corresponding component errors in the React frontend workspace prior to code execution.
+
+React SPA & Design System Layout
+
+The frontend is constructed as a React Single-Page Application (SPA) utilizing a Notion-style 3-panel workspace layout, adhering to design specifications in DESIGN.md:
+
+1. Navigation Sidebar Panel: Renders organizational workspace hierarchies, document trees, and user profile controls.
+2. Active Document Canvas: Primary central editing surface supporting document rendering and multi-user live editing.
+3. AI Copilot Panel: Interactive streaming panel supporting assistant prompt execution, summaries, translations, and rewrites.
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  DocFlow Workspace Layout                                                    │
+├──────────────────┬────────────────────────────────────┬──────────────────────┤
+│ NAVIGATION       │ ACTIVE DOCUMENT CANVAS             │ AI COPILOT PANEL     │
+│ SIDEBAR          │                                    │                      │
+│                  │ # System Architecture              │ 🤖 Assistant         │
+│ • Workspace A    │                                    │                      │
+│   ├── Doc 1      │ Live collaborative editing surface │ [ Summarize Doc ]    │
+│   └── Doc 2      │ with real-time presence indicators │ [ Rewrite Selection ]│
+│                  │ and debounced save state.          │                      │
+│ • Workspace B    │                                    │ Streamed Response:   │
+│ • Analytics      │ Collaborator Cursor: User_B        │ "The system uses..." │
+│                  │                                    │                      │
+└──────────────────┴────────────────────────────────────┴──────────────────────┘
+
+
+The visual presentation adheres to the following system tokens from DESIGN.md:
+
+* Color Palette: Brand Navy (#0a1530) hero bands, Primary Notion Purple (#5645d4) for key call-to-action buttons, Charcoal (#37352f) body text, and soft pastel card tints (card-tint-peach #ffe8d4, card-tint-rose #fde0ec, card-tint-mint #d9f3e1, card-tint-lavender #e6e0f5, card-tint-sky #dcecfa, card-tint-yellow #fef7d6, card-tint-cream #f8f5e8).
+* Typography: Humanist-geometric Notion Sans (Inter-based) across all UI surfaces.
+* Geometry: Sober 8px rounded buttons (rounded.md) and 12px rounded cards (rounded.lg), avoiding full pill geometry on standard buttons.
+
+React Hooks State Management Mechanics
+
+State lifecycle management across frontend/src/features/documents/ uses a combination of core React hooks and custom transport hooks:
+
+* useState: Manages local component render states, such as active document metadata, sidebar collapse toggles, and modal dialog visibilities.
+* useEffect: Handles asynchronous lifecycle side-effects, such as subscribing to Socket.io event channels when a document mounts and executing teardown cleanup routines (unsubscribing listeners, leaving document rooms) when components unmount.
+* useRef: Maintains persistent reference pointers to unrendered DOM nodes (such as the document contenteditable element or text selection range objects) across component lifecycle re-renders without triggering unnecessary layout re-paints.
+* useSocket & useLiveEditorSocket: Custom encapsulation hooks wrapping raw Socket.io connections. They expose event emitter interfaces, attach global connection event listeners (connect, disconnect, connect_error), and handle automatic client-side reconnection logic.
+
+End-to-End Type Safety
+
+Shared TypeScript type definitions located in shared/shared-websocket-types.ts define strict interfaces for WebSocket payloads, REST responses, and data models:
+
+// shared/shared-websocket-types.ts
+export interface DocumentUpdatePayload {
+  documentId: string;
+  content: string;
+  version: number;
+  updatedBy: string;
+}
+
+export interface UserPresencePayload {
+  userId: string;
+  userName: string;
+  cursorOffset: number;
+  isTyping: boolean;
+}
+
+export interface RoomJoinPayload {
+  documentId: string;
+  userId: string;
+  userName: string;
+}
+
+
+Importing these shared types directly into both NestJS WebSocket Gateways and React Custom Hooks guarantees that payload changes instantly raise compile-time errors across the full application boundary if schemas drift.
+
+Systems Engineering Bridge (C/C++ Analogy)
+
+React useRef hooks act functionally as persistent raw memory pointers (void*) holding target address spaces across function invocations without altering structural state memory. TypeScript interface and type definitions mirror C struct layout declarations; they enforce compile-time memory structure contracts without incurring runtime execution overhead, as TypeScript types are stripped entirely during JavaScript transpilation.
+
+Transition
+
+Client-side state management and shared typing supply the structure for handling live user input. Transporting these UI changes across connected users requires a low-latency real-time synchronization engine.
+
+4. Real-Time Engine: WebSockets, Room Multiplexing, & Concurrency Controls
+
+Context & Strategic Importance
+
+Traditional HTTP request-response communication requires client polling, which introduces unacceptable network overhead and server load for interactive multi-user authoring. WebSockets establish full-duplex, persistent TCP connections over a single socket channel, enabling bidirectional event streams. This low-latency topology allows document updates, presence flags, and operational edits to propagate across connected clients in milliseconds.
+
+Collaborative Real-Time Editing Sequence
+
+The following sequence illustrates the event flow when User A edits a document and the change is validated, persisted, and broadcast to User B:
+
+┌──────────┐              ┌─────────────────┐             ┌─────────────────┐             ┌──────────┐
+│ Client A │              │ Keystroke Buffer│             │ DocumentGateway │             │ Client B │
+└────┬─────┘              └────────┬────────┘             └────────┬────────┘             └────┬─────┘
+     │                             │                               │                           │
+     │ 1. User Types Keystroke     │                               │                           │
+     ├────────────────────────────►│                               │                           │
+     │                             │ 2. Debounce Window (500ms)    │                           │
+     │                             ├────────────────┐              │                           │
+     │                             │                │              │                           │
+     │                             │◄───────────────┘              │                           │
+     │                             │                               │                           │
+     │                             │ 3. Emit 'doc:update' Payload  │                           │
+     │────────────────────────────►│──────────────────────────────►│                           │
+     │                                                             │                           │
+     │                                                             │ 4. Validate RBAC (Person 3)
+     │                                                             ├────────────────┐          │
+     │                                                             │                │          │
+     │                                                             │◄───────────────┘          │
+     │                                                             │                           │
+     │                                                             │ 5. Room Broadcast         │
+     │                                                             │    'doc:updated'          │
+     │                                                             ├──────────────────────────►│
+     │                                                             │                           │
+     │                                                             │ 6. Queue Pending Save     │
+     │                                                             │    (2-second Cooldown)    │
+     │                                                             ├────────────────┐          │
+     │                                                             │                │          │
+     │                                                             │◄───────────────┘          │
+
+
+NestJS WebSocket Gateway Implementation
+
+In NestJS, WebSocket integrations are managed by gateways annotated with @WebSocketGateway(). Below is the functional implementation of DocumentGateway, incorporating lifecycle connection hooks, room multiplexing, presence broadcasting, and authorization checks:
+
+// backend/src/modules/documents/documents.gateway.ts
+import {
+  WebSocketGateway,
+  WebSocketServer,
+  SubscribeMessage,
+  OnGatewayConnection,
+  OnGatewayDisconnect,
+  ConnectedSocket,
+  MessageBody,
+} from '@nestjs/websockets';
+import { Server, Socket } from 'socket.io';
+import { UseGuards, Logger } from '@nestjs/common';
+import {
+  DocumentUpdatePayload,
+  UserPresencePayload,
+  RoomJoinPayload,
+} from '../../../../shared/shared-websocket-types';
+import { DocumentsService } from './documents.service';
+import { PermissionsService } from '../permissions/permissions.service';
+
+@WebSocketGateway({
+  namespace: 'documents',
+  cors: { origin: '*' },
+})
+export class DocumentGateway implements OnGatewayConnection, OnGatewayDisconnect {
+  @WebSocketServer()
+  server: Server;
+
+  private readonly logger = new Logger(DocumentGateway.name);
+
+  constructor(
+    private readonly documentsService: DocumentsService,
+    private readonly permissionsService: PermissionsService,
+  ) {}
+
+  async handleConnection(client: Socket) {
+    this.logger.log(`Client connected: ${client.id}`);
+  }
+
+  async handleDisconnect(client: Socket) {
+    this.logger.log(`Client disconnected: ${client.id}`);
+    // Clean up room state and presence tracking
+    const rooms = Array.from(client.rooms).filter((r) => r !== client.id);
+    for (const room of rooms) {
+      client.to(room).emit('doc:presence', {
+        userId: client.data.userId,
+        userName: client.data.userName,
+        cursorOffset: -1,
+        isTyping: false,
+      });
+    }
+  }
+
+  @SubscribeMessage('doc:join')
+  async handleJoinRoom(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: RoomJoinPayload,
+  ) {
+    const canRead = await this.permissionsService.canReadDocument(
+      payload.userId,
+      payload.documentId,
+    );
+
+    if (!canRead) {
+      client.emit('error', { message: 'Unauthorized access to document' });
+      return;
+    }
+
+    client.data.userId = payload.userId;
+    client.data.userName = payload.userName;
+
+    const roomName = `doc:${payload.documentId}`;
+    await client.join(roomName);
+
+    this.logger.log(`User ${payload.userId} joined room ${roomName}`);
+    
+    // Broadcast active collaborator join event
+    this.server.to(roomName).emit('doc:userJoined', {
+      userId: payload.userId,
+      userName: payload.userName,
+    });
+  }
+
+  @SubscribeMessage('doc:leave')
+  async handleLeaveRoom(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: { documentId: string },
+  ) {
+    const roomName = `doc:${payload.documentId}`;
+    await client.leave(roomName);
+    client.to(roomName).emit('doc:userLeft', { userId: client.data.userId });
+  }
+
+  @SubscribeMessage('doc:update')
+  async handleDocumentUpdate(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: DocumentUpdatePayload,
+  ) {
+    const canEdit = await this.permissionsService.canEditDocument(
+      payload.updatedBy,
+      payload.documentId,
+    );
+
+    if (!canEdit) {
+      client.emit('error', { message: 'Write permission denied' });
+      return;
+    }
+
+    const roomName = `doc:${payload.documentId}`;
+
+    // Broadcast change to all collaborators in room except sender
+    client.to(roomName).emit('doc:updated', payload);
+
+    // Enqueue in-memory save buffer (Person 1 debounced persistence engine)
+    this.documentsService.queuePendingSave(payload.documentId, payload.content, payload.updatedBy);
+  }
+
+  @SubscribeMessage('doc:typing')
+  handlePresence(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: UserPresencePayload,
+  ) {
+    const roomName = `doc:${payload.userId}`;
+    client.to(roomName).emit('doc:presence', payload);
+  }
+}
+
+
+Room Multiplexing & Subscription Mechanics
+
+To scope communication efficiently, Socket.io utilizes virtual channel separation known as Room Multiplexing. When users access a specific document, real-time events are isolated to that document room:
+
+1. doc:join: The client sends the document identifier. The gateway executes client.join("doc:101") and broadcasts the updated active collaborators array to room members.
+2. doc:update: User A edits text. The gateway validates workspace write permissions via Person 3's PermissionsService, updates memory state, and calls client.to("doc:101").emit("doc:updated", payload).
+3. doc:leave: Triggered explicitly or upon socket disconnection. Executing client.leave("doc:101") clears presence entries and alerts remaining participants.
+
+Client & Server Concurrency Controls
+
+Synchronizing real-time text input across concurrent users requires client-side and server-side flow controls:
+
+* Keystroke Debouncing: Rapid raw text events are debounced on the client (buffering inputs over a 500ms window) to prevent network flooding and unnecessary event loops.
+* Caret Offset Restoration: When remote document updates (doc:updated) are applied to the local active canvas DOM, index algorithms dynamically adjust cursor offsets based on inserted or removed character counts, preserving user cursor positions.
+* Presence Tracking & Pessimistic Typing Locks: User presence emits state metadata via doc:typing. When a collaborator selects a paragraph or triggers active edit modes, a lock state is broadcast to mark active editing zones, minimizing overlapping conflicts.
+
+Systems Engineering Bridge (C/C++ Analogy)
+
+The Socket.io event loop handling thousands of simultaneous persistent socket descriptors mirrors operating system I/O multiplexing primitives—specifically Linux epoll via sys_epoll_wait(), BSD kqueue via kevent(), or POSIX select(). Rather than allocating a dedicated system thread per connection, a single event loop monitors socket file descriptors for readable/writeable event signals. Furthermore, pessimistic typing locks (doc:typing) act as POSIX thread mutexes (pthread_mutex_t), enforcing critical section locks over shared document memory structures.
+
+Transition
+
+While WebSockets manage transient real-time event distribution in volatile memory, long-term state preservation requires a dynamic relational data layer.
+
+5. Relational Data Layer, Persistence Dynamics, & Transaction Integrity
+
+Context & Strategic Importance
+
+Collaborative web applications must manage a constant tension between transient real-time updates and physical database disk writing limits. Writing every raw keystroke event directly to persistent disk storage quickly depletes database connection pools and degrades database performance. A high-performance architecture must combine atomic data modeling with buffered, debounced write pipelines.
+
+PostgreSQL & Prisma ORM Schema Design
+
+ft_transcendence uses PostgreSQL for relational data persistence, managed via Prisma ORM (backend/prisma/schema.prisma). Prisma translates TypeScript object models directly into database schemas, enforcing strict relational integrity and generating compile-time type definitions.
+
+// backend/prisma/schema.prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id              String             @id @default(uuid())
+  email           String             @unique
+  displayName     String
+  documents       Document[]         @relation("AuthoredDocuments")
+  revisions       DocumentRevision[]
+  createdAt       DateTime           @default(now())
+}
+
+model Document {
+  id              String             @id @default(uuid())
+  title           String
+  content         String             @db.Text
+  workspaceId     String
+  authorId        String
+  author          User               @relation("AuthoredDocuments", fields: [authorId], references: [id])
+  revisions       DocumentRevision[]
+  updatedAt       DateTime           @updatedAt
+  createdAt       DateTime           @default(now())
+}
+
+model DocumentRevision {
+  id              String             @id @default(uuid())
+  documentId      String
+  document        Document           @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  contentSnapshot String             @db.Text
+  createdById     String
+  createdBy       User               @relation(fields: [createdById], references: [id])
+  createdAt       DateTime           @default(now())
+}
+
+
+Atomic Transactions & Data Integrity
+
+To preserve state consistency when saving snapshots or updating revision records, Prisma $transaction blocks execute queries as atomic operations:
+
+// Atomic snapshot persistence in DocumentsService
+async saveDocumentSnapshot(documentId: string, content: string, userId: string) {
+  return await this.prisma.$transaction(async (tx) => {
+    // 1. Update primary document table state
+    const updatedDocument = await tx.document.update({
+      where: { id: documentId },
+      data: { content },
+    });
+
+    // 2. Append new immutable historical revision record
+    const revision = await tx.documentRevision.create({
+      data: {
+        documentId,
+        contentSnapshot: content,
+        createdById: userId,
+      },
+    });
+
+    return { updatedDocument, revision };
+  });
+}
+
+
+If revision creation fails, the entire transaction rolls back automatically, preventing orphaned document updates or partial writes.
+
+Debounced Persistence Engine (pendingSaves) Implementation
+
+To protect PostgreSQL from connection pool exhaustion during live co-authoring sessions, incoming real-time socket updates are processed through an in-memory debouncing engine inside DocumentsService:
+
+// backend/src/modules/documents/documents.service.ts
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+
+interface PendingSave {
+  content: string;
+  userId: string;
+  timer: NodeJS.Timeout;
+}
+
+@Injectable()
+export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
+  private pendingSaves = new Map<string, PendingSave>();
+  private readonly DEBOUNCE_COOLDOWN_MS = 2000; // 2-second cooldown
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  queuePendingSave(documentId: string, content: string, userId: string): void {
+    // If a timer is already active for this document, clear it
+    if (this.pendingSaves.has(documentId)) {
+      clearTimeout(this.pendingSaves.get(documentId)!.timer);
+    }
+
+    // Instantiating a new 2-second debounced flush timer
+    const timer = setTimeout(() => {
+      this.flushPendingSave(documentId);
+    }, this.DEBOUNCE_COOLDOWN_MS);
+
+    this.pendingSaves.set(documentId, { content, userId, timer });
+  }
+
+  private async flushPendingSave(documentId: string): Promise<void> {
+    const saveData = this.pendingSaves.get(documentId);
+    if (!saveData) return;
+
+    // Remove entry from memory map prior to async database commit
+    this.pendingSaves.delete(documentId);
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.document.update({
+          where: { id: documentId },
+          data: { content: saveData.content },
+        });
+
+        await tx.documentRevision.create({
+          data: {
+            documentId,
+            contentSnapshot: saveData.content,
+            createdById: saveData.userId,
+          },
+        });
+      });
+
+      this.logger.log(`Debounced persistence commit successful for Document: ${documentId}`);
+    } catch (error) {
+      this.logger.error(`Failed to flush debounced save for Document: ${documentId}`, error);
+    }
+  }
+}
+
+
+Systems Engineering Bridge (C/C++ Analogy)
+
+PostgreSQL index lookups and foreign key joins map to C struct array pointer offset arithmetic within disk-backed block storage. The $transaction atomic block operates like hardware-level atomic compare-and-swap instructions (CMPXCHG), ensuring thread-safe state transitions without race conditions. Furthermore, the pendingSaves memory buffer functions like a Write-Ahead Logging (WAL) system or disk controller write buffer, batching volatile memory modifications in RAM prior to issuing physical OS sync syscalls (fsync() / fdatasync()) to flush dirty pages to block storage.
+
+Transition
+
+With relational state securely modeled and persisted, backend infrastructure can safely integrate external processing workflows, such as Generative AI tools.
+
+6. Generative AI Pipeline: Gemini API Streaming & Dual-Target Integration
+
+Context & Strategic Importance
+
+Embedding Generative AI capabilities into real-time collaborative workspaces requires non-blocking asynchronous architectures. Large Language Models (LLMs) take time to process requests and generate output tokens. If the backend waits for an entire response before returning data to the client, application execution freezes, degrading the user experience. Streaming generated tokens asynchronously as they are produced delivers an interactive, responsive user interface.
+
+Gemini AI Integration & Streaming Service
+
+Person 1's AiModule handles integrations with Google's Gemini models using the modern @google/genai SDK. The system utilizes gemini-3.8-flash (for complex workflows and long-horizon tasks) or gemini-3.7-flash (for high-speed standard tasks).
+
+Below is the backend implementation wrapping the SDK's async iterable stream into an RxJS Observable for streaming back to clients:
+
+// backend/src/modules/ai/ai.service.ts
+import { Injectable, Logger } from '@nestjs/common';
+import { GoogleGenAI } from '@google/genai';
+import { Observable, from } from 'rxjs';
+import { mergeMap } from 'rxjs/operators';
+
+@Injectable()
+export class AiService {
+  private aiClient: GoogleGenAI;
+  private readonly logger = new Logger(AiService.name);
+
+  constructor() {
+    // API Key injected safely from environment configuration
+    this.aiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  }
+
+  streamAiResponse(prompt: string, modelName = 'gemini-3.8-flash'): Observable<{ text: string }> {
+    return new Observable((subscriber) => {
+      (async () => {
+        try {
+          const responseStream = await this.aiClient.models.generateContentStream({
+            model: modelName,
+            contents: [prompt],
+          });
+
+          for await (const chunk of responseStream) {
+            if (chunk.text) {
+              subscriber.next({ text: chunk.text });
+            }
+          }
+          subscriber.complete();
+        } catch (error) {
+          this.logger.error('Gemini API Streaming Error', error);
+          subscriber.error(error);
+        }
+      })();
+    });
+  }
+
+  async calculateToxicityScore(content: string): Promise<number> {
+    try {
+      const response = await this.aiClient.models.generateContent({
+        model: 'gemini-3.7-flash',
+        contents: [
+          `Analyze the following text for toxicity, harassment, or hate speech. Respond ONLY with a numerical floating-point score between 0.0 (completely safe) and 1.0 (extremely toxic).\n\nText: "${content}"`,
+        ],
+      });
+
+      const scoreText = response.text?.trim() || '0.0';
+      const score = parseFloat(scoreText);
+      return isNaN(score) ? 0.0 : score;
+    } catch (err) {
+      this.logger.error('Toxicity evaluation failure', err);
+      return 0.0; // Fail open or closed based on safety policy
+    }
+  }
+}
+
+
+Dual-Target Frontend Rendering UI
+
+The following flow diagram illustrates how streaming AI token chunks are processed across two distinct UI contexts in the React frontend:
+
+                                 ┌────────────────────────┐
+                                 │ Gemini API Stream      │
+                                 └───────────┬────────────┘
+                                             │
+                                             ▼
+                                 ┌────────────────────────┐
+                                 │ NestJS AiService Stream│
+                                 └───────────┬────────────┘
+                                             │
+                                             ▼
+                                 ┌────────────────────────┐
+                                 │ React Stream Handler   │
+                                 └───────────┬────────────┘
+                                             │
+                       ┌─────────────────────┴─────────────────────┐
+                       ▼                                           ▼
+       [ Target 1: Sidebar Copilot Panel ]         [ Target 2: Inline Canvas Replacement ]
+       • Appends tokens to active chat state.      • Targets selected DOM DOM Range.
+       • Non-destructive canvas inspection.        • Replaces selected range text in-place.
+       • Visualized in card-tint-lavender panel.   • Triggers debounced document update.
+
+
+Resilience, Rate Limiting, & Billing Considerations
+
+Because external LLM requests incur financial costs and are subject to upstream quotas, AiModule implements defensive stability controls:
+
+* Per-User Cooldown Rate Limiting: Enforces a 5-second cooldown buffer per user on generative calls to prevent automated quota depletion and API spam.
+* Billing Tiers & Spend Caps: Accommodates Gemini API billing structures (Free Tier vs. Paid Tier Prepay plans requiring a $5 minimum credit setup). Account usage tiers (Tier 1 capped at $250/month) are monitored alongside automatic spend limit checks.
+* Latency Window Mitigation: Prepay billing pipelines experience up to a ~10-minute overage processing latency window. Backend rate limiting and project spend caps protect against overage accumulation before Google halts upstream key processing.
+* Graceful Degradation: Handles API timeout exceptions, quota exhaustion errors, or depleted prepay balances by gracefully falling back to human-readable error responses (429 Too Many Requests / Quota Exceeded) without crashing server runtime threads.
+
+Systems Engineering Bridge (C/C++ Analogy)
+
+Asynchronous AI response streaming mirrors non-blocking kernel I/O operations (aio_read or Linux io_uring), where process execution continues unhindered while kernel ring buffers await hardware I/O data read completion. Rate-limiting algorithm logic acts as a classic Token Bucket or Leaky Bucket memory queue in networking stacks, dropping or queuing packet transfers that exceed configured throughput thresholds.
+
+Transition
+
+While public AI services provide text generation capabilities, incoming user prompts and AI responses must be screened by content moderation filters before persistence.
+
+7. AI Content Moderation & Cross-Cutting Interceptor Pipeline
+
+Context & Strategic Importance
+
+In real-time multi-tenant environments, automated content moderation is essential to prevent toxic content persistence, harassment, and compliance violations. However, embedding moderation logic directly into every individual controller endpoint pollutes business logic and creates code duplication. NestJS interceptors solve this by establishing a cross-cutting processing pipeline that inspects, evaluates, and filters incoming payload streams transparently.
+
+NestJS Multi-Context Interceptor Implementation
+
+The ModerationInterceptor sits in front of HTTP route handlers and WebSocket gateways. To safely guard both transport modes, the interceptor inspects the execution context type (context.getType()), extracting payload strings from either HTTP request bodies or WebSocket data payloads:
+
+// backend/src/common/interceptors/moderation.interceptor.ts
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+  BadRequestException,
+  Logger,
+} from '@nestjs/common';
+import { WsException } from '@nestjs/websockets';
+import { Observable } from 'rxjs';
+import { AiService } from '../../modules/ai/ai.service';
+
+@Injectable()
+export class ModerationInterceptor implements NestInterceptor {
+  private readonly logger = new Logger(ModerationInterceptor.name);
+  private readonly TOXICITY_THRESHOLD = 0.8;
+
+  constructor(private readonly aiService: AiService) {}
+
+  async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<any>> {
+    const contextType = context.getType<'http' | 'ws'>();
+    let contentToCheck = '';
+
+    if (contextType === 'http') {
+      const request = context.switchToHttp().getRequest();
+      contentToCheck = request.body?.content || request.body?.message || '';
+    } else if (contextType === 'ws') {
+      const wsData = context.switchToWs().getData();
+      contentToCheck = typeof wsData === 'string' ? wsData : wsData?.content || wsData?.message || '';
+    }
+
+    if (contentToCheck && contentToCheck.trim().length > 0) {
+      const toxicityScore = await this.aiService.calculateToxicityScore(contentToCheck);
+
+      if (toxicityScore >= this.TOXICITY_THRESHOLD) {
+        this.logger.warn(`Rejected toxic payload (Score: ${toxicityScore}): "${contentToCheck}"`);
+
+        if (contextType === 'http') {
+          throw new BadRequestException({
+            statusCode: 400,
+            error: 'Bad Request',
+            message: 'Content Rejected: Payload exceeds permissible toxicity threshold (>= 0.8).',
+          });
+        } else if (contextType === 'ws') {
+          throw new WsException({
+            status: 'error',
+            message: 'Content Rejected: Payload exceeds permissible toxicity threshold (>= 0.8).',
+          });
+        }
+      }
+    }
+
+    return next.handle();
+  }
+}
+
+
+Toxicity Scoring & Threshold Enforcement
+
+If the calculated toxicity score reaches or exceeds 0.8, the interceptor short-circuits execution and throws a 400 Bad Request HTTP exception or emits a WsException. Unsafe content is rejected before reaching controller handlers, database models, or downstream WebSocket broadcast channels.
+
+Cross-Module Utility (AiModule)
+
+Developed by Person 1, AiModule exports its moderation service globally. This enables Person 2's ChatModule to apply toxicity checks to user messages without re-implementing Gemini API client connections or duplicating moderation code:
+
+Person 2: ChatModule ──► Message Input ──┐
+                                         ├─► Person 1: Global AiModule (Moderation Check)
+Person 1: DocumentsModule ──► Editor ────┘
+
+
+Systems Engineering Bridge (C/C++ Analogy)
+
+NestJS Interceptors mirror packet-filtering frameworks in network engineering—such as Linux iptables, Netfilter hooks, or Extended Berkeley Packet Filters (eBPF). These tools inspect and evaluate raw network frame headers at the kernel boundary, dropping malicious packets before they reach user-space socket handlers. They also function similarly to C preprocessor macro checks that intercept compilation units to reject invalid instruction blocks prior to assembly generation.
+
+Transition
+
+The architectural layers—ranging from Docker infrastructure to AI pipelines—form a cohesive web platform. Mapping these high-level web patterns to core systems fundamentals highlights the engineering principles governing the platform.
+
+8. Systems Engineering Reference: Web Abstractions to C/C++ Concepts Matrix
+
+Context & Strategic Importance
+
+Modern web framework abstractions—such as WebSockets, ORM transactions, and container isolation—often obscure underlying operating system and systems engineering mechanics. The following matrix bridges high-level web concepts with low-level C/C++ systems fundamentals, detailing operational equivalencies across every architectural layer of ft_transcendence.
+
+Comprehensive Systems Analogy Matrix
+
+Web / DocFlow Technical Concept	Underlying Web Layer Abstraction	Equivalent C/C++ / Systems Concept	Technical Rationale & Operational Comparison
+WebSocket Gateway Event Loop	NestJS @WebSocketGateway() / Socket.io non-blocking socket handling.	sys_epoll_wait() (Linux) / kevent() (BSD) / select() I/O Multiplexing.	Monitors hundreds of open socket file descriptors on a single thread event loop without allocating thread-per-connection stack overhead.
+React DOM Reference Pointer	React useRef(null) hook maintaining persistent DOM nodes.	Raw Memory Address Pointer (void*).	Stores a persistent reference pointer to a specific memory space across execution cycles without causing layout re-paints or stack frame invalidation.
+Docker Container Isolation	Docker Compose multi-container process encapsulation.	Linux chroot jail augmented with Linux Namespaces (CLONE_NEWPID, CLONE_NEWNET, CLONE_NEWNS).	Restricts process views of PID, NET, and MNT trees, isolating execution environments without virtual machine hypervisor overhead.
+NestJS Feature Modules	@Module() static encapsulation importing providers and controllers.	C Static Compilation Units (.c/.h) compiled into .a Static Archives.	Encapsulates domain logic into modular, statically linked code blocks loaded into a single executable process address space via direct memory stack offsets (CALL).
+Prisma Relational Transaction	Prisma ORM $transaction([ ... ]) executing atomic SQL queries.	Atomic Assembly Instructions (CMPXCHG), WAL, & Disk Sync Syscalls (fsync() / fdatasync()).	Guarantees all-or-nothing memory updates; failures automatically revert changes, preventing orphaned pointer or partial row state corruption.
+AI Rate Limiting Engine	In-memory per-user request cooldown timers (5s buffer).	Token Bucket / Leaky Bucket Network Stack Buffer Algorithm.	Controls throughput across API channels by queuing or dropping requests that exceed rate caps, protecting upstream resources.
+Debounced Memory Persistence	Backend pendingSaves volatile map buffering socket updates.	Operating System Write Buffer / Disk Cache Flush Pipeline.	Batches high-frequency volatile memory edits in RAM, executing delayed bulk flushes to persistent disk storage to minimize I/O overhead.
+TypeScript Shared Interfaces	Compile-time typings (shared-websocket-types.ts).	C struct Memory Alignment Layout Declarations.	Establishes memory layout rules at compile time without incurring runtime execution cost, flagging type mismatches during build.
+NestJS Request Interceptor	ModerationInterceptor screening payload strings pre-execution.	Network Packet Inspection Filters (Linux iptables / eBPF hooks).	Intercepts inbound data frames at the runtime entry boundary, dropping malicious or invalid inputs before passing execution to business logic handlers.
+Shared Container Base Layers	Docker multi-stage base image layer caching.	C Dynamic Shared Objects (.so Dynamic C Libraries).	Shares read-only library code segments across runtime instances in memory, reducing system memory usage and disk footprints.
+
+Final Blueprint Conclusion
+
+The ft_transcendence (DocFlow) architecture demonstrates how clear software design, strict domain boundaries, and full-stack type safety combine to yield an industrial-grade collaborative application. By structuring the codebase into domain-owned feature modules and pairing NestJS encapsulation with React state management, a four-person engineering team can build and scale complex features—ranging from real-time document co-authoring to streaming AI moderation pipelines—without operational friction. Ultimately, high-level web frameworks remain rooted in fundamental systems engineering principles: isolating memory spaces, managing concurrency, and optimizing I/O pipelines.
+
