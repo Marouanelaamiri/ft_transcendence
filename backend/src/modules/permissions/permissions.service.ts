@@ -40,7 +40,7 @@ export class PermissionsService {
     }
 
     async canReadWorkspace(userId: string, orgId: string){
-        const role = this.getUserRole(userId, orgId);
+        const role = await this.getUserRole(userId, orgId);
 
         return role != null;
     }
