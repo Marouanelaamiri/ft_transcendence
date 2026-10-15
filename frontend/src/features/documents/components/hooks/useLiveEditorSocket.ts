@@ -67,10 +67,11 @@ export function useLiveEditorSocket({
 			);
 		};
 
-		const handleDocumentSync = (payload: SyncEditPayload) => {
-			if (payload.userId === userId) return;
-
-			if (payload.title != undefined && onTitleChange) {
+		const handleDocumentSync = (payload: SyncEditPayload,) => {
+			if (
+				payload.title !== undefined &&
+				onTitleChange
+			) {
 				onTitleChange(payload.title);
 			}
 
