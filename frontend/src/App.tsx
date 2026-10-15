@@ -23,7 +23,7 @@ export default function App() {
       >
         <Routes>
           {/* Redirect root visitors to a default test document */}
-          <Route path="/" element={<Navigate to="/document/doc-test-123" replace />} />
+          <Route path="/" element={<Navigate to="/document/document-1?user=1" replace />} />
           {/* Dynamic route captures whatever ID is in the URL */}
           <Route path="/document/:documentId" element={<LiveEditor />} />
 

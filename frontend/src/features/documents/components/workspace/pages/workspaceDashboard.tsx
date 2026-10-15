@@ -1,15 +1,16 @@
 import { useEffect, useState} from 'react';
 import { useNavigate } from 'react-router-dom';
 
-type workspace = {
+type Workspace = {
     id: string,
     name: string,
     createdAt: string;
     updatedAt: string;
+	role: 'ADMIN' | 'EDITOR' | 'VIEWER';
 };
 
 export default function WorkspaceDashboard(){
-    const [workspaces, setWorkspaces] = useState<workspace[]>([]);
+    const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
     const [workspacename, setWorkspaceName] = useState('');
     const navigate = useNavigate();
 
@@ -47,7 +48,7 @@ export default function WorkspaceDashboard(){
         console.log('create workspace response: ', data);
 
         if (response.ok){
-            setWorkspaceName((currentWorkspaces)=> [
+            setWorkspaces((currentWorkspaces)=> [
                 ...currentWorkspaces,
                 data,
             ]);
@@ -86,6 +87,9 @@ export default function WorkspaceDashboard(){
                         </h2>
                         <p style={{ color: '#aaa' }}>
                             ID: {workspace.id}
+                        </p>
+                        <p style={{ color: '#aaa' }}>
+                            Created: {workspace.createdAt}
                         </p>
 
                         <p style={{ color: 'white', marginTop: 0 }}>role: {workspace.role}</p>

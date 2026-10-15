@@ -29,7 +29,7 @@ export default function AcceptInvitation() {
             <h1 style={{ color: 'white' }}>accept invitation</h1>
             <button onClick={handleAcceptInvitation}>accept</button>
             {message && (
-                <p style={{ coloe: 'white' }}> {message}</p>
+                <p style={{ color: 'white' }}> {message}</p>
             )}
         </div>
     );

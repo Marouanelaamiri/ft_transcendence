@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PrismaModule } from 'prisma/prisma.module';
+import { PrismaModule } from '../../../prisma/prisma.module';
 import { PermissionsService } from './permissions.service';
 import { AdminGuard } from './admin.guard';
 import { MemberGuard } from './member.guard';
