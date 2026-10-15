@@ -1,9 +1,14 @@
-import { Body, Controller, Param, Delete, Get, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Param, Delete, Get, Patch, Post, ParseUUIDPipe } from '@nestjs/common';
 import { WorkspaceService } from './workspace.service';
 import { Role } from '@prisma/client';
 import { UseGuards } from '@nestjs/common';
 import { AdminGuard } from '../permissions/admin.guard';
 import { MemberGuard } from '../permissions/member.guard';
+import { InviteMemberDto } from './dto/invite-member-dto';
+import { ChangeMemberRoleDto } from './dto/change-member-role.dto';
+import { CreateWorkspaceDto } from './dto/create-workspace.dto';
+import { UpdateWorkspaceDto } from './dto/update-workspace.dto';
+import { get } from 'node:http';
 
 @Controller('workspace')
 export class WorkspaceController {
