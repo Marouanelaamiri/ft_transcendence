@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import Button from '../../../../../components/ui/Button';
+import { CURRENT_USER_ID } from '../config/currentUser';
+import { API_BASE_URL } from '../config/api';
 
 type workspace = {
 	id: string,
