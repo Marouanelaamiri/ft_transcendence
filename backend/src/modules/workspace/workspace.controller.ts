@@ -7,6 +7,7 @@ import { InviteMemberDto } from './dto/invite-member-dto';
 import { ChangeMemberRoleDto } from './dto/change-member-role.dto';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto';
+import { Role } from '@prisma/client';
 
 import { CURRENT_USER_ID } from './constants/current-user';
 
