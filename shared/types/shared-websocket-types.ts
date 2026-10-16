@@ -79,6 +79,8 @@ export interface SyncCursorPayload {
 export interface SyncEditPayload {
 	documentId: string;
 	userId?: string;
+	title?: string;
+
 	changes: {
 		from: { line: number; ch: number };
 		to: { line: number; ch: number };
