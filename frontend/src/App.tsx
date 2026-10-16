@@ -3,9 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LiveEditor from './features/documents/components/realtime';
 
 // [START]  iaskour imports
-import WorkspaceDashboard from './features/documents/components/workspace/pages/workspaceDashboard';
-import WorkspaceDetails from './features/documents/components/workspace/pages/WorkspaceDetails'
-import AcceptInvitation from './features/documents/components/workspace/pages/AcceptInvitation';
+import WorkspaceDashboard from './features/workspace/pages/WorkspaceDashboard';
+import WorkspaceDetails from './features/workspace/pages/WorkspaceDetails'
+import AcceptInvitation from './features/workspace/pages/AcceptInvitation';
 // [END]
 
 export default function App() {
@@ -28,12 +28,12 @@ export default function App() {
           <Route path="/document/:documentId" element={<LiveEditor />} />
 
 
-           {/* [START] idriss askour route (work spaces) */}
+          {/* [START] idriss askour route (work spaces) */}
           <Route path="/workspace" element={<WorkspaceDashboard />} />
 
           <Route path="/workspace/:id" element={<WorkspaceDetails />} />
 
-          <Route path="/workspace/invitations/:token/accept" element={<AcceptInvitation/>} />
+          <Route path="/workspace/invitations/:token/accept" element={<AcceptInvitation />} />
           {/* [END] idriss askour route (work spaces) */}
         </Routes>
       </div>

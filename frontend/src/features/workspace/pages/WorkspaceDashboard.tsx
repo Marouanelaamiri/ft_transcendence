@@ -1,5 +1,6 @@
-import { useEffect, useState} from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config/api';
 
 type Workspace = {
     id: string,
@@ -14,24 +15,24 @@ export default function WorkspaceDashboard(){
     const [workspacename, setWorkspaceName] = useState('');
     const navigate = useNavigate();
 
-    useEffect(()=>{
-        fetch('http://localhost:3000/workspace')
-        .then((response)=> response.json())
-        .then((data)=> {
-            console.log('workspaces from api:', data);
-            setWorkspaces(data);
-        })
-        .catch((error)=>{
-            console.error('Failed to load workspace', error);
-        });
+    useEffect(() => {
+        fetch('${API_BASE_URL}/workspace')
+            .then((response) => response.json())
+            .then((data) => {
+                console.log('workspaces from api:', data);
+                setWorkspaces(data);
+            })
+            .catch((error) => {
+                console.error('Failed to load workspace', error);
+            });
     }, []);
 
-    async function handleCreateWorkspace(){
+    async function handleCreateWorkspace() {
         if (!workspacename.trim())
             return;
 
-            const response = await fetch(
-                'http://localhost:3000/workspace',
+        const response = await fetch(
+            `${API_BASE_URL}/workspace`,
             {
                 method: 'POST',
                 headers: {
@@ -44,7 +45,7 @@ export default function WorkspaceDashboard(){
         );
 
         const data = await response.json();
-        
+
         console.log('create workspace response: ', data);
 
         if (response.ok){
@@ -57,7 +58,22 @@ export default function WorkspaceDashboard(){
     }
 
     return (
-         <div>
+            <div
+                style={{
+                    minHeight: '100vh',
+                    padding: '40px',
+                    boxSizing: 'border-box',
+                    overflowY: 'auto',
+                    backgroundColor: '#191919',
+                }}
+            >
+            <div
+                style={{
+                    maxWidth: '1200px',
+                    margin: '0 auto',
+                }}
+            >
+
             <h1 style={{ color: 'white' }}>workspaces</h1>
             <p style={{ color: 'white' }}>Select a workspace or create a new one</p>
             <input
@@ -69,19 +85,19 @@ export default function WorkspaceDashboard(){
 
             <button onClick={handleCreateWorkspace}> Create Workspace</button>
             <div>
-                {workspaces.map((workspace)=>(
+                {workspaces.map((workspace) => (
                     <div
-                         key={workspace.id}
-                         onClick={()=> navigate(`/workspace/${workspace.id}`)}
-                         style={{ 
+                        key={workspace.id}
+                        onClick={() => navigate(`/workspace/${workspace.id}`)}
+                        style={{
                             border: '1px solid #444',
                             borderRadius: '12px',
                             padding: '16px',
                             marginTop: '16px',
                             backgroundColor: '#242424',
                             width: "300px",
-                          }}
-                        >
+                        }}
+                    >
                         <h2 style={{ color: 'white', marginTop: 0 }}>
                             {workspace.name}
                         </h2>
@@ -96,6 +112,7 @@ export default function WorkspaceDashboard(){
                     </div>
                 ))}
             </div>
+        </div>
         </div>
     );
 }

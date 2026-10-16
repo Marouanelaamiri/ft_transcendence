@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom'
+import { API_BASE_URL } from '../config/api';
 
 export default function AcceptInvitation() {
     const { token } = useParams();
@@ -9,7 +10,7 @@ export default function AcceptInvitation() {
         if (!token)
             return;
         const response = await fetch(
-            `http://localhost:3000/workspace/invitations/${token}/accept`,
+            `${API_BASE_URL}/workspace/invitations/${token}/accept`,
             {
                 method: 'POST',
             },
