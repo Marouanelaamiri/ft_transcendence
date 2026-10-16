@@ -67,11 +67,17 @@ export function useLiveEditorSocket({
 			);
 		};
 
-		const handleDocumentSync = (payload: SyncEditPayload) => {
-			if (payload.userId === userId) return;
+		const handleDocumentSync = (payload: SyncEditPayload,) => {
+			if (
+				payload.title !== undefined &&
+				onTitleChange
+			) {
+				onTitleChange(payload.title);
+			}
 
 			if (payload.changes?.text) {
 				const nextText = payload.changes.text.join('\n');
+
 				const textarea = textareaRef.current;
 				const start = textarea?.selectionStart ?? 0;
 				const end = textarea?.selectionEnd ?? 0;
@@ -131,7 +137,7 @@ export function useLiveEditorSocket({
 		const handleTypingLock = (typingUsername: string) => {
 			setLockedBy(typingUsername);
 			if (lockTimeoutRef.current) clearTimeout(lockTimeoutRef.current);
-			lockTimeoutRef.current = setTimeout(() => setLockedBy(null), 1500);
+			lockTimeoutRef.current = setTimeout(() => setLockedBy(null), 1000);
 		};
 
 		const handleCursorSync = (payload: SyncCursorPayload) => {
@@ -162,7 +168,6 @@ export function useLiveEditorSocket({
 			socket.off('cursor:sync', handleCursorSync);
 			socket.off('doc:rename', handleRenameSync);
 
-			if (debouncerRef.current) clearTimeout(debouncerRef.current);
 			if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
 			if (lockTimeoutRef.current) clearTimeout(lockTimeoutRef.current);
 

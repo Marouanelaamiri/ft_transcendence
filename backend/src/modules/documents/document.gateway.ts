@@ -8,7 +8,7 @@ import {
 	MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-
+import { PermissionsService } from '../permissions/permissions.service';
 import {
 	ClientToServerEvents,
 	ServerToClientEvents,
@@ -42,6 +42,7 @@ export class DocumentGateway
 	constructor(
 		private readonly documentService: DocumentService,
 		private readonly aiService: AiService,
+		private readonly permissionsService: PermissionsService,
 	) { }
 
 	handleConnection(client: DocumentSocket) {
@@ -66,38 +67,82 @@ export class DocumentGateway
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: JoinDocumentPayload,
 	) {
-		const { documentId, userId, username } = payload;
-
-		const previousRoom = this.documentService.removeClient(client.id);
-
-		if (previousRoom) {
-			client.leave(previousRoom);
-			this.broadcastPresence(previousRoom);
-		}
-
-		client.join(documentId);
-
-		this.documentService.addClientToRoom(documentId, client.id, {
+		const {
+			documentId,
 			userId,
 			username,
-		});
-
-		this.broadcastPresence(documentId);
+		} = payload;
 
 		try {
-			const currentDoc = await this.documentService.getDocument(documentId);
+			// 1. Make sure the document actually exists.
+			const currentDoc =
+				await this.documentService.getDocument(documentId);
 
+			// 2. TEMPORARY authorization.
+			// Once Person 4 auth exists, userId comes from JWT,
+			// not from the frontend payload.
+			const canRead =
+				await this.permissionsService.canReadWorkspace(
+					userId,
+					currentDoc.orgId,
+				);
+
+			if (!canRead) {
+				client.emit('system:error', {
+					code: 'UNAUTHORIZED',
+					message:
+						'You do not have permission to access this document.',
+					timestamp: new Date().toISOString(),
+				});
+
+				return;
+			}
+
+			// 3. Leave previous document only after
+			// the new target has been validated.
+			const previousRoom =
+				this.documentService.removeClient(client.id);
+
+			if (previousRoom) {
+				client.leave(previousRoom);
+				this.broadcastPresence(previousRoom);
+			}
+
+			// 4. Join the validated document.
+			client.join(documentId);
+
+			this.documentService.addClientToRoom(
+				documentId,
+				client.id,
+				{
+					userId,
+					username,
+				},
+			);
+
+			this.broadcastPresence(documentId);
+
+			// 5. Initial synchronization.
 			client.emit('doc:sync', {
 				documentId,
+				title: currentDoc.title,
 				changes: {
-					from: { line: 0, ch: 0 },
-					to: { line: 0, ch: 0 },
+					from: {
+						line: 0,
+						ch: 0,
+					},
+					to: {
+						line: 0,
+						ch: 0,
+					},
 					text: currentDoc.content.split('\n'),
 				},
 			});
 		} catch (error: unknown) {
 			const message =
-				error instanceof Error ? error.message : 'Error fetching document';
+				error instanceof Error
+					? error.message
+					: 'Error fetching document';
 
 			client.emit('system:error', {
 				code: 'NOT_FOUND',
@@ -106,35 +151,76 @@ export class DocumentGateway
 			});
 		}
 	}
-
 	@SubscribeMessage('cursor:move')
 	handleCursorMove(
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: CursorMovePayload,
 	) {
-		// 1. Get the username of the person who moved their cursor
-		const presence = this.documentService
-			.getRoomPresences(payload.documentId)
-			.find((p) => p.userId === payload.userId);
+		const session =
+			this.documentService.getClientSession(client.id);
 
-		if (presence) {
-			// 2. Broadcast to everyone else in the room
-			client.to(payload.documentId).emit('cursor:sync', {
-				userId: payload.userId,
+		if (
+			!session ||
+			session.documentId !== payload.documentId ||
+			!client.rooms.has(payload.documentId)
+		) {
+			return;
+		}
+
+		const presence =
+			this.documentService
+				.getRoomPresences(payload.documentId)
+				.find(
+					(user) =>
+						user.userId === session.userId,
+				);
+
+		if (!presence) {
+			return;
+		}
+
+		client
+			.to(payload.documentId)
+			.emit('cursor:sync', {
+				userId: session.userId,
 				username: presence.username,
 				line: payload.line,
 				ch: payload.ch,
 			});
-		}
 	}
 
 	@SubscribeMessage('doc:typing')
 	handleTyping(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: { documentId: string; username: string },
+		@MessageBody()
+		payload: {
+			documentId: string;
+			username: string;
+		},
 	) {
-		// Instantly broadcast the typing lock to all OTHER users in the room
-		client.to(payload.documentId).emit('doc:typing', payload.username);
+		const session =
+			this.documentService.getClientSession(client.id);
+
+		if (!session || session.documentId !== payload.documentId || !client.rooms.has(payload.documentId)) { return; }
+
+		const presence =
+			this.documentService
+				.getRoomPresences(payload.documentId)
+				.find(
+					(user) =>
+						user.userId === session.userId,
+				);
+
+		if (!presence) {
+			return;
+		}
+
+		client
+			.to(payload.documentId)
+			.emit(
+				'doc:typing',
+				presence.username,
+			);
 	}
 
 	@SubscribeMessage('doc:leave')
@@ -155,39 +241,69 @@ export class DocumentGateway
 	) {
 		const { documentId, changes } = payload;
 
-		// Authorization: reject edits if the socket has not joined this room
-		if (!client.rooms.has(documentId)) {
+		// 1. Get the server-side session for this socket
+		const session = this.documentService.getClientSession(client.id);
+
+		// 2. Make sure this socket is actually registered in this document
+		if (
+			!session ||
+			session.documentId !== documentId ||
+			!client.rooms.has(documentId)
+		) {
 			client.emit('system:error', {
 				code: 'UNAUTHORIZED',
-				message: `Socket is not registered in document room ${documentId}`,
+				message: 'Socket is not registered in this document.',
 				timestamp: new Date().toISOString(),
 			});
 			return;
 		}
 
-		// 1. INSTANT BROADCAST: Send text to peers immediately so the UI doesn't lag
-		client.to(documentId).emit('doc:sync', payload);
+		// 3. Check workspace/document permissions
+		const canEdit = await this.permissionsService.canEditDocument(
+			session.userId,
+			documentId,
+		);
 
-		// 2. DATABASE DEBOUNCE: Delay the PostgreSQL write
+		if (!canEdit) {
+			client.emit('system:error', {
+				code: 'UNAUTHORIZED',
+				message: 'You do not have permission to edit this document.',
+				timestamp: new Date().toISOString(),
+			});
+			return;
+		}
+
+		// 4. Do not trust payload.userId from the frontend.
+		// Use the userId stored by the server when this socket joined.
+		const safePayload: DocumentEditPayload = {
+			...payload,
+			userId: session.userId,
+		};
+
+		// 5. Broadcast immediately to the other users in the room
+		client.to(documentId).emit('doc:sync', safePayload);
+
+		// 6. Save to PostgreSQL after 2 seconds of inactivity
 		if (changes?.text) {
-			// Clear the previous pending save if it exists
 			if (this.pendingSaves.has(documentId)) {
 				clearTimeout(this.pendingSaves.get(documentId));
 			}
 
-			// Create a new timer that waits 2 seconds after the last edit before writing to the DB
 			const timeoutId = setTimeout(async () => {
 				try {
 					await this.documentService.updateDocumentText(
 						documentId,
 						changes.text.join('\n'),
 					);
-					// Cleanup the map once successfully saved
-					this.pendingSaves.delete(documentId);
 				} catch (error: unknown) {
-					console.error(`[DB Save Error] Failed to persist document ${documentId}:`, error);
+					console.error(
+						`[DB Save Error] Failed to persist document ${documentId}:`,
+						error,
+					);
+				} finally {
+					this.pendingSaves.delete(documentId);
 				}
-			}, 2000); // 2000ms delay
+			}, 2000);
 
 			this.pendingSaves.set(documentId, timeoutId);
 		}
@@ -195,18 +311,74 @@ export class DocumentGateway
 	@SubscribeMessage('doc:rename')
 	async handleRename(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: { documentId: string; title: string },
+		@MessageBody()
+		payload: {
+			documentId: string;
+			title: string;
+		},
 	) {
-		const { documentId, title } = payload;
+		const {
+			documentId,
+			title,
+		} = payload;
 
-		// 1. INSTANT BROADCAST: Send to peers so UI stays fast
-		client.to(documentId).emit('doc:rename', title);
+		const session =
+			this.documentService.getClientSession(client.id);
 
-		// 2. DATABASE SAVE: Commit the new title to PostgreSQL
+		if (
+			!session ||
+			session.documentId !== documentId ||
+			!client.rooms.has(documentId)
+		) {
+			client.emit('system:error', {
+				code: 'UNAUTHORIZED',
+				message:
+					'Socket is not registered in this document.',
+				timestamp: new Date().toISOString(),
+			});
+
+			return;
+		}
+
+		const canEdit =
+			await this.permissionsService.canEditDocument(
+				session.userId,
+				documentId,
+			);
+
+		if (!canEdit) {
+			client.emit('system:error', {
+				code: 'UNAUTHORIZED',
+				message:
+					'You do not have permission to rename this document.',
+				timestamp: new Date().toISOString(),
+			});
+
+			return;
+		}
+
 		try {
-			await this.documentService.updateDocumentTitle(documentId, title);
+			// Save first.
+			await this.documentService.updateDocumentTitle(
+				documentId,
+				title,
+			);
+
+			// Broadcast only after persistence succeeds.
+			client
+				.to(documentId)
+				.emit('doc:rename', title);
 		} catch (error: unknown) {
-			console.error(`[DB Save Error] Failed to rename document ${documentId}:`, error);
+			const message =
+				error instanceof Error
+					? error.message
+					: 'Failed to rename document';
+
+			client.emit('system:error', {
+				code: 'SYSTEM_ERROR',
+				message,
+				timestamp: new Date().toISOString(),
+			});
 		}
 	}
 
@@ -217,7 +389,40 @@ export class DocumentGateway
 	) {
 		const { documentId, prompt } = payload;
 
-		// 1. Rate Limiting Check (5-second cooldown)
+		// 1. Get the server-side session for this socket
+		const session = this.documentService.getClientSession(client.id);
+
+		// 2. Make sure the socket is actually registered in this document
+		if (
+			!session ||
+			session.documentId !== documentId ||
+			!client.rooms.has(documentId)
+		) {
+			client.emit('system:error', {
+				code: 'UNAUTHORIZED',
+				message: 'Socket is not registered in this document.',
+				timestamp: new Date().toISOString(),
+			});
+			return;
+		}
+
+		// 3. Check whether this user is allowed to access the document
+		const canRead = await this.permissionsService.canReadDocument(
+			session.userId,
+			documentId,
+		);
+
+		if (!canRead) {
+			client.emit('system:error', {
+				code: 'UNAUTHORIZED',
+				message: 'You do not have permission to use AI for this document.',
+				timestamp: new Date().toISOString(),
+			});
+			return;
+		}
+
+		// 4. Rate limiting check
+		// One AI request every 5 seconds per socket
 		const now = Date.now();
 		const lastRequestTime = this.aiRateLimitMap.get(client.id) || 0;
 
@@ -229,19 +434,11 @@ export class DocumentGateway
 			});
 			return;
 		}
+
+		// Only start the cooldown after authorization passed
 		this.aiRateLimitMap.set(client.id, now);
 
-		// 2. Authorization Check
-		if (!client.rooms.has(documentId)) {
-			client.emit('system:error', {
-				code: 'UNAUTHORIZED',
-				message: `Socket is not registered in document room ${documentId}`,
-				timestamp: new Date().toISOString(),
-			});
-			return;
-		}
-
-		// 3. Execute AI Stream
+		// 5. Execute the Gemini stream
 		try {
 			await this.aiService.streamAiResponse(
 				prompt,
@@ -254,7 +451,11 @@ export class DocumentGateway
 				},
 			);
 		} catch (error: unknown) {
-			const message = error instanceof Error ? error.message : 'Error executing AI prompt stream.';
+			const message =
+				error instanceof Error
+					? error.message
+					: 'Error executing AI prompt stream.';
+
 			client.emit('system:error', {
 				code: 'AI_STREAM_ERROR',
 				message,

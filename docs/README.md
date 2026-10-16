@@ -89,3 +89,44 @@
 
 **Minor Module: User activity analytics (1 Point).**
 * Build a user activity analytics and insights dashboard 
+
+1. Where APIs (HTTP / REST) are Used
+
+Frontend to Backend: Your React client uses standard HTTP REST APIs to communicate with the NestJS backend for one-off actions like file uploads and standard user management. Using this protocol, the client asks for data, receives a response, and the connection closes immediately.
+
+Backend to External Services: Your NestJS server acts as a client to send HTTP API requests over the internet to external services, like the Gemini API, to process text prompts and wait for the result.
+
+Public API: The project guidelines explicitly require you to build a secured public API with standard GET, POST, PUT, and DELETE endpoints to interact with your database.   
+PDF
+
+2. Protocols Used When It is Not an API
+
+WebSockets over TCP (Real-Time Communication): For live document editing and multiplayer features, standard HTTP cannot support the required sub-100ms latency because it constantly closes connections. Instead, you use the WebSocket protocol, managed by the Socket.io library. This establishes a persistent TCP connection that remains permanently open, allowing the server to instantly broadcast live keystrokes to connected clients without waiting to be asked.
+
+SQL Commands (Backend to Database): Your backend does not use web APIs to talk to PostgreSQL. Instead, NestJS uses Prisma ORM to translate your TypeScript logic directly into secure SQL database commands to permanently read and write data.
+
+HTTPS (External Gateway): At the very front of your system, your NGINX reverse proxy uses the HTTPS protocol to handle SSL encryption and securely route all incoming web traffic to either your React frontend or your NestJS backend.
+
+how the layers communicate, tracing a live document edit:
+
+1. Frontend to Backend (React → NGINX → NestJS)
+
+When a user types in their browser, the React single-page application captures the keystroke as an event.
+
+The frontend transmits this data over an encrypted connection (HTTPS) to the NGINX reverse proxy, which acts as a traffic router.
+
+For live collaboration and chat, NGINX routes the payload via a persistent Secure WebSocket (WSS) connection to the NestJS Socket.io gateway.
+
+For discrete tasks (like user management or file uploads), React instead communicates with NestJS using standard HTTP REST APIs.
+
+2. Backend Processing & Database Storage (NestJS → PostgreSQL)
+
+Inside the backend engine, NestJS processes the incoming payload, passing it through security checks like your AI content moderation interceptors.
+
+To communicate with the database, NestJS uses Prisma ORM. Prisma translates your TypeScript backend logic into secure SQL commands, permanently writing the updated document state to the PostgreSQL relational storage.
+
+3. The Real-Time Broadcast Return (NestJS → React)
+
+Once the data is safely written to PostgreSQL, the NestJS Socket.io gateway instantly broadcasts the validated event back out.
+
+Because the WebSockets keep the TCP connection open, the data is pushed directly to the other connected users' React browsers, updating their screens in real-time without a page reload.
