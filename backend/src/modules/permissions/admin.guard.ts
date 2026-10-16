@@ -5,6 +5,8 @@ import {
     Injectable,
 } from '@nestjs/common';
 
+import { CURRENT_USER_ID } from '../workspace/constants/current-user';
+
 import { PermissionsService } from './permissions.service';
 
 @Injectable()
@@ -21,7 +23,7 @@ export class AdminGuard implements CanActivate {
         const orgId = request.params.id;
 
         // waiting form auth // later will be request.user.id
-        const userId = 'user-1';
+        const userId = CURRENT_USER_ID;
 
         const isAdmin = await this.permissionsService.isAdmin(userId, orgId);
 
