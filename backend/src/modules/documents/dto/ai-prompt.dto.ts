@@ -39,11 +39,10 @@ export class AiPromptDto {
     @MaxLength(128)
     documentId!: string;
 
-    // TEMPORARY: The frontend currently provides userId.
+    // The user who initiated the AI request.
     //
-    // The gateway must continue using the server-side
-    // socket session to identify the real user.
-    // JWT authentication will replace this field later.
+    // This is a temporary measure while the frontend
+    // is being updated to use server-side authentication.
     @IsString()
     @IsNotEmpty()
     @MaxLength(128)

@@ -20,6 +20,8 @@ import { DocumentTypingDto } from './dto/document-typing.dto';
 // Runtime validation rules for AI prompt requests.
 import { AiPromptDto } from './dto/ai-prompt.dto';
 import { PermissionsService } from '../permissions/permissions.service';
+import { UsePipes, ValidationPipe } from '@nestjs/common';
+import { WsException } from '@nestjs/websockets';
 import {
 	ClientToServerEvents,
 	ServerToClientEvents,
@@ -34,9 +36,24 @@ import { AiService } from '../ai/ai.service';
 type DocumentSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
+// Validate incoming Socket.IO payloads before handlers execute.
+// Invalid DTOs produce a built-in WebSocket exception.
+@UsePipes(
+	new ValidationPipe({
+		whitelist: true,
+		forbidNonWhitelisted: true,
+		transform: true,
+		exceptionFactory: () =>
+			new WsException('Invalid WebSocket payload'),
+	}),
+)
 @WebSocketGateway({
 	cors: {
-		origin: ['http://localhost:5173', 'http://localhost:3000'],
+		origin: [
+			'http://localhost:5173',
+			'http://localhost:3000',
+			'http://localhost:8080',
+		],
 		credentials: true,
 	},
 })
