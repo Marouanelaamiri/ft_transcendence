@@ -86,7 +86,11 @@ export class DocumentGateway
 					userId,
 					currentDoc.orgId,
 				);
-
+			const canEdit =
+				await this.permissionsService.canEditDocument(
+					userId,
+					documentId,
+				);
 			if (!canRead) {
 				client.emit('system:error', {
 					code: 'UNAUTHORIZED',
@@ -126,6 +130,7 @@ export class DocumentGateway
 			client.emit('doc:sync', {
 				documentId,
 				title: currentDoc.title,
+				canEdit,
 				changes: {
 					from: {
 						line: 0,
