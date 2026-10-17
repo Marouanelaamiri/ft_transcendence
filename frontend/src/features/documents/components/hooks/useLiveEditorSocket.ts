@@ -4,7 +4,6 @@ import { Socket } from 'socket.io-client';
 import {
 	AIStreamChunkPayload,
 	ClientToServerEvents,
-	DocumentEditPayload,
 	RoomPresencePayload,
 	ServerToClientEvents,
 	SyncEditPayload,
@@ -30,6 +29,8 @@ export function useLiveEditorSocket({
 	username,
 	onTitleChange,
 }: UseLiveEditorSocketProps) {
+	const [canEdit, setCanEdit] = useState<boolean>(false);
+	const canEditRef = useRef(false);
 	const [documentText, setDocumentText] = useState<string>('');
 	const [activeUsers, setActiveUsers] = useState<UserPresence[]>([]);
 	const [aiResponse, setAiResponse] = useState<string>('');
@@ -46,6 +47,9 @@ export function useLiveEditorSocket({
 	const inlineAccumulatorRef = useRef<string>('');
 
 	useEffect(() => {
+		canEditRef.current = false;
+		setCanEdit(false);
+
 		if (!isConnected || !socket) return;
 
 		socket.emit('doc:join', { documentId, userId, username });
@@ -67,7 +71,14 @@ export function useLiveEditorSocket({
 			);
 		};
 
-		const handleDocumentSync = (payload: SyncEditPayload,) => {
+		const handleDocumentSync = (payload: SyncEditPayload) => {
+			if (payload.documentId !== documentId) return;
+
+			if (payload.canEdit !== undefined) {
+				canEditRef.current = payload.canEdit;
+				setCanEdit(payload.canEdit);
+			}
+
 			if (
 				payload.title !== undefined &&
 				onTitleChange
@@ -101,6 +112,9 @@ export function useLiveEditorSocket({
 			if (aiTargetRef.current === 'sidebar') {
 				setAiResponse((prev) => prev + payload.chunk);
 			} else if (aiTargetRef.current === 'inline' && inlineContextRef.current) {
+				// Never apply a streamed inline replacement without edit permission.
+				if (!canEditRef.current) return;
+
 				inlineAccumulatorRef.current += payload.chunk;
 
 				const newDocText =
@@ -178,8 +192,9 @@ export function useLiveEditorSocket({
 	}, [isConnected, socket, documentId, userId, username, onTitleChange]);
 
 	const handleEditorChange = (newContent: string) => {
+		if (!canEdit || !isConnected || !socket) return;
+
 		setDocumentText(newContent);
-		if (!isConnected || !socket) return;
 
 		socket.emit('doc:typing', { documentId, username });
 
@@ -221,7 +236,7 @@ export function useLiveEditorSocket({
 		endIndex: number,
 		langCode?: 'EN' | 'FR' | 'AR',
 	) => {
-		if (!selectedText.trim() || !isConnected || !socket) return;
+		if (!canEdit || !selectedText.trim() || !isConnected || !socket) return;
 		aiTargetRef.current = 'inline';
 		inlineContextRef.current = {
 			pre: documentText.substring(0, startIndex),
@@ -249,7 +264,7 @@ export function useLiveEditorSocket({
 	};
 
 	const updateDocumentTitle = (newTitle: string) => {
-		if (!isConnected || !socket) return;
+		if (!canEdit || !isConnected || !socket) return;
 		socket.emit('doc:rename', { documentId, title: newTitle });
 	};
 
@@ -269,5 +284,6 @@ export function useLiveEditorSocket({
 		remoteCursors,
 		sendCursorPosition,
 		updateDocumentTitle,
+		canEdit,
 	};
 }
