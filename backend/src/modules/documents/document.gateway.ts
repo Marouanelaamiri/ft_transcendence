@@ -8,11 +8,21 @@ import {
 	MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
+// Runtime validation rules for joining a document.
+import { JoinDocumentDto } from './dto/join-document.dto';
+// Runtime validation rules for document edits.
+import { DocumentEditDto } from './dto/document-edit.dto';
+// Runtime validation rules for renaming a document.
+import { RenameDocumentDto } from './dto/rename-document.dto';
+// Runtime validation rules for cursor movement.
+import { CursorMoveDto } from './dto/cursor-move.dto';
+import { DocumentTypingDto } from './dto/document-typing.dto';
+// Runtime validation rules for AI prompt requests.
+import { AiPromptDto } from './dto/ai-prompt.dto';
 import { PermissionsService } from '../permissions/permissions.service';
 import {
 	ClientToServerEvents,
 	ServerToClientEvents,
-	JoinDocumentPayload,
 	DocumentEditPayload,
 	AIPromptPayload,
 	CursorMovePayload,
@@ -65,7 +75,7 @@ export class DocumentGateway
 	@SubscribeMessage('doc:join')
 	async handleJoin(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: JoinDocumentPayload,
+		@MessageBody() payload: JoinDocumentDto,
 	) {
 		const {
 			documentId,
@@ -159,7 +169,7 @@ export class DocumentGateway
 	@SubscribeMessage('cursor:move')
 	handleCursorMove(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: CursorMovePayload,
+		@MessageBody() payload: CursorMoveDto,
 	) {
 		const session =
 			this.documentService.getClientSession(client.id);
@@ -197,11 +207,7 @@ export class DocumentGateway
 	@SubscribeMessage('doc:typing')
 	handleTyping(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody()
-		payload: {
-			documentId: string;
-			username: string;
-		},
+		@MessageBody() payload: DocumentTypingDto,
 	) {
 		const session =
 			this.documentService.getClientSession(client.id);
@@ -242,7 +248,7 @@ export class DocumentGateway
 	@SubscribeMessage('doc:edit')
 	async handleEdit(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: DocumentEditPayload,
+		@MessageBody() payload: DocumentEditDto,
 	) {
 		const { documentId, changes } = payload;
 
@@ -316,11 +322,7 @@ export class DocumentGateway
 	@SubscribeMessage('doc:rename')
 	async handleRename(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody()
-		payload: {
-			documentId: string;
-			title: string;
-		},
+		@MessageBody() payload: RenameDocumentDto,
 	) {
 		const {
 			documentId,
@@ -390,7 +392,7 @@ export class DocumentGateway
 	@SubscribeMessage('ai:prompt')
 	async handleAiPrompt(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: AIPromptPayload,
+		@MessageBody() payload: AiPromptDto,
 	) {
 		const { documentId, prompt } = payload;
 
