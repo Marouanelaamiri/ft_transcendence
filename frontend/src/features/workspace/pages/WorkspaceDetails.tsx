@@ -1,9 +1,13 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link} from 'react-router-dom';
 import { useEffect, useState } from 'react';
+
+import DashboardHeader from '../components/DashboardHeader';
+import DashboardLayout from '../components/DashboardLayout';
+// import "./WorkspaceDetails.css";
+
 import { CURRENT_USER_ID } from '../config/currentUser';
 import { API_BASE_URL } from '../config/api';
 
-import DashboardHeader from '../components/DashboardHeader';
 
 type workspace = {
 	id: string,
@@ -279,9 +283,24 @@ export default function WorkspaceDetails() {
 	}
 
 	return (
-		<div>
-			<h1 style={{ color: 'white' }}>workspace details</h1>
+		<DashboardLayout>
+			<div className="workspace-details-page">
+			  <Link to="/workspace" className="workspace-details-back">
+			     ← My Workspaces
+			  </Link>
 
+			  <DashboardHeader
+			  	title={workspace?.name ?? "Loading workspace..."}
+				subtitle="Manage your workspace, and collaborate with you team"
+				actions={
+					currentUserRole ? (
+						<span
+							className="workspace-details-role"
+						>{currentUserRole}</span>
+					): null
+				}
+			  />
+			<div className="workspace-details-legacy">
 			{!workspace ? (
 				<p style={{ color: 'white' }}> Loading workspace...</p>
 			) : (
@@ -472,6 +491,8 @@ export default function WorkspaceDetails() {
 					)}
 				</div>
 			)}
+			</div>
 		</div >
-	);
+		</DashboardLayout>
+  );
 }

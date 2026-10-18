@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import "./DashboardHeaderLayout.css";
+import "./DashboardHeader.css";
 
 
 type DashboardHeaderLayoutProps = {
