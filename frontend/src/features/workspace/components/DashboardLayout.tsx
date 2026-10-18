@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
 import "./DashboardLayout.css";
+import Sidebar from "./Sidebar";
 
 type props = {
     children: ReactNode;
@@ -10,17 +10,7 @@ type props = {
 export default function DashboardLayout({ children }: props) {
     return (
         <div className="dashboard-layout">
-            <aside className="dashboard-sidebar">
-
-                <h2>Transcendence</h2>
-
-                <nav>
-                    <NavLink to="/workspace">
-                        Workspaces
-                    </NavLink>
-                </nav>
-
-            </aside>
+            <Sidebar title="Transcendence" />
 
             <main className="dashboard-content">
                 {children}
