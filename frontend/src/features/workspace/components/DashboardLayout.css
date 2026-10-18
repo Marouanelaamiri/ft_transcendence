@@ -1,0 +1,40 @@
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background-color: #ffffff;
+    color: #37352f;
+}
+
+.dashboard-sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background-color: #f6f5f4;
+    padding: 24px 16px;
+    border-right: 1px solid #e5e3df;
+}
+
+.dashboard-sidebar h2 {
+    font-size: 18px;
+    margin-bottom: 32px;
+}
+
+.dashboard-sidebar nav a {
+    display: block;
+    padding: 12px;
+    border-radius: 8px;
+    color: #37352f;
+    text-decoration: none;
+}
+
+.dashboard-sidebar nav a.active {
+    background-color: #e6e0f5;
+    color: #5645d4;
+}
+
+.dashboard-content {
+    flex: 1;
+    min-width: 0;
+    padding: 32px;
+    overflow: auto;
+}
