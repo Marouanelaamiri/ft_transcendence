@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { CURRENT_USER_ID } from '../config/currentUser';
 import { API_BASE_URL } from '../config/api';
 
+import DashboardHeader from '../components/DashboardHeader';
+
 type workspace = {
 	id: string,
 	name: string,
@@ -48,7 +50,7 @@ export default function WorkspaceDetails() {
 
 	const [inviteLink, setInviteLink] = useState('');
 
-	const currentUserId = 'user-1';
+	const currentUserId = CURRENT_USER_ID;
 
 	const currentMember = members.find(
 		(member) => member.userId === currentUserId,
@@ -62,7 +64,7 @@ export default function WorkspaceDetails() {
 		if (!id)
 			return;
 
-		fetch((`http://localhost:3000/workspace/${id}`))
+		fetch((`${API_BASE_URL}/workspace/${id}`))
 			.then((response) => response.json())
 			.then((data) => { setWorkspaces(data) })
 			.catch((error) => {
@@ -74,7 +76,7 @@ export default function WorkspaceDetails() {
 		if (!id)
 			return;
 
-		fetch(`http://localhost:3000/workspace/${id}/members`)
+		fetch(`${API_BASE_URL}/workspace/${id}/members`)
 			.then((response) => response.json())
 			.then((data) => {
 				console.log('members from api:', data);
@@ -90,7 +92,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		fetch(
-			`http://localhost:3000/workspace/${id}/invitations`
+			`${API_BASE_URL}/workspace/${id}/invitations`
 		).then((response) => response.json())
 			.then((data) => {
 				console.log("Pending invitations: ", data);
@@ -107,7 +109,7 @@ export default function WorkspaceDetails() {
 		if (!id)
 			return;
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}/members/${userId}/role`,
+			`${API_BASE_URL}/workspace/${id}/members/${userId}/role`,
 			{
 				method: 'PATCH',
 				headers: {
@@ -138,7 +140,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}/members/${userId}`,
+			`${API_BASE_URL}/workspace/${id}/members/${userId}`,
 			{
 				method: 'DELETE',
 			},
@@ -156,7 +158,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}/invitations`,
+			`${API_BASE_URL}/workspace/${id}/invitations`,
 			{
 				method: 'POST',
 				headers: {
@@ -193,7 +195,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}`,
+			`${API_BASE_URL}/workspace/${id}`,
 			{
 				method: 'PATCH',
 				headers: {
@@ -220,7 +222,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}`,
+			`${API_BASE_URL}/workspace/${id}`,
 			{
 				method: "DELETE",
 			}
@@ -237,7 +239,7 @@ export default function WorkspaceDetails() {
 		if (!id) return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}/invitations/${invitationId}`,
+			`${API_BASE_URL}/workspace/${id}/invitations/${invitationId}`,
 			{
 				method: 'DELETE',
 			},

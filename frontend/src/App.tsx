@@ -34,6 +34,7 @@ export default function App() {
           <Route path="/workspace/:id" element={<WorkspaceDetails />} />
 
           <Route path="/workspace/invitations/:token/accept" element={<AcceptInvitation />} />
+ 
           {/* [END] idriss askour route (work spaces) */}
         </Routes>
       </div>
