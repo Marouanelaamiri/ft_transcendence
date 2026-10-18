@@ -477,7 +477,7 @@ export class DocumentGateway
 					client.emit('system:error', {
 						code: 'MODERATION_BLOCKED',
 						message: 'Your question was blocked by AI content moderation.',
-						timestamp: new Date().toISOString(),
+						timestamp: new Date().toISOString(), // we use ISO format for consistency and easier parsing on the frontend
 					});
 
 					// Stop here. Do not send the prompt to Gemini.
