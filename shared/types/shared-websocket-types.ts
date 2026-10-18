@@ -43,13 +43,17 @@ export interface DocumentEditPayload {
 }
 
 export interface AIPromptPayload {
-	documentId: string;
-	userId: string;
-	prompt: string;
-	contextRange?: {
-		startLine: number;
-		endLine: number;
-	};
+    documentId: string;
+    userId: string;
+    prompt: string;
+
+    // Distinguishes sidebar questions from inline editor actions.
+    mode: 'sidebar' | 'inline';
+
+    contextRange?: {
+        startLine: number;
+        endLine: number;
+    };
 }
 
 // ============================================================================
