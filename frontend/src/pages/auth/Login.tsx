@@ -1,9 +1,20 @@
-import React, { FormEvent, useState } from "react";
-import { Link } from "react-router-dom";
+import { FormEvent, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Login() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const { authFailure, isLoading, loginSuccess, startAuth, isAuthenticated } =
+    useAuth();
+  const navigate = useNavigate();
+
+  useEffect(
+    function () {
+      if (isAuthenticated) navigate("/dashbord", { replace: true });
+    },
+    [isAuthenticated, navigate],
+  );
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,6 +39,7 @@ export default function Login() {
       setError("Password must contain at least 8 characters.");
       return;
     }
+    startAuth();
     setSuccess("Form validated successfully!");
   }
 
@@ -71,6 +83,7 @@ export default function Login() {
             name="password"
             id="password"
             placeholder="password"
+            minLength={8}
             required
             className="w-full rounded-lg border-slate-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-slate-700"
           />
@@ -104,9 +117,10 @@ export default function Login() {
         )}
         <button
           type="submit"
-          className="w-full rounded-lg bg-indigo-600 py-3 font-semibold text-white transition hover:bg-indigo-700"
+          disabled={isLoading}
+          className="w-full rounded-lg bg-indigo-600 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Sign in
+          {isLoading ? "Signing in..." : "Sign in"}
         </button>
         <p className="text-slate-600">
           Don't have an account?
