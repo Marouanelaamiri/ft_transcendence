@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { ArrowLeft, UserRoundPlus, Settings } from 'lucide-react';
 import "./WorkspaceDetails.css";
+import WorkspaceTabs, { WorkspaceTab } from '../components/WorkspaceTabs';
 
 import DashboardLayout from '../components/DashboardLayout';
 
@@ -51,6 +52,7 @@ export default function WorkspaceDetails() {
 	const [newWorkspaceName, setNewWorkspaceName] = useState('');
 	const [copyMessage, setCopyMessage] = useState('');
 	const [pendingInvitations, setPendingInvitations] = useState<invitations[]>([]);
+	const [ activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
 	const navigate = useNavigate();
 
 	const [inviteLink, setInviteLink] = useState('');
@@ -353,6 +355,11 @@ export default function WorkspaceDetails() {
 						)}
 					</div>
 				</header>
+				{/* WORKSPACE TABS */}
+				<WorkspaceTabs
+				   activeTab={activeTab}
+				   onTabChange={setActiveTab} 
+				/>
 			<div className="workspace-details-legacy">
 			{!workspace ? (
 				<p style={{ color: 'white' }}> Loading workspace...</p>
