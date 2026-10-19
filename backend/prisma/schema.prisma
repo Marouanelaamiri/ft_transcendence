@@ -22,14 +22,16 @@ enum InvitationStatus {
 
 // Core account record
 model User {
-  id            String       @id @default(uuid())
-  email         String       @unique
-  passwordHash  String
-  twoFactorSecret String?
-  avatarUrl     String?
-  documents     Document[]   // Links to Person 1's Document model
-  messages      Message[]    // Links to Person 1's Message model
-  memberships   Membership[] 
+  id                String       @id @default(uuid())
+  name              String       //aykassim add name to register page
+  email             String       @unique
+  passwordHash      String
+  twoFactorSecret   String?
+  twoFactorEnabled  Boolean      @default(false)
+  avatarUrl         String?
+  documents         Document[]    // Links to Person 1's Document model
+  messages          Message[]     // Links to Person 1's Message model
+  memberships       Membership[] 
 }
 
 // Isolated workspaces/teamspaces
