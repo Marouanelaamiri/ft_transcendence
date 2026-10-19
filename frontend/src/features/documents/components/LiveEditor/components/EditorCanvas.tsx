@@ -16,6 +16,7 @@ declare global {
 }
 
 interface EditorCanvasProps {
+	canEdit: boolean;
 	lockedBy: string | null;
 	title: string;
 	setTitle: (t: string) => void;
@@ -34,11 +35,12 @@ interface EditorCanvasProps {
 		endIndex: number,
 		langCode?: 'EN' | 'FR' | 'AR'
 	) => void;
-	remoteCursors: Record<string, SyncCursorPayload>; 
+	remoteCursors: Record<string, SyncCursorPayload>;
 	sendCursorPosition: (position: number, currentText?: string) => void; // <-- NEW: Signature updated
 }
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
+	canEdit,
 	lockedBy,
 	title,
 	setTitle,
@@ -63,28 +65,28 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		endIndex: number;
 	} | null>(null);
 	const [submenuVisible, setSubmenuVisible] = useState<boolean>(false);
-	
+
 	const [cursorCoords, setCursorCoords] = useState<
 		Record<string, { x: number; y: number; username: string }>
 	>({});
 
 	useEffect(() => {
 		if (!textareaRef.current) return;
-		
+
 		const coords: Record<string, { x: number; y: number; username: string }> = {};
 		const lines = content.split('\n');
-		
+
 		Object.entries(remoteCursors).forEach(([id, cursor]) => {
 			let idx = 0;
 			for (let i = 0; i < cursor.line && i < lines.length; i++) {
 				idx += lines[i].length + 1;
 			}
 			idx += cursor.ch;
-			
+
 			const { x, y } = getCaretCoordinates(textareaRef.current!, idx);
 			coords[id] = { x, y, username: cursor.username };
 		});
-		
+
 		setCursorCoords(coords);
 	}, [remoteCursors, content, textareaRef]);
 
@@ -243,7 +245,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 										backgroundColor: tint.bg,
 										zIndex: 10,
 										pointerEvents: 'none',
-										transition: 'top 0.1s linear, left 0.1s linear', 
+										transition: 'top 0.1s linear, left 0.1s linear',
 									}}
 								>
 									<div style={{
@@ -271,11 +273,11 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							onChange={(e) => {
 								onChange(e.target.value);
 								// --- NEW: Broadcast immediately during typing ---
-								sendCursorPosition(e.target.selectionStart, e.target.value); 
+								sendCursorPosition(e.target.selectionStart, e.target.value);
 							}}
 							onContextMenu={handleTextAreaContextMenu}
 							onSelect={(e) => sendCursorPosition(e.currentTarget.selectionStart, e.currentTarget.value)} // --- NEW: Include text ---
-							readOnly={isAiStreaming || !!lockedBy}
+							readOnly={!canEdit || !isConnected || isAiStreaming || !!lockedBy}
 							placeholder={isConnected ? 'Start writing...' : 'Connecting to server...'}
 							disabled={!isConnected}
 							style={{

@@ -80,6 +80,7 @@ export interface SyncEditPayload {
 	documentId: string;
 	userId?: string;
 	title?: string;
+	canEdit?: boolean;
 
 	changes: {
 		from: { line: number; ch: number };
