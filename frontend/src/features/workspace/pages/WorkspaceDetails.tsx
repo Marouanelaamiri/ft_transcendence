@@ -1,7 +1,13 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link} from 'react-router-dom';
 import { useEffect, useState } from 'react';
+
+import DashboardHeader from '../components/DashboardHeader';
+import DashboardLayout from '../components/DashboardLayout';
+// import "./WorkspaceDetails.css";
+
 import { CURRENT_USER_ID } from '../config/currentUser';
 import { API_BASE_URL } from '../config/api';
+
 
 type workspace = {
 	id: string,
@@ -48,7 +54,7 @@ export default function WorkspaceDetails() {
 
 	const [inviteLink, setInviteLink] = useState('');
 
-	const currentUserId = 'user-1';
+	const currentUserId = CURRENT_USER_ID;
 
 	const currentMember = members.find(
 		(member) => member.userId === currentUserId,
@@ -62,7 +68,7 @@ export default function WorkspaceDetails() {
 		if (!id)
 			return;
 
-		fetch((`http://localhost:3000/workspace/${id}`))
+		fetch((`${API_BASE_URL}/workspace/${id}`))
 			.then((response) => response.json())
 			.then((data) => { setWorkspaces(data) })
 			.catch((error) => {
@@ -74,7 +80,7 @@ export default function WorkspaceDetails() {
 		if (!id)
 			return;
 
-		fetch(`http://localhost:3000/workspace/${id}/members`)
+		fetch(`${API_BASE_URL}/workspace/${id}/members`)
 			.then((response) => response.json())
 			.then((data) => {
 				console.log('members from api:', data);
@@ -90,7 +96,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		fetch(
-			`http://localhost:3000/workspace/${id}/invitations`
+			`${API_BASE_URL}/workspace/${id}/invitations`
 		).then((response) => response.json())
 			.then((data) => {
 				console.log("Pending invitations: ", data);
@@ -107,7 +113,7 @@ export default function WorkspaceDetails() {
 		if (!id)
 			return;
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}/members/${userId}/role`,
+			`${API_BASE_URL}/workspace/${id}/members/${userId}/role`,
 			{
 				method: 'PATCH',
 				headers: {
@@ -138,7 +144,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}/members/${userId}`,
+			`${API_BASE_URL}/workspace/${id}/members/${userId}`,
 			{
 				method: 'DELETE',
 			},
@@ -156,7 +162,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}/invitations`,
+			`${API_BASE_URL}/workspace/${id}/invitations`,
 			{
 				method: 'POST',
 				headers: {
@@ -193,7 +199,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}`,
+			`${API_BASE_URL}/workspace/${id}`,
 			{
 				method: 'PATCH',
 				headers: {
@@ -220,7 +226,7 @@ export default function WorkspaceDetails() {
 			return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}`,
+			`${API_BASE_URL}/workspace/${id}`,
 			{
 				method: "DELETE",
 			}
@@ -237,7 +243,7 @@ export default function WorkspaceDetails() {
 		if (!id) return;
 
 		const response = await fetch(
-			`http://localhost:3000/workspace/${id}/invitations/${invitationId}`,
+			`${API_BASE_URL}/workspace/${id}/invitations/${invitationId}`,
 			{
 				method: 'DELETE',
 			},
@@ -277,9 +283,24 @@ export default function WorkspaceDetails() {
 	}
 
 	return (
-		<div>
-			<h1 style={{ color: 'white' }}>workspace details</h1>
+		<DashboardLayout>
+			<div className="workspace-details-page">
+			  <Link to="/workspace" className="workspace-details-back">
+			     ← My Workspaces
+			  </Link>
 
+			  <DashboardHeader
+			  	title={workspace?.name ?? "Loading workspace..."}
+				subtitle="Manage your workspace, and collaborate with you team"
+				actions={
+					currentUserRole ? (
+						<span
+							className="workspace-details-role"
+						>{currentUserRole}</span>
+					): null
+				}
+			  />
+			<div className="workspace-details-legacy">
 			{!workspace ? (
 				<p style={{ color: 'white' }}> Loading workspace...</p>
 			) : (
@@ -470,6 +491,8 @@ export default function WorkspaceDetails() {
 					)}
 				</div>
 			)}
+			</div>
 		</div >
-	);
+		</DashboardLayout>
+  );
 }
