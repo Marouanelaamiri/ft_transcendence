@@ -1,3 +1,139 @@
+.dashboard-sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 24px;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 20px 12px 24px;
+    overflow-y: auto;
+    background: linear-gradient(135deg, #111820, #0F151B )
+}
+
+.df-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 5px;
+    color: #F2F3F7;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.dashboard-sidebar .df-brand-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #8B60FF, #5935FF);
+    border-radius: 8px;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.dashboard-sidebar .df-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.dashboard-sidebar .df-nav .df-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    
+    padding: 0px 12px;
+    margin: 0;
+    border-radius: 8px;
+    color: #C8D1E1;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.dashboard-sidebar .df-nav a:hover {
+    background-color: #30255F;
+}
+
+.dashboard-sidebar .df-nav a.active {
+    background: linear-gradient(135deg, #30255F, #2C2359);
+    color: #F0EAFF;
+}
+
+.dashboard-sidebar .df-nav .df-nav-disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.df-recent {
+    padding: 20px 8px;
+    border-top: 1px solid #26303D;
+}
+
+.dashboard-sidebar .df-recent h2 {
+    margin: 0 0 12px;
+    color: #94A3BB;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.df-recent p {
+    margin: 0;
+    color: #ABB7C9;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.df-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+    padding: 16px 4px 0;
+    flex-shrink: 0;
+    border-top: 1px solid #26303D;
+}
+
+.df-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: #2B2358;
+    color:#C6B2FF;
+}
+
+.df-profile-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    color: #F2F3F7;
+    font-size: 12px;
+}
+
+.df-profile-info small {
+    color: #ABB7C9;
+    font-size: 11px;
+}
+
+.df-settings-icon {
+    color: #ABB7C9;
+    flex-shrink: 0;
+}
+
+/* 
+
 .siebar-title {
     font-size: 20px;
     font-weight: 600;
@@ -40,4 +176,4 @@
     font-size: 14px;
     color: #a4a097;
     cursor: default;
-}
+} */
