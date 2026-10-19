@@ -5,7 +5,7 @@ import {
   ServerToClientEvents 
 } from '../../../../../shared/types/shared-websocket-types';
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+const BACKEND_URL = window.location.origin;
 
 const socketInstance: Socket<ServerToClientEvents, ClientToServerEvents> = io(BACKEND_URL, {
   autoConnect: false,
