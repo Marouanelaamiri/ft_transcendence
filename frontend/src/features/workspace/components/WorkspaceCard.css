@@ -1,72 +1,177 @@
-.workspace-grid{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
 
-.workspace-card{
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+.workspace-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 
-    padding: 24px;
-    background-color: #ffffff;
-    border: 1px solid #e5e3df;
-    border-radius: 12px;
+  min-width: 0;
+  min-height: 185px;
+  padding: 18px;
+  box-sizing: border-box;
 
-    color: #3735ef;
-    text-decoration: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background: linear-gradient(135deg, #131A22, #10161C);
+  border: 1px solid #26303D;
+  border-radius: 9px;
+
+  color: #F2F3F7;
+  text-decoration: none;
+  cursor: pointer;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.workspace-card:hover{
-    border-color: #5645d4;
-    box-shadow: 0 4px 12px rgba(15, 15, 15, 0.08);
+.workspace-card:hover {
+  border-color: #8057FF;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2);
 }
 
-.workspace-card:focus-visible{
-    outline: 2px solid #5645d4;
-    outline-offset: 3px;
+.workspace-card:focus-visible {
+  outline: 2px solid #A88AFF;
+  outline-offset: 3px;
 }
 
-.workspace-card-top,
-.workspace-card-bottom{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+.workspace-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .workspace-card-icon {
-    padding: 10px;
-    background-color: #e6e0f5;
-    border-radius: 8%;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background-color: #202733;
+  color: #A88AFF;
+  border-radius: 9px;
 }
 
-.workspace-card-role {
-    padding: 4px 10px;
-    border-radius: 6px;
-    background-color: #f0eeec;
-    color: #5d5b54;
-    font-size: 12px;
-    font-weight: 600;
-}
+.workspace-card-title {
+  margin: 0;
+  color: #F4F4F9;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
 
-.workspace-card h3 {
-    font-size: 18px;
-    font-weight: 600;
-    margin: 0 0 8px;
-}
-
-.workspace-card p {
-    color: #787671;
-    font-size: 14px;
-    margin: 0;
-    overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .workspace-card-bottom {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+
+.workspace-card-role {
+  padding: 4px 9px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.workspace-card-role-admin {
+  background-color: #30265C;
+  color: #C6B2FF;
+}
+
+.workspace-card-role-editor {
+  background-color: #19392E;
+  color: #8CDDB5;
+}
+
+.workspace-card-role-viewer {
+  background-color: #202936;
+  color: #C1CADB;
+}
+
+@media (max-width: 800px) {
+  .workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.workspace-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin: 0;
+    color: #ABB7C9;
+    font-size: 13px;
+}
+
+.workspace-card-meta span {
+    color:#8695AC;
+}
+
+.workspace-card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
     margin-top: auto;
-    color: #5654d4;
-    font-size: 14px;
-    font-weight: 500;
+}
+
+.workspace-card-avatar-stack {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+
+    width: fit-content;
+    flex: 0 0 auto;
+}
+
+.workspace-card-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 30px;
+    height: 28px;
+    flex: 0 0 30px;
+    box-sizing: border-box;
+
+    padding: 0;
+    border: 2px solid #121A23;
+    border-radius: 50%;
+
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.workspace-card-avatar-stack .workspace-card-avatar:first-child {
+    margin-left: -7px;
+}
+
+.workspace-card-avatar-1 {
+    background-color: #314E61;
+    color: #BDEAFF;
+}
+
+.workspace-card-avatar-2 {
+    background-color: #514056;
+    color: #F5D5EE;
+}
+
+.workspace-card-avatar-3 {
+    background-color: #435248;
+    color: #D4F3DF;
+}
+
+.workspace-card-avatar-more {
+    background-color: #303A49;
+    color: #D6DFED;
 }

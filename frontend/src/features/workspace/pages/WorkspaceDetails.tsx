@@ -1,9 +1,10 @@
 import { useNavigate, useParams, Link} from 'react-router-dom';
 import { useEffect, useState } from 'react';
 
-import DashboardHeader from '../components/DashboardHeader';
+import { ArrowLeft, UserRoundPlus, Settings } from 'lucide-react';
+import "./WorkspaceDetails.css";
+
 import DashboardLayout from '../components/DashboardLayout';
-// import "./WorkspaceDetails.css";
 
 import { CURRENT_USER_ID } from '../config/currentUser';
 import { API_BASE_URL } from '../config/api';
@@ -61,6 +62,9 @@ export default function WorkspaceDetails() {
 	);
 
 	const currentUserRole = currentMember?.role;
+
+	const visibleHeaderMembers = members.slice(0, 3);
+	const remainingHeaderMembers = Math.max(members.length - visibleHeaderMembers.length, 0);
 
 	console.log("current user role: ", currentUserRole);
 
@@ -285,21 +289,70 @@ export default function WorkspaceDetails() {
 	return (
 		<DashboardLayout>
 			<div className="workspace-details-page">
-			  <Link to="/workspace" className="workspace-details-back">
-			     ← My Workspaces
-			  </Link>
+				<Link to="/workspace" className="df-details-back">
+					<ArrowLeft size={17}/>
+					Back to Workspaces
+				</Link>
 
-			  <DashboardHeader
-			  	title={workspace?.name ?? "Loading workspace..."}
-				subtitle="Manage your workspace, and collaborate with you team"
-				actions={
-					currentUserRole ? (
-						<span
-							className="workspace-details-role"
-						>{currentUserRole}</span>
-					): null
-				}
-			  />
+				{/* Workspace header */}
+				<header className="df-details-hero">
+					{/* workspace info */}
+					<div className="df-details-identity">
+						<div className="df-details-workspace-icon">
+							🚀
+						</div>
+
+						<div className="df-details-identity-text">
+							<h1>{workspace?.name ?? "Loading workspace..."}</h1>
+							<p>
+								{members.length} members
+								<span> . </span>
+								{/* todo : am going to connect document count to backend later */}
+								- documents
+							</p>
+						</div>
+					</div>
+
+					{/* right members and buttons */}
+					<div className="df-details-actions">
+						<div className="df-details-avatar-stack">
+							{visibleHeaderMembers.map((member, index)=> (
+								<span
+									key={member.id}
+									className={`df-details-avatar df-details-avatar-${index + 1}`}
+								>
+									{member.user.email.split("@")[0].slice(0, 2).toUpperCase()}
+								</span>
+							))}
+
+							{remainingHeaderMembers > 0 && (
+								<span className="df-details-avatar df-details-avatar-more">+{remainingHeaderMembers}</span>
+							)}
+						</div>
+						{currentUserRole === "ADMIN" && (
+							 <>
+							 	<button
+									type="button"
+									className="df-details-invite-button"
+									onClick={() => document.getElementById('workspace-invite-section')?.scrollIntoView({ behavior: 'smooth' })}
+								>
+									<UserRoundPlus size={17}/>
+									Invite
+								</button>
+
+								<button
+									type="button"
+									className="df-details-settings-button"
+									aria-label="Workspace settings"
+									onClick={()=> document.getElementById('workspace-settings-section')?.scrollIntoView({ behavior: 'smooth' })}
+								>
+									<Settings size={19}/>
+
+								</button>
+							 </>
+						)}
+					</div>
+				</header>
 			<div className="workspace-details-legacy">
 			{!workspace ? (
 				<p style={{ color: 'white' }}> Loading workspace...</p>
