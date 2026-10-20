@@ -1,0 +1,262 @@
+
+.df-workspaces-page {
+  width: 100%;
+  max-width: 1086px;
+  margin: 0 auto;
+  padding: 12px 20px 32px;
+  box-sizing: border-box;
+  color: #F2F3F7;
+}
+
+/* PAGE HEADER */
+.df-workspaces-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+
+.df-workspaces-heading h1 {
+  margin: 0 0 6px;
+  color: #F2F3F7;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.df-workspaces-heading p {
+  margin: 0;
+  color: #B4C0D4;
+  font-size: 13px;
+}
+
+/* BUTTONS */
+.df-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 14px;
+  border: 1px solid #7649FF;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #8050FF, #5932FF);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.df-primary-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #9168FF, #7048FF);
+}
+
+.df-primary-button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.df-secondary-button {
+  min-height: 38px;
+  padding: 9px 14px;
+  background: #1A212B;
+  border: 1px solid #2A3341;
+  border-radius: 6px;
+  color: #ECEDF5;
+  cursor: pointer;
+}
+
+/* SEARCH AND SORT */
+.df-workspaces-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.df-workspaces-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 360px;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  background: #192029;
+  border: 1px solid #2A3341;
+  border-radius: 8px;
+  color: #ABB7C9;
+}
+
+.df-workspaces-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #F2F3F7;
+  font-size: 13px;
+}
+
+.df-workspaces-search input::placeholder {
+  color: #9BA9BF;
+}
+
+.df-workspaces-sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ABB7C9;
+  font-size: 12px;
+}
+
+.df-workspaces-sort select {
+  height: 42px;
+  min-width: 125px;
+  padding: 0 12px;
+  border: 1px solid #2A3341;
+  border-radius: 8px;
+  background: #192029;
+  color: #F2F3F7;
+  cursor: pointer;
+}
+
+.df-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+/* SUMMARY AND EMPTY STATES */
+.df-workspaces-summary {
+  margin-top: 22px;
+  color: #8695AC;
+  font-size: 11px;
+}
+
+.df-workspaces-summary span {
+  margin: 0 6px;
+}
+
+.df-workspaces-message {
+  color: #ABB7C9;
+  padding: 28px 0;
+}
+
+.df-workspaces-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 56px 24px;
+  border: 1px dashed #26303D;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.df-workspaces-empty h2 {
+  margin: 0;
+  color: #F2F3F7;
+  font-size: 20px;
+}
+
+.df-workspaces-empty p {
+  margin: 0;
+  color: #ABB7C9;
+}
+
+/* CREATE WORKSPACE DIALOG */
+.df-create-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 24px;
+  box-sizing: border-box;
+  border: 1px solid #354151;
+  border-radius: 12px;
+  background: #141C25;
+  color: #F2F3F7;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.df-create-dialog::backdrop {
+  background: rgba(5, 8, 13, 0.75);
+}
+
+.df-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.df-dialog-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.df-dialog-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  color: #ABB7C9;
+  cursor: pointer;
+}
+
+.df-dialog-description {
+  margin: 12px 0 24px;
+  color: #ABB7C9;
+  font-size: 13px;
+}
+
+.df-create-dialog form label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.df-dialog-input {
+  width: 100%;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  background: #192029;
+  border: 1px solid #2A3341;
+  border-radius: 8px;
+  color: #F2F3F7;
+  font-size: 14px;
+}
+
+.df-dialog-input:focus {
+  outline: 2px solid #8057FF;
+}
+
+.df-dialog-error {
+  color: #FF777C;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.df-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+@media (max-width: 650px) {
+  .df-workspaces-page {
+    padding: 12px 0 24px;
+  }
+
+  .df-workspaces-search {
+    width: 100%;
+  }
+}

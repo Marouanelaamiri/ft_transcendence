@@ -8,11 +8,24 @@ import {
 	MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
+// Runtime validation rules for joining a document.
+import { JoinDocumentDto } from './dto/join-document.dto';
+// Runtime validation rules for document edits.
+import { DocumentEditDto } from './dto/document-edit.dto';
+// Runtime validation rules for renaming a document.
+import { RenameDocumentDto } from './dto/rename-document.dto';
+// Runtime validation rules for cursor movement.
+import { CursorMoveDto } from './dto/cursor-move.dto';
+import { DocumentTypingDto } from './dto/document-typing.dto';
+// Runtime validation rules for AI prompt requests.
+import { AiPromptDto } from './dto/ai-prompt.dto';
 import { PermissionsService } from '../permissions/permissions.service';
+import { UsePipes, ValidationPipe } from '@nestjs/common';
+import { WsException } from '@nestjs/websockets';
+import { ModerationService } from '../ai/moderation.service';
 import {
 	ClientToServerEvents,
 	ServerToClientEvents,
-	JoinDocumentPayload,
 	DocumentEditPayload,
 	AIPromptPayload,
 	CursorMovePayload,
@@ -24,9 +37,24 @@ import { AiService } from '../ai/ai.service';
 type DocumentSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
+// Validate incoming Socket.IO payloads before handlers execute.
+// Invalid DTOs produce a built-in WebSocket exception.
+@UsePipes(
+	new ValidationPipe({
+		whitelist: true,
+		forbidNonWhitelisted: true,
+		transform: true,
+		exceptionFactory: () =>
+			new WsException('Invalid WebSocket payload'),
+	}),
+)
 @WebSocketGateway({
 	cors: {
-		origin: ['http://localhost:5173', 'http://localhost:3000'],
+		origin: [
+			'http://localhost:5173',
+			'http://localhost:3000',
+			'http://localhost:8080',
+		],
 		credentials: true,
 	},
 })
@@ -43,6 +71,8 @@ export class DocumentGateway
 		private readonly documentService: DocumentService,
 		private readonly aiService: AiService,
 		private readonly permissionsService: PermissionsService,
+		private readonly moderationService: ModerationService,
+
 	) { }
 
 	handleConnection(client: DocumentSocket) {
@@ -65,7 +95,7 @@ export class DocumentGateway
 	@SubscribeMessage('doc:join')
 	async handleJoin(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: JoinDocumentPayload,
+		@MessageBody() payload: JoinDocumentDto,
 	) {
 		const {
 			documentId,
@@ -86,7 +116,11 @@ export class DocumentGateway
 					userId,
 					currentDoc.orgId,
 				);
-
+			const canEdit =
+				await this.permissionsService.canEditDocument(
+					userId,
+					documentId,
+				);
 			if (!canRead) {
 				client.emit('system:error', {
 					code: 'UNAUTHORIZED',
@@ -126,6 +160,7 @@ export class DocumentGateway
 			client.emit('doc:sync', {
 				documentId,
 				title: currentDoc.title,
+				canEdit,
 				changes: {
 					from: {
 						line: 0,
@@ -154,7 +189,7 @@ export class DocumentGateway
 	@SubscribeMessage('cursor:move')
 	handleCursorMove(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: CursorMovePayload,
+		@MessageBody() payload: CursorMoveDto,
 	) {
 		const session =
 			this.documentService.getClientSession(client.id);
@@ -192,11 +227,7 @@ export class DocumentGateway
 	@SubscribeMessage('doc:typing')
 	handleTyping(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody()
-		payload: {
-			documentId: string;
-			username: string;
-		},
+		@MessageBody() payload: DocumentTypingDto,
 	) {
 		const session =
 			this.documentService.getClientSession(client.id);
@@ -237,7 +268,7 @@ export class DocumentGateway
 	@SubscribeMessage('doc:edit')
 	async handleEdit(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: DocumentEditPayload,
+		@MessageBody() payload: DocumentEditDto,
 	) {
 		const { documentId, changes } = payload;
 
@@ -311,11 +342,7 @@ export class DocumentGateway
 	@SubscribeMessage('doc:rename')
 	async handleRename(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody()
-		payload: {
-			documentId: string;
-			title: string;
-		},
+		@MessageBody() payload: RenameDocumentDto,
 	) {
 		const {
 			documentId,
@@ -385,7 +412,7 @@ export class DocumentGateway
 	@SubscribeMessage('ai:prompt')
 	async handleAiPrompt(
 		@ConnectedSocket() client: DocumentSocket,
-		@MessageBody() payload: AIPromptPayload,
+		@MessageBody() payload: AiPromptDto,
 	) {
 		const { documentId, prompt } = payload;
 
@@ -437,8 +464,41 @@ export class DocumentGateway
 
 		// Only start the cooldown after authorization passed
 		this.aiRateLimitMap.set(client.id, now);
+		// 5. Moderate only sidebar questions.
+		if (payload.mode === 'sidebar') {
+			try {
+				const result = await this.moderationService.check(prompt);
 
-		// 5. Execute the Gemini stream
+				console.log(
+					`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`
+				);
+
+				if (result.blocked) {
+					client.emit('system:error', {
+						code: 'MODERATION_BLOCKED',
+						message: 'Your question was blocked by AI content moderation.',
+						timestamp: new Date().toISOString(), // we use ISO format for consistency and easier parsing on the frontend
+					});
+
+					// Stop here. Do not send the prompt to Gemini.
+					return;
+				}
+			} catch (error) {
+				// Don't expose internal service errors to the frontend.
+				console.error('[Moderation] Classification failed:', error);
+
+				client.emit('system:error', {
+					code: 'SYSTEM_ERROR',
+					message: 'Content moderation is temporarily unavailable.',
+					timestamp: new Date().toISOString(),
+				});
+
+				// Fail closed: do not bypass moderation on an API failure.
+				return;
+			}
+		}
+
+		// 6. Execute the Gemini stream.
 		try {
 			await this.aiService.streamAiResponse(
 				prompt,
