@@ -6,6 +6,8 @@ import "./WorkspaceDetails.css";
 import WorkspaceTabs, { WorkspaceTab } from '../components/WorkspaceTabs';
 import WorkspaceOverview from '../components/WorkspaceOverview';
 import WorkspaceMembers from '../components/WorkspaceMembers';
+import WorkspaceInvitations from '../components/WorkspaceInvitations';
+import WorkspaceSettings from '../components/WorkspaceSettings';
 
 import DashboardLayout from '../components/DashboardLayout';
 
@@ -202,9 +204,8 @@ export default function WorkspaceDetails() {
 		}
 	}
 
-	async function handleUpdateWorkspace() {
-		if (!id || !newWorkspaceName.trim())
-			return;
+	async function handleUpdateWorkspace(name: string) {
+		if (!id) throw new Error("Workspace not found");
 
 		const response = await fetch(
 			`${API_BASE_URL}/workspace/${id}`,
@@ -214,18 +215,21 @@ export default function WorkspaceDetails() {
 					'Content-Type': 'application/json',
 				},
 				body: JSON.stringify({
-					name: newWorkspaceName,
+					name:name.trim(),
 				}),
 			},
 		);
 
 		const data = await response.json();
-		console.log("update workspace response: ", data);
 
-		if (response.ok) {
-			setWorkspaces(data);
-			setNewWorkspaceName('');
+		if (!response.ok){
+			throw new Error(
+				Array.isArray(data.message)
+				? data.message.join(", ")
+				: data.message || "Failed to rename workspace.."
+			)
 		}
+		setWorkspaces(data);
 	}
 
 
@@ -338,7 +342,8 @@ export default function WorkspaceDetails() {
 							 	<button
 									type="button"
 									className="df-details-invite-button"
-									onClick={() => document.getElementById('workspace-invite-section')?.scrollIntoView({ behavior: 'smooth' })}
+									// onClick={() => document.getElementById('workspace-invite-section')?.scrollIntoView({ behavior: 'smooth' })}
+									onClick={()=> setActiveTab('invitations')}
 								>
 									<UserRoundPlus size={17}/>
 									Invite
@@ -348,7 +353,8 @@ export default function WorkspaceDetails() {
 									type="button"
 									className="df-details-settings-button"
 									aria-label="Workspace settings"
-									onClick={()=> document.getElementById('workspace-settings-section')?.scrollIntoView({ behavior: 'smooth' })}
+									// onClick={()=> document.getElementById('workspace-settings-section')?.scrollIntoView({ behavior: 'smooth' })}
+									onClick={()=> setActiveTab('settings')}
 								>
 									<Settings size={19}/>
 
@@ -371,6 +377,13 @@ export default function WorkspaceDetails() {
 					   onOpenDocuments={()=> setActiveTab('documents')}	
 					/>
 				)}
+				{activeTab === 'documents' && (
+					<div className="df-documents-placeholder">
+						<h2>Documents</h2>
+						<p>Documents tab is under construction.</p>
+						{/* mroune zid task dyalk hna */}
+					</div>
+				)}
 				{activeTab === 'members' && (
 					<WorkspaceMembers
 						members={members}
@@ -381,9 +394,30 @@ export default function WorkspaceDetails() {
 						onRemove={handleRemoveMember}
 					/>
 				)}
+				{activeTab === 'invitations' && (
+					<WorkspaceInvitations
+						pendingInvitations={pendingInvitations}
+						inviteEmail={inviteEmail}
+						inviteRole={inviteRole}
+						inviteMessage={inviteMessage}
+						currentUserRole={currentUserRole}
+						onEmailChange={setInviteEmail}
+						onRoleChange={setInviteRole}
+						onInvite={handleInviteMember}
+						onCancel={handleCancelInvitation}
+					/>
+				)}
+				{activeTab === 'settings' && (
+					<WorkspaceSettings
+						workspace={workspace}
+						currentUserRole={currentUserRole}
+						onRename={handleUpdateWorkspace}
+						onDelete={handleDeleteWorkspace}
+					/>
+				)}
 			<div
 				className="workspace-details-legacy"
-				style={{ display: activeTab === 'overview' || activeTab === 'members' ? "none" : undefined }}
+				style={{ display: activeTab === 'overview' || activeTab === 'documents' || activeTab === 'members' || activeTab === 'invitations' || activeTab === 'settings' ? "none" : undefined }}
 			>
 			{!workspace ? (
 				<p style={{ color: 'white' }}> Loading workspace...</p>
