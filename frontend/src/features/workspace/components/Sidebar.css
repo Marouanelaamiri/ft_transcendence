@@ -3,6 +3,7 @@
     flex-direction: column;
     height: 100%;
     gap: 24px;
+    width: 200px;
     min-width: 0;
     box-sizing: border-box;
     padding: 20px 12px 24px;
