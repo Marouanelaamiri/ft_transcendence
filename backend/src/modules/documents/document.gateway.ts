@@ -464,38 +464,35 @@ export class DocumentGateway
 
 		// Only start the cooldown after authorization passed
 		this.aiRateLimitMap.set(client.id, now);
-		// 5. Moderate only sidebar questions.
-		if (payload.mode === 'sidebar') {
-			try {
-				const result = await this.moderationService.check(prompt);
+		// 5. Moderate all AI prompts before sending them to Gemini.
+		try {
+			const result = await this.moderationService.check(prompt);
 
-				console.log(
-					`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`
-				);
+			console.log(
+				`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`
+			);
 
-				if (result.blocked) {
-					client.emit('system:error', {
-						code: 'MODERATION_BLOCKED',
-						message: 'Your question was blocked by AI content moderation.',
-						timestamp: new Date().toISOString(), // we use ISO format for consistency and easier parsing on the frontend
-					});
-
-					// Stop here. Do not send the prompt to Gemini.
-					return;
-				}
-			} catch (error) {
-				// Don't expose internal service errors to the frontend.
-				console.error('[Moderation] Classification failed:', error);
-
+			if (result.blocked) {
 				client.emit('system:error', {
-					code: 'SYSTEM_ERROR',
-					message: 'Content moderation is temporarily unavailable.',
+					code: 'MODERATION_BLOCKED',
+					message: 'Your prompt was blocked by AI content moderation.',
 					timestamp: new Date().toISOString(),
 				});
 
-				// Fail closed: do not bypass moderation on an API failure.
+				// Stop here. Do not send the prompt to Gemini.
 				return;
 			}
+		} catch (error) {
+			console.error('[Moderation] Service error:', error);
+
+			client.emit('system:error', {
+				code: 'SYSTEM_ERROR',
+				message: 'AI moderation is temporarily unavailable.',
+				timestamp: new Date().toISOString(),
+			});
+
+			// Fail closed: do not send an unchecked prompt to Gemini.
+			return;
 		}
 
 		// 6. Execute the Gemini stream.
