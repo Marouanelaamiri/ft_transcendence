@@ -10,7 +10,8 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - /home/iaskour/goinfre/pgdata:/var/lib/postgresql/data
+      - ${POSTGRES_DATA_DIR}:/var/lib/postgresql/data
+      
 
   backend:
     build:
@@ -59,3 +60,8 @@ services:
     depends_on:
     - frontend
     - backend
+
+  moderation:
+    build: ./moderation
+    container_name: ft_moderation
+    restart: unless-stopped

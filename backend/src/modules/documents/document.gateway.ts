@@ -22,6 +22,7 @@ import { AiPromptDto } from './dto/ai-prompt.dto';
 import { PermissionsService } from '../permissions/permissions.service';
 import { UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsException } from '@nestjs/websockets';
+import { ModerationService } from '../ai/moderation.service';
 import {
 	ClientToServerEvents,
 	ServerToClientEvents,
@@ -70,6 +71,8 @@ export class DocumentGateway
 		private readonly documentService: DocumentService,
 		private readonly aiService: AiService,
 		private readonly permissionsService: PermissionsService,
+		private readonly moderationService: ModerationService,
+
 	) { }
 
 	handleConnection(client: DocumentSocket) {
@@ -461,8 +464,41 @@ export class DocumentGateway
 
 		// Only start the cooldown after authorization passed
 		this.aiRateLimitMap.set(client.id, now);
+		// 5. Moderate only sidebar questions.
+		if (payload.mode === 'sidebar') {
+			try {
+				const result = await this.moderationService.check(prompt);
 
-		// 5. Execute the Gemini stream
+				console.log(
+					`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`
+				);
+
+				if (result.blocked) {
+					client.emit('system:error', {
+						code: 'MODERATION_BLOCKED',
+						message: 'Your question was blocked by AI content moderation.',
+						timestamp: new Date().toISOString(), // we use ISO format for consistency and easier parsing on the frontend
+					});
+
+					// Stop here. Do not send the prompt to Gemini.
+					return;
+				}
+			} catch (error) {
+				// Don't expose internal service errors to the frontend.
+				console.error('[Moderation] Classification failed:', error);
+
+				client.emit('system:error', {
+					code: 'SYSTEM_ERROR',
+					message: 'Content moderation is temporarily unavailable.',
+					timestamp: new Date().toISOString(),
+				});
+
+				// Fail closed: do not bypass moderation on an API failure.
+				return;
+			}
+		}
+
+		// 6. Execute the Gemini stream.
 		try {
 			await this.aiService.streamAiResponse(
 				prompt,

@@ -138,10 +138,20 @@ export function useLiveEditorSocket({
 				}
 			}
 		};
-
 		const handleSystemError = (payload: SystemErrorPayload) => {
-			setSystemAlert({ message: `[${payload.code}] ${payload.message}`, type: 'error' });
-			if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
+			// Stop showing the AI loading animation when a request fails.
+			setIsAiStreaming(false);
+
+			// Display the error message to the user.
+			setSystemAlert({
+				message: `[${payload.code}] ${payload.message}`,
+				type: 'error',
+			});
+
+			if (alertTimeoutRef.current) {
+				clearTimeout(alertTimeoutRef.current);
+			}
+
 			alertTimeoutRef.current = setTimeout(() => {
 				setSystemAlert(null);
 				alertTimeoutRef.current = null;
@@ -223,10 +233,18 @@ export function useLiveEditorSocket({
 
 	const sendAiPrompt = (promptToSend: string) => {
 		if (!promptToSend.trim() || !isConnected || !socket) return;
+
 		aiTargetRef.current = 'sidebar';
+
 		setAiResponse('');
 		setIsAiStreaming(true);
-		socket.emit('ai:prompt', { documentId, userId, prompt: promptToSend });
+
+		socket.emit('ai:prompt', {
+			documentId,
+			userId,
+			prompt: promptToSend,
+			mode: 'sidebar',
+		});
 	};
 
 	const sendContextAction = (
@@ -260,7 +278,7 @@ export function useLiveEditorSocket({
 				break;
 		}
 
-		socket.emit('ai:prompt', { documentId, userId, prompt: targetPrompt });
+		socket.emit('ai:prompt', { documentId, userId, prompt: targetPrompt, mode: 'inline' });
 	};
 
 	const updateDocumentTitle = (newTitle: string) => {
