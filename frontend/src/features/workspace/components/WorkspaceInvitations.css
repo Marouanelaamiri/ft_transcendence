@@ -1,0 +1,218 @@
+
+.df-invitation {
+    width: 100%;
+    color: #F2F3F7;
+}
+
+/* INVITE FORM */
+.df-invitation-form-card {
+    padding: 24px;
+    margin-bottom: 32px;
+    background-color: #121A23;
+    border: 1px solid #354151;
+    border-radius: 10px;
+}
+
+.df-invitation-form-card h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.df-invitation-form-card > p {
+    margin: 0 0 26px;
+    color: #ABB7C9;
+    font-size: 13px;
+}
+
+.df-invitation-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 156px auto;
+    align-items: end;
+    gap: 12px;
+}
+
+.df-invitation-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.df-invitation-fields input,
+.df-invitation-fields select {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    box-sizing: border-box;
+
+    background-color: #192029;
+    border: 1px solid #354151;
+    border-radius: 7px;
+
+    color: #F2F3F7;
+    font-size: 13px;
+}
+
+.df-invitation-fields input::placeholder {
+    color: #9BA9BF;
+}
+
+.df-invitation-send {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    height: 48px;
+    padding: 0 16px;
+    white-space: nowrap;
+
+    background: linear-gradient(135deg, #8050FF, #5932FF);
+    border: 1px solid #7649FF;
+    border-radius: 7px;
+
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.df-invitation-send:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.df-invitation-feedback {
+    margin: 14px 0 0 !important;
+    color: #C6B2FF !important;
+}
+
+/* PENDING INVITATIONS */
+.df-invitation-pending h2 {
+    margin: 0 0 18px;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.df-invitation-pending h2 span {
+    color: #ABB7C9;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.df-invitation-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid #354151;
+    border-radius: 12px;
+}
+
+.df-invitation-table {
+    width: 100%;
+    min-width: 750px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.df-invitation-table th {
+    padding: 14px 16px;
+    background-color: #121A23;
+    border-bottom: 1px solid #354151;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.df-invitation-table td {
+    padding: 15px 16px;
+    border-bottom: 1px solid #26303D;
+    font-size: 13px;
+}
+
+.df-invitation-table tr:last-child td {
+    border-bottom: none;
+}
+
+.df-invitation-table th:last-child,
+.df-invitation-table td:last-child {
+    text-align: right;
+}
+
+.df-invitation-email {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.df-invitation-pending-badge,
+.df-invitation-role {
+    display: inline-flex;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.df-invitation-pending-badge {
+    background-color: #3B2F1B;
+    color: #FFD589;
+}
+
+.df-invitation-role-admin {
+    background-color: #30265C;
+    color: #C6B2FF;
+}
+
+.df-invitation-role-editor {
+    background-color: #19392E;
+    color: #8CDDB5;
+}
+
+.df-invitation-role-viewer {
+    background-color: #202936;
+    color: #C8D1E1;
+}
+
+/* ACTION BUTTONS */
+.df-invitation-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.df-invitation-actions button {
+    height: 38px;
+    padding: 0 13px;
+    white-space: nowrap;
+
+    background-color: #192029;
+    border: 1px solid #354151;
+    border-radius: 7px;
+
+    color: #F2F3F7;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.df-invitation-actions .df-invitation-cancel {
+    color: #FF6975;
+}
+
+.df-invitation-empty {
+    padding: 24px;
+    color: #ABB7C9;
+    font-size: 13px;
+}
+
+.df-invitation-error {
+    color: #FF6975;
+    font-size: 13px;
+}
+
+@media (max-width: 800px) {
+    .df-invitation-fields {
+        grid-template-columns: 1fr;
+    }
+}
