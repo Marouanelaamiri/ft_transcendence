@@ -59,3 +59,8 @@ services:
     depends_on:
     - frontend
     - backend
+
+  moderation:
+    build: ./moderation
+    container_name: ft_moderation
+    restart: unless-stopped

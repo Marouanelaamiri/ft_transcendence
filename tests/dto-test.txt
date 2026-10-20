@@ -1,0 +1,121 @@
+docker compose exec -T frontend node <<'NODE'
+const { io } = require('socket.io-client');
+
+const socket = io('http://backend:3000', {
+    reconnection: false,
+    timeout: 5000,
+});
+
+// Wait for one server event, with a timeout.
+function waitFor(event) {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            socket.off(event, handler);
+            reject(new Error(`Timeout waiting for ${event}`));
+        }, 5000);
+
+        function handler(data) {
+            clearTimeout(timer);
+            socket.off(event, handler);
+            resolve(data);
+        }
+
+        socket.on(event, handler);
+    });
+}
+
+// Verify that an invalid payload is rejected.
+async function testInvalid(event, payload) {
+    const response = waitFor('exception');
+
+    socket.emit(event, payload);
+
+    const error = await response;
+
+    if (
+        error?.status !== 'error' ||
+        error?.message !== 'Invalid WebSocket payload'
+    ) {
+        throw new Error(`${event}: unexpected error response`);
+    }
+
+    console.log(`PASS: ${event}`);
+}
+
+async function run() {
+    const connected = waitFor('connect');
+    socket.connect();
+    await connected;
+
+    // 1. Invalid document join.
+    await testInvalid('doc:join', {
+        documentId: 123,
+        userId: 'user-1',
+        username: 'Admin',
+    });
+
+    // Join a valid document before testing other events.
+    const syncPromise = waitFor('doc:sync');
+
+    socket.emit('doc:join', {
+        documentId: 'document-1',
+        userId: 'user-1',
+        username: 'Admin',
+    });
+
+    const sync = await syncPromise;
+
+    if (sync.documentId !== 'document-1') {
+        throw new Error('Valid join failed');
+    }
+
+    console.log('PASS: valid doc:join');
+
+    // 2. Invalid nested edit.
+    await testInvalid('doc:edit', {
+        documentId: 'document-1',
+        userId: 'user-1',
+        changes: {
+            from: { line: -5, ch: 0 },
+            to: { line: 0, ch: 0 },
+            text: ['Test'],
+        },
+    });
+
+    // 3. Invalid title.
+    await testInvalid('doc:rename', {
+        documentId: 'document-1',
+        title: 123,
+    });
+
+    // 4. Invalid cursor position.
+    await testInvalid('cursor:move', {
+        documentId: 'document-1',
+        userId: 'user-1',
+        line: -3,
+        ch: 0,
+    });
+
+    // 5. Invalid typing username.
+    await testInvalid('doc:typing', {
+        documentId: 'document-1',
+        username: 123,
+    });
+
+    // 6. Invalid AI prompt.
+    await testInvalid('ai:prompt', {
+        documentId: 'document-1',
+        userId: 'user-1',
+        prompt: 123,
+    });
+
+    console.log('\nALL DTO INTEGRATION TESTS PASSED');
+}
+
+run()
+    .catch(error => {
+        console.error('FAIL:', error.message);
+        process.exitCode = 1;
+    })
+    .finally(() => socket.disconnect());
+NODE

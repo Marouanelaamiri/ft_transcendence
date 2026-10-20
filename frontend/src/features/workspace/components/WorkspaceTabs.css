@@ -1,0 +1,74 @@
+
+.df-workspace-tabs {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+
+    width: 100%;
+    margin-bottom: 20px;
+
+    border-bottom: 1px solid #26303D;
+
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.df-workspace-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+/* DEFAULT TAB */
+.df-workspace-tabs .df-workspace-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+
+    padding: 12px 0 16px;
+    margin: 0;
+
+    background: transparent;
+    border: none;
+    border-radius: 0;
+
+    color: #C8D1E1;
+    font-size: 14px;
+    font-weight: 500;
+
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* PURPLE UNDERLINE */
+.df-workspace-tabs .df-workspace-tab::after {
+    content: "";
+    position: absolute;
+
+    bottom: 0;
+    left: 0;
+    right: 0;
+
+    height: 2px;
+    background-color: transparent;
+}
+
+/* ACTIVE TAB */
+.df-workspace-tabs .df-workspace-tab[aria-pressed="true"] {
+    color: #A88AFF;
+    font-weight: 600;
+}
+
+.df-workspace-tabs .df-workspace-tab[aria-pressed="true"]::after {
+    background-color: #A88AFF;
+}
+
+/* HOVER */
+.df-workspace-tabs .df-workspace-tab:hover {
+    color: #A88AFF;
+}
+
+/* KEYBOARD FOCUS */
+.df-workspace-tabs .df-workspace-tab:focus-visible {
+    outline: 2px solid #A88AFF;
+    outline-offset: -3px;
+}
