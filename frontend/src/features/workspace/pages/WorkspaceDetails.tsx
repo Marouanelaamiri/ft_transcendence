@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, UserRoundPlus, Settings } from 'lucide-react';
 import "./WorkspaceDetails.css";
 import WorkspaceTabs, { WorkspaceTab } from '../components/WorkspaceTabs';
+import WorkspaceOverview from '../components/WorkspaceOverview';
+import WorkspaceMembers from '../components/WorkspaceMembers';
 
 import DashboardLayout from '../components/DashboardLayout';
 
@@ -360,7 +362,29 @@ export default function WorkspaceDetails() {
 				   activeTab={activeTab}
 				   onTabChange={setActiveTab} 
 				/>
-			<div className="workspace-details-legacy">
+
+				{/* OVERVIEW TAB */}
+				{activeTab === 'overview' && (
+					<WorkspaceOverview
+				       memberCount={members.length}
+					   role={currentUserRole}
+					   onOpenDocuments={()=> setActiveTab('documents')}	
+					/>
+				)}
+				{activeTab === 'members' && (
+					<WorkspaceMembers
+						members={members}
+						currentUserId={currentUserId}
+						currentUserRole={currentUserRole}
+						onInvite={()=> setActiveTab('invitations')}
+						onRoleChange={handleRoleChange}
+						onRemove={handleRemoveMember}
+					/>
+				)}
+			<div
+				className="workspace-details-legacy"
+				style={{ display: activeTab === 'overview' || activeTab === 'members' ? "none" : undefined }}
+			>
 			{!workspace ? (
 				<p style={{ color: 'white' }}> Loading workspace...</p>
 			) : (
