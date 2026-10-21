@@ -13,7 +13,7 @@ export class DocumentService {
 			userId: string;
 		}
 	>();
-	constructor(private readonly prisma: PrismaService) {}
+	constructor(private readonly prisma: PrismaService) { }
 	addClientToRoom(
 		documentId: string,
 		clientId: string,
@@ -100,7 +100,43 @@ export class DocumentService {
 		}
 		return doc;
 	}
-
+	async listDocuments(workspaceId: string) {
+		return this.prisma.document.findMany({
+			where: {
+				orgId: workspaceId,
+			},
+			select: {
+				id: true,
+				title: true,
+				orgId: true,
+				updatedAt: true,
+			},
+			orderBy: {
+				updatedAt: 'desc',
+			},
+		});
+	}
+	async createDocument(
+		workspaceId: string,
+		userId: string,
+		title: string,
+	) {
+		return this.prisma.document.create({
+			data: {
+				title: title.trim(),
+				content: '',
+				orgId: workspaceId,
+				authorId: userId,
+			},
+		});
+	}
+	async deleteDocument(documentId: string) {
+		return this.prisma.document.delete({
+			where: {
+				id: documentId,
+			},
+		});
+	}
 	async updateDocumentText(documentId: string, content: string) {
 		return this.prisma.$transaction([
 			this.prisma.document.update({

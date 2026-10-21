@@ -25,8 +25,6 @@ interface EditorCanvasProps {
 	activeUsers: UserPresence[];
 	isConnected: boolean;
 	isAiStreaming: boolean;
-	showCover: boolean;
-	pageIcon: string;
 	textareaRef: React.RefObject<HTMLTextAreaElement>;
 	onContextAction: (
 		actionType: 'summarize' | 'rewrite' | 'translate',
@@ -49,8 +47,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	activeUsers,
 	isConnected,
 	isAiStreaming,
-	showCover,
-	pageIcon,
 	textareaRef,
 	onContextAction,
 	remoteCursors,
@@ -153,9 +149,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		avatarGroup: { display: 'flex', alignItems: 'center', gap: '6px' },
 		avatarBubble: (bg: string, text: string) => ({ width: '26px', height: '26px', borderRadius: '50%', border: '2px solid #191919', backgroundColor: bg, color: text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' as const, fontSize: '11px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', cursor: 'help' }),
 		scrollView: { flex: 1, overflowY: 'auto' as const },
-		coverBanner: { width: '100%', height: '180px', background: 'linear-gradient(135deg, #2b1b54 0%, #150f2e 50%, #0d0a1c 100%)', position: 'relative' as const, flexShrink: 0 },
 		canvasWrapper: { maxWidth: '720px', width: '100%', marginLeft: '4.5rem', marginRight: 'auto', padding: '0 24px 80px 24px', display: 'flex', flexDirection: 'column' as const },
-		pageIcon: { fontSize: '4.5rem', marginTop: showCover ? '-3.5rem' : '1.5rem', marginBottom: '1.5rem', width: '80px', height: '80px', backgroundColor: '#191919', borderRadius: '16px', border: '1px solid #2c2c2c', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, userSelect: 'none' as const },
 		titleInput: { width: '100%', fontSize: '36px', fontWeight: 800, color: '#ffffff', border: 'none', outline: 'none', backgroundColor: 'transparent', marginBottom: '6px', fontFamily: 'inherit', letterSpacing: '-0.5px' },
 		editorContainer: { position: 'relative' as const, width: '100%', minHeight: '400px' },
 		editorTextarea: { width: '100%', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '16px', lineHeight: '1.65', padding: '0px', margin: '0px', border: 'none', outline: 'none', resize: 'none' as const, wordBreak: 'break-word' as const, whiteSpace: 'pre-wrap' as const, backgroundColor: 'transparent', color: '#eaeaea', caretColor: '#ffffff' },
@@ -189,14 +183,13 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 			</header>
 
 			<div style={styles.scrollView}>
-				{showCover && (
+				{(
 					<div style={styles.coverBanner}>
 						<div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.1)' }} />
 					</div>
 				)}
 
 				<article style={styles.canvasWrapper}>
-					<div style={styles.pageIcon}>{pageIcon}</div>
 					<input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Page" style={styles.titleInput} />
 
 					<div style={{

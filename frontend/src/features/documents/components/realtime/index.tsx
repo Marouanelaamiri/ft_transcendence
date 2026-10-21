@@ -39,8 +39,7 @@ export default function LiveEditor() {
 
 	// Define the title state BEFORE passing it to the hook
 	const [title, setTitle] = useState<string>('Untitled');
-	const [showCover, setShowCover] = useState<boolean>(true);
-	const [pageIcon, setPageIcon] = useState<string>('🚀');
+
 	const {
 		canEdit,
 		documentText,
@@ -127,13 +126,11 @@ export default function LiveEditor() {
 			)}
 
 			<Sidebar
+				documentId={activeDocumentId}
 				title={title}
 				username={activeUsername}
 				isConnected={isConnected}
-				showCover={showCover}
-				setShowCover={setShowCover}
-				pageIcon={pageIcon}
-				setPageIcon={setPageIcon}
+				onCurrentDocumentRenamed={setTitle}
 			/>
 
 			<EditorCanvas
@@ -147,8 +144,6 @@ export default function LiveEditor() {
 				onChange={handleEditorChange}
 				activeUsers={activeUsers}
 				isConnected={isConnected}
-				showCover={showCover}
-				pageIcon={pageIcon}
 				textareaRef={textareaRef}
 				onContextAction={sendContextAction}
 				isAiStreaming={isAiStreaming}
