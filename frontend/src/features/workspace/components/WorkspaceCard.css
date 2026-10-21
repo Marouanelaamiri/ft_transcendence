@@ -140,11 +140,10 @@
 .workspace-card-avatar-stack {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
     gap: 0;
-
     width: fit-content;
-    flex: 0 0 auto;
+    flex-wrap: 0;
+
 }
 
 .workspace-card-avatar {
@@ -153,7 +152,7 @@
     justify-content: center;
 
     width: 30px;
-    height: 28px;
+    height: 30px;
     flex: 0 0 30px;
     box-sizing: border-box;
 
@@ -166,7 +165,7 @@
     line-height: 1;
 }
 
-.workspace-card-avatar-stack .workspace-card-avatar:first-child {
+.workspace-card-avatar + .workspace-card-avatar {
     margin-left: -7px;
 }
 
