@@ -14,7 +14,7 @@ import { WorkspaceIconGraphic } from '../components/WorkspaceIcon';
 
 import { CURRENT_USER_ID } from '../config/currentUser';
 import { API_BASE_URL } from '../config/api';
-
+import WorkspaceDocuments from '../../documents/components/WorkspaceDocuments';
 
 type workspace = {
 	id: string,
@@ -379,9 +379,12 @@ export default function WorkspaceDetails() {
 						onOpenDocuments={() => setActiveTab('documents')}
 					/>
 				)}
+				{/* DOCUMENTS TAB(shaco) */}
 				{activeTab === 'documents' && id && (
-					<DocumentList workspaceId={id} />
-					// tempororay bilma saybto(shaco).
+					<WorkspaceDocuments
+						workspaceId={id}
+						role={currentUserRole}
+					/>
 				)}
 				{activeTab === 'members' && (
 					<WorkspaceMembers

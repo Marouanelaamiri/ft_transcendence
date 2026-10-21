@@ -1,6 +1,0 @@
-Found 7 errors in 3 files.
-
-Errors  Files
-     1  src/features/workspace/components/WorkspaceMembers.tsx:139
-     1  src/features/workspace/pages/WorkspaceDashboard.tsx:207
-     5  src/features/workspace/pages/WorkspaceDetails.tsx:374
