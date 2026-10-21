@@ -34,6 +34,8 @@ export default function WorkspaceDashboard() {
     const [ isCreatedOpen, setIsCreatedOpen] = useState(false);
     const createWorkspaceRef = useRef<HTMLDialogElement>(null);
 
+    const [selectedIcon, setSelectedIcon] = useState<WorkspaceIconId>("folder");
+
     const [searchQuery, setSearchQuery] = useState('');
 
     const [sortBy, setSortBy] = useState<SortOption>('newest');

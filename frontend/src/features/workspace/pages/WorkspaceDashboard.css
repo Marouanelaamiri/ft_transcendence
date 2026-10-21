@@ -13,9 +13,30 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: nowrap;
+
   gap: 16px;
-  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
   margin-bottom: 26px;
+}
+
+.df-workspace-heading > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.df-workspace-heading .df-primary-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* SMALL MOBILE */
+@media (max-width: 600px) {
+    .df-workspaces-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
 }
 
 .df-workspaces-heading h1 {
@@ -69,21 +90,27 @@
 
 /* SEARCH AND SORT */
 .df-workspaces-toolbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 18px;
-  flex-wrap: wrap;
+
+  width: 100%;
+  min-width: 0;
   margin-bottom: 20px;
 }
 
 .df-workspaces-search {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 360px;
-  max-width: 100%;
-  min-height: 42px;
-  padding: 0 12px;
+  gap: 10px;
+
+  width:100%;
+  min-width: 0;
+  height: 48px;
+  box-sizing: border-box;
+
+  padding: 0 16px;
   background: #192029;
   border: 1px solid #2A3341;
   border-radius: 8px;
@@ -92,12 +119,12 @@
 
 .df-workspaces-search input {
   flex: 1;
+  width: 100%;
   min-width: 0;
   border: none;
   outline: none;
   background: transparent;
   color: #F2F3F7;
-  font-size: 13px;
 }
 
 .df-workspaces-search input::placeholder {
@@ -107,20 +134,33 @@
 .df-workspaces-sort {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  white-space: nowrap;
   color: #ABB7C9;
   font-size: 12px;
 }
 
 .df-workspaces-sort select {
-  height: 42px;
-  min-width: 125px;
+  width: 150px;
+  height: 48px;
+  box-sizing: border-box;
   padding: 0 12px;
-  border: 1px solid #2A3341;
+
+  background-color: #192029;
+  border: 1px solid #354151;
   border-radius: 8px;
-  background: #192029;
   color: #F2F3F7;
-  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .df-workspace-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .df-workspace-sort {
+        justify-content: flex-start;
+    }
 }
 
 .df-sr-only {

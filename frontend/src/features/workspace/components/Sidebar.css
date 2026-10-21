@@ -133,6 +133,35 @@
     flex-shrink: 0;
 }
 
+/* CLOSE BUTTON - HIDDEN ON DESKTOP */
+.df-sidebar-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+
+    width: 34px;
+    height: 34px;
+
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+
+    color: #C8D1E1;
+    cursor: pointer;
+}
+
+.df-sidebar-close:hover {
+    background-color: #242C39;
+}
+
+/* SHOW ON MOBILE AND TABLET */
+@media (max-width: 900px) {
+    .df-sidebar-close {
+        display: inline-flex;
+    }
+}
+
 /* 
 
 .siebar-title {
