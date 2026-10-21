@@ -29,6 +29,7 @@ export class WorkspaceService {
         return workspaces.map((workspace)=> ({
             id: workspace.id,
             name: workspace.name,
+            icon: workspace.icon,
             createdAt: workspace.createdAt,
             updatedAt: workspace.updatedAt,
             role: workspace.memberships[0]?.role,
@@ -49,11 +50,12 @@ export class WorkspaceService {
         return workspace;
     }
 
-    async createWorkspace(name: string, userId: string) {
+    async createWorkspace(name: string, icon: string | undefined, userId: string) {
         return this.prisma.$transaction(async (tx) => {
             const workspace = await tx.organization.create({
                 data: {
                     name,
+                    icon : icon ?? "folder",
                 },
             });
             await tx.membership.create({
@@ -63,7 +65,10 @@ export class WorkspaceService {
                     role: Role.ADMIN,
                 },
             });
-            return workspace;
+            return {
+                ...workspace,
+                role: Role.ADMIN,
+            }
         });
     }
 
