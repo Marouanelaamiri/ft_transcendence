@@ -31,7 +31,7 @@ type SidebarProps = {
 	onCurrentDocumentRenamed?: (title: string) => void;
 };
 
-// Reusable styles matching the existing dark editor.
+// Document sidebar styles using the workspace palette.
 const styles: Record<string, CSSProperties> = {
 	sidebar: {
 		position: 'relative',
@@ -45,24 +45,25 @@ const styles: Record<string, CSSProperties> = {
 		overflowX: 'hidden',
 		display: 'flex',
 		flexDirection: 'column',
-		background: '#202020',
-		borderRight: '1px solid #2c2c2c',
-		color: '#eaeaea',
+		background: '#111820',
+		borderRight: '1px solid #242D39',
+		color: '#F2F3F7',
 	},
 	header: {
 		display: 'flex',
 		alignItems: 'center',
 		gap: 10,
-		padding: 16,
-		borderBottom: '1px solid #2c2c2c',
+		padding: '18px 16px',
+		borderBottom: '1px solid #242D39',
 		fontWeight: 600,
+		fontSize: 14,
 	},
 	badge: {
 		padding: 7,
-		background: '#5645d4',
+		background: '#8050FF',
 		borderRadius: 6,
 		fontSize: 11,
-		color: '#fff',
+		color: '#F2F3F7',
 	},
 	content: {
 		flex: 1,
@@ -77,8 +78,9 @@ const styles: Record<string, CSSProperties> = {
 		display: 'flex',
 		alignItems: 'center',
 		justifyContent: 'space-between',
-		margin: '18px 0 8px',
-		color: '#999',
+		margin: '24px 4px 10px',
+		letterSpacing: '0.06em',
+		color: '#8B98AA',
 		fontSize: 11,
 		fontWeight: 700,
 		textTransform: 'uppercase',
@@ -89,39 +91,41 @@ const styles: Record<string, CSSProperties> = {
 		gap: 8,
 		width: '100%',
 		boxSizing: 'border-box',
-		padding: '9px 8px',
+		padding: '10px 8px',
 		background: 'transparent',
 		border: 'none',
-		borderRadius: 6,
-		color: '#aaa',
+		borderRadius: 8,
+		color: '#B5C0CF',
 		cursor: 'pointer',
 		textAlign: 'left',
 		fontSize: 13,
 		minWidth: 0,
 	},
 	active: {
-		background: '#302c40',
-		color: '#fff',
+		background: '#30255F',
+		color: '#F2F3F7',
 	},
 	iconButton: {
 		display: 'flex',
 		alignItems: 'center',
 		justifyContent: 'center',
-		padding: 5,
+		padding: 6,
+		gap: 4,
+		borderRadius: 6,
 		background: 'transparent',
 		border: 'none',
-		color: '#aaa',
+		color: '#B5C0CF',
 		cursor: 'pointer',
 		flexShrink: 0,
 	},
 	input: {
 		width: '100%',
 		minWidth: 0,
-		padding: 8,
-		background: '#191919',
-		border: '1px solid #45405e',
+		padding: '9px 10px',
+		background: '#192029',
+		border: '1px solid #3B4758',
 		borderRadius: 6,
-		color: '#fff',
+		color: '#F2F3F7',
 		fontSize: 12,
 		boxSizing: 'border-box',
 	},
@@ -132,7 +136,7 @@ const styles: Record<string, CSSProperties> = {
 		minWidth: 0,
 		gap: 8,
 		padding: 14,
-		borderTop: '1px solid #2c2c2c',
+		borderTop: '1px solid #242D39',
 		fontSize: 12,
 	},
 };
@@ -337,11 +341,11 @@ export function Sidebar({
 					gap: 8,
 					marginTop: 14,
 					padding: '0 8px',
-					border: '1px solid #333',
+					border: '1px solid #2B3543',
 					borderRadius: 6,
-					background: '#191919',
+					background: '#192029',
 				}}>
-					<Search size={15} color="#999" />
+					<Search size={15} color="#8B98AA" />
 					<input
 						type="search"
 						placeholder="Quick Find"
@@ -434,7 +438,7 @@ export function Sidebar({
 				)}
 
 				{!loading && visibleDocuments.length === 0 && !error && (
-					<p style={{ fontSize: 12, color: '#999' }}>
+					<p style={{ fontSize: 12, color: '#8B98AA' }}>
 						No documents found.
 					</p>
 				)}
@@ -557,7 +561,7 @@ export function Sidebar({
 			<div style={styles.footer}>
 				<div style={{ minWidth: 0, overflow: 'hidden' }}>
 					<strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{username}</strong>
-					<div style={{ color: '#999', fontSize: 11 }}>
+					<div style={{ color: '#8B98AA', fontSize: 11 }}>
 						{role ?? 'Workspace member'}
 					</div>
 				</div>
@@ -573,3 +577,4 @@ export function Sidebar({
 		</aside>
 	);
 }
+
