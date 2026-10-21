@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import "./DashboardLayout.css";
 import Sidebar from "./Sidebar";
+import DashboardTopbar from "./DashboardTopbar";
 
 type props = {
     children: ReactNode;
@@ -10,11 +11,15 @@ type props = {
 export default function DashboardLayout({ children }: props) {
     return (
         <div className="dashboard-layout">
-            <Sidebar title="Transcendence" />
+            <Sidebar title="DocFlow" />
 
-            <main className="dashboard-content">
-                {children}
-            </main>
+            <div className="dashboard-main">
+                <DashboardTopbar />
+
+                <main className="dashboard-content">
+                 {children}
+                </main>
+            </div>
         </div>
     );
 }
