@@ -43,12 +43,6 @@ export default function  Sidebar({ title }: SidebarProps) {
                   {/* [END] mohsin par  nav is ther */}
             </nav>
 
-            {/* RECENT DOCUMENTS */}
-            <section className="df-recent">
-                <h2> Recent Documents </h2>
-                <p>No Recent documents yet</p>
-            </section>
-
             {/* PROFILE */}
             <div className="df-profile">
                 <div className="df-avatar">
