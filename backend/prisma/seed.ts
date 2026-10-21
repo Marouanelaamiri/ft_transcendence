@@ -1,3 +1,4 @@
+
 import { PrismaClient, Role } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -5,7 +6,6 @@ const prisma = new PrismaClient();
 async function main() {
   // =========================================================
   // 1. CREATE TEST WORKSPACES
-  // Organization = Workspace in our current Prisma schema
   // =========================================================
 
   const workspace1 = await prisma.organization.upsert({
@@ -35,7 +35,50 @@ async function main() {
   });
 
   // =========================================================
-  // 2. CREATE TEST USERS
+  // 2. CREATE 3 ADDITIONAL WORKSPACES FOR ROLE PREVIEW
+  // =========================================================
+
+  const workspace3 = await prisma.organization.upsert({
+    where: {
+      id: 'workspace-3',
+    },
+    update: {
+      name: 'Editor Preview',
+    },
+    create: {
+      id: 'workspace-3',
+      name: 'Editor Preview',
+    },
+  });
+
+  const workspace4 = await prisma.organization.upsert({
+    where: {
+      id: 'workspace-4',
+    },
+    update: {
+      name: 'Viewer Preview',
+    },
+    create: {
+      id: 'workspace-4',
+      name: 'Viewer Preview',
+    },
+  });
+
+  const workspace5 = await prisma.organization.upsert({
+    where: {
+      id: 'workspace-5',
+    },
+    update: {
+      name: 'Admin Preview',
+    },
+    create: {
+      id: 'workspace-5',
+      name: 'Admin Preview',
+    },
+  });
+
+  // =========================================================
+  // 3. CREATE TEST USERS
   // =========================================================
 
   const user1 = await prisma.user.upsert({
@@ -89,11 +132,9 @@ async function main() {
     },
   });
 
-  // IMPORTANT:
-  // user-4 exists in the User table,
-  // but we intentionally DO NOT add them to workspace-1.
-  //
-  // This user is perfect for testing invitations.
+  // User 4 is reserved for testing invitations.
+  // They are not a member of the preview workspaces.
+
   const user4 = await prisma.user.upsert({
     where: {
       email: 'user4@example.com',
@@ -112,72 +153,113 @@ async function main() {
   });
 
   // =========================================================
-  // 3. CLEAN OLD TEST MEMBERSHIPS / INVITATIONS
+  // 4. DEFINE WORKSPACE MEMBERSHIPS
   // =========================================================
 
-  await prisma.invitation.deleteMany({
-    where: {
-      orgId: {
-        in: ['workspace-1', 'workspace-2'],
-      },
-    },
-  });
-
-  await prisma.membership.deleteMany({
-    where: {
-      orgId: {
-        in: ['workspace-1', 'workspace-2'],
-      },
-    },
-  });
-
-  // =========================================================
-  // 4. CREATE MEMBERSHIPS FOR WORKSPACE 1
-  // =========================================================
-
-  const adminMembership = await prisma.membership.create({
-    data: {
-      userId: user1.id,
-      orgId: workspace1.id,
+  const testMemberships = [
+    // Workspace 1 - user-1 is ADMIN
+    {
+      workspace: workspace1,
+      user: user1,
       role: Role.ADMIN,
     },
-  });
-
-  const editorMembership = await prisma.membership.create({
-    data: {
-      userId: user2.id,
-      orgId: workspace1.id,
+    {
+      workspace: workspace1,
+      user: user2,
       role: Role.EDITOR,
     },
-  });
-
-  const viewerMembership = await prisma.membership.create({
-    data: {
-      userId: user3.id,
-      orgId: workspace1.id,
+    {
+      workspace: workspace1,
+      user: user3,
       role: Role.VIEWER,
     },
-  });
 
-  // =========================================================
-  // 5. CREATE MEMBERSHIPS FOR WORKSPACE 2
-  // =========================================================
-
-  await prisma.membership.create({
-    data: {
-      userId: user1.id,
-      orgId: workspace2.id,
+    // Workspace 2 - user-1 is ADMIN
+    {
+      workspace: workspace2,
+      user: user1,
       role: Role.ADMIN,
     },
-  });
-
-  await prisma.membership.create({
-    data: {
-      userId: user3.id,
-      orgId: workspace2.id,
+    {
+      workspace: workspace2,
+      user: user3,
       role: Role.EDITOR,
     },
-  });
+
+    // Workspace 3 - user-1 is EDITOR
+    {
+      workspace: workspace3,
+      user: user2,
+      role: Role.ADMIN,
+    },
+    {
+      workspace: workspace3,
+      user: user1,
+      role: Role.EDITOR,
+    },
+    {
+      workspace: workspace3,
+      user: user3,
+      role: Role.VIEWER,
+    },
+
+    // Workspace 4 - user-1 is VIEWER
+    {
+      workspace: workspace4,
+      user: user2,
+      role: Role.ADMIN,
+    },
+    {
+      workspace: workspace4,
+      user: user3,
+      role: Role.EDITOR,
+    },
+    {
+      workspace: workspace4,
+      user: user1,
+      role: Role.VIEWER,
+    },
+
+    // Workspace 5 - user-1 is ADMIN
+    {
+      workspace: workspace5,
+      user: user1,
+      role: Role.ADMIN,
+    },
+    {
+      workspace: workspace5,
+      user: user2,
+      role: Role.EDITOR,
+    },
+    {
+      workspace: workspace5,
+      user: user3,
+      role: Role.VIEWER,
+    },
+  ];
+
+  // =========================================================
+  // 5. CREATE OR UPDATE MEMBERSHIPS
+  // =========================================================
+
+  for (const member of testMemberships) {
+    await prisma.membership.upsert({
+      where: {
+        userId_orgId: {
+          userId: member.user.id,
+          orgId: member.workspace.id,
+        },
+      },
+      update: {
+        role: member.role,
+      },
+      create: {
+        userId: member.user.id,
+        orgId: member.workspace.id,
+        role: member.role,
+      },
+    });
+  }
 
   // =========================================================
   // 6. CREATE TEST DOCUMENTS
@@ -222,40 +304,51 @@ async function main() {
   });
 
   // =========================================================
-  // 7. PRINT CLEAR TEST INFORMATION
+  // 7. PRINT TEST INFORMATION
   // =========================================================
 
   console.log('\n========================================');
-  console.log('✅ DATABASE SEEDED SUCCESSFULLY');
-  console.log('========================================\n');
+  console.log('DATABASE SEEDED SUCCESSFULLY');
+  console.log('========================================');
 
-  console.log('WORKSPACE 1');
-  console.log('ID:', workspace1.id);
-  console.log('Name:', workspace1.name);
+  console.log('\nWORKSPACE 1:', workspace1.name);
+  console.log('user-1 | ADMIN');
+  console.log('user-2 | EDITOR');
+  console.log('user-3 | VIEWER');
 
-  console.log('\nMembers:');
-  console.log(`user-1 | ${user1.email} | ADMIN`);
-  console.log(`user-2 | ${user2.email} | EDITOR`);
-  console.log(`user-3 | ${user3.email} | VIEWER`);
+  console.log('\nWORKSPACE 2:', workspace2.name);
+  console.log('user-1 | ADMIN');
+  console.log('user-3 | EDITOR');
 
-  console.log('\nInvitation test user:');
-  console.log(`user-4 | ${user4.email} | NOT A MEMBER`);
+  console.log('\nWORKSPACE 3:', workspace3.name);
+  console.log('user-1 | EDITOR');
+  console.log('user-2 | ADMIN');
+  console.log('user-3 | VIEWER');
 
-  console.log('\nWORKSPACE 2');
-  console.log('ID:', workspace2.id);
-  console.log('Name:', workspace2.name);
+  console.log('\nWORKSPACE 4:', workspace4.name);
+  console.log('user-1 | VIEWER');
+  console.log('user-2 | ADMIN');
+  console.log('user-3 | EDITOR');
 
-  console.log('\nDocuments:');
+  console.log('\nWORKSPACE 5:', workspace5.name);
+  console.log('user-1 | ADMIN');
+  console.log('user-2 | EDITOR');
+  console.log('user-3 | VIEWER');
+
+  console.log('\nINVITATION TEST USER:');
+  console.log(`${user4.email} | NOT A MEMBER`);
+
+  console.log('\nTEST DOCUMENTS:');
   console.log(document1.id, '-', document1.title);
   console.log(document2.id, '-', document2.title);
 
-  console.log('\n========================================\n');
+  console.log('\n========================================');
 }
 
 main()
   .catch((error) => {
-    console.error('❌ Seed failed:', error);
-    process.exit(1);
+    console.error('Seed failed:', error);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();
