@@ -95,10 +95,24 @@
   color: #C1CADB;
 }
 
-@media (max-width: 800px) {
-  .workspace-grid {
-    grid-template-columns: 1fr;
-  }
+.workspace-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+.workspace-grid > * {
+    min-width: 0;
+}
+
+/* ONE COLUMN ONLY ON SMALL MOBILE */
+@media (max-width: 600px) {
+    .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
 }
 
 .workspace-card-meta {

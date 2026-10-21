@@ -58,3 +58,46 @@
     border-radius: 8px;
     cursor: default;
 }
+
+/* HUMBURGER BUTTON */
+.dashboard-menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+
+    color: #C8D1E1;
+    cursor: pointer;
+}
+
+.dashboard-menu-toggle:hover {
+    background-color: #242C39;
+}
+
+.dashboard-menu-toggle:focus-visible {
+    outline: 2px solid #A88AFF;
+}
+
+/* SHOW ONLY ON TABLET AND MOBILE */
+@media (max-width: 900px) {
+    .dashboard-menu-toggle {
+        display: inline-flex;
+    }
+
+    .dashboard-topbar {
+        padding: 0 16px;
+        gap: 10px;
+    }
+
+    .dashboard-breadcrumbs {
+        flex: 1;
+    }
+}
