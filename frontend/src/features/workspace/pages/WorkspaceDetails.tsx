@@ -10,6 +10,7 @@ import WorkspaceInvitations from '../components/WorkspaceInvitations';
 import WorkspaceSettings from '../components/WorkspaceSettings';
 
 import DashboardLayout from '../components/DashboardLayout';
+import { WorkspaceIconGraphic } from '../components/WorkspaceIcon';
 
 import { CURRENT_USER_ID } from '../config/currentUser';
 import { API_BASE_URL } from '../config/api';
@@ -18,6 +19,7 @@ import { API_BASE_URL } from '../config/api';
 type workspace = {
 	id: string,
 	name: string,
+	icon?: string | null;
 	createdAt: string;
 	updatedAt: string;
 };
@@ -307,7 +309,7 @@ export default function WorkspaceDetails() {
 					{/* workspace info */}
 					<div className="df-details-identity">
 						<div className="df-details-workspace-icon">
-							🚀
+							<WorkspaceIconGraphic icon={workspace?.icon} size={30} />
 						</div>
 
 						<div className="df-details-identity-text">

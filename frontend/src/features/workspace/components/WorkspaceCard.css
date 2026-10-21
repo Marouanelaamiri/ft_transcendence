@@ -95,10 +95,24 @@
   color: #C1CADB;
 }
 
-@media (max-width: 800px) {
-  .workspace-grid {
-    grid-template-columns: 1fr;
-  }
+.workspace-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+.workspace-grid > * {
+    min-width: 0;
+}
+
+/* ONE COLUMN ONLY ON SMALL MOBILE */
+@media (max-width: 600px) {
+    .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
 }
 
 .workspace-card-meta {
@@ -126,11 +140,10 @@
 .workspace-card-avatar-stack {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
     gap: 0;
-
     width: fit-content;
-    flex: 0 0 auto;
+    flex-wrap: 0;
+
 }
 
 .workspace-card-avatar {
@@ -139,7 +152,7 @@
     justify-content: center;
 
     width: 30px;
-    height: 28px;
+    height: 30px;
     flex: 0 0 30px;
     box-sizing: border-box;
 
@@ -152,7 +165,7 @@
     line-height: 1;
 }
 
-.workspace-card-avatar-stack .workspace-card-avatar:first-child {
+.workspace-card-avatar + .workspace-card-avatar {
     margin-left: -7px;
 }
 

@@ -6,21 +6,31 @@ import {
   Bell,
   UserRound,
   Settings,
+  X
 } from "lucide-react";
 
 import "./Sidebar.css";
 
 type SidebarProps = {
   title: string;
+  onClose?: () => void;
 };
 
-export default function  Sidebar({ title }: SidebarProps) {
+export default function  Sidebar({ title, onClose }: SidebarProps) {
     return (
-        <aside className="dashboard-sidebar">
+        <aside id="docflow-sidebar" className="dashboard-sidebar">
             {/* LOGO */}
             <div className="df-brand">
                 <span className="df-brand-logo">DF</span>
                 <span>{title}</span>
+                <button
+                    type="button"
+                    className="df-sidebar-close"
+                    onClick={onClose}
+                    aria-label="Close sidebar"
+                >
+                    <X size={20}/>
+                </button>
             </div>
 
             {/* NAVIGATION */}
