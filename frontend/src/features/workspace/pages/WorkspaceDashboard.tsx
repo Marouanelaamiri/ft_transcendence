@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
 import DashboardLayout from '../components/DashboardLayout';
 import WorkspaceCard from '../components/WorkspaceCard';
+import { WorkspaceDetailsIconGraphic } from '../components/WorkspaceIconGraphic';
+import { WORKSPACE_ICONS, WorkspaceIconGraphic, type WorkspaceIconId } from '../components/WorkspaceIcon';
 
 import StatsCard from '../components/StatsCard';
 
@@ -14,6 +16,7 @@ import './WorkspaceDashboard.css';
 type Workspace = {
     id: string,
     name: string,
+    icon?:string | null;
     createdAt: string;
     updatedAt: string;
     role: 'ADMIN' | 'EDITOR' | 'VIEWER';
@@ -35,6 +38,7 @@ export default function WorkspaceDashboard() {
     const createWorkspaceRef = useRef<HTMLDialogElement>(null);
 
     const [selectedIcon, setSelectedIcon] = useState<WorkspaceIconId>("folder");
+    const [isIconPickerOpen, setIsIconPickerOpen] = useState(true);
 
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -83,10 +87,14 @@ export default function WorkspaceDashboard() {
             setCreateError('Workspace name cannot be empty');
             return;
         }
+
+        if (!selectedIcon){
+            setCreateError('Please select an icon for the workspace');
+            return;
+        }
+
         setIsCreating(true);
         setCreateError('');
-
-
        try {
             const response = await fetch(
             `${API_BASE_URL}/workspace`,
@@ -96,7 +104,8 @@ export default function WorkspaceDashboard() {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    name: workspacename,
+                    name,
+                    icon: selectedIcon,
                 }),
             },
         );
@@ -117,6 +126,8 @@ export default function WorkspaceDashboard() {
                 data,
             ]);
             setWorkspaceName('');
+            setSelectedIcon("folder");
+            setIsIconPickerOpen(true);
             setCreateError('');
             setIsCreatedOpen(false);
        }catch(error){
@@ -165,6 +176,8 @@ export default function WorkspaceDashboard() {
                     className="df-primary-button"
                     onClick={()=> {
                         setWorkspaceName('');
+                        setSelectedIcon("folder");
+                        setIsIconPickerOpen(true);
                         setCreateError('');
                         setIsCreatedOpen(true);
                     }}
@@ -281,9 +294,75 @@ export default function WorkspaceDashboard() {
             noValidate
             onSubmit={(event)=> {
                 event.preventDefault();
-                handleCreateWorkspace();
+                void handleCreateWorkspace();
             }}
         >
+           {/* WORKSPACE ICON */}
+           <div className="df-dialog-icon-header">
+                <span>Workspace icon</span>
+                <small>Required</small>
+           </div>
+
+           {/* ICON PREVIEW */}
+           <div className="df-dialog-icon-preview">
+                <div className="df-dialog-selected-icon">
+                    <WorkspaceIconGraphic icon={selectedIcon} size={25}/>
+                </div>
+                <div className="df-dialog-icon-description">
+                    <strong>
+                        {selectedIcon 
+                            ? WORKSPACE_ICONS.find((item) => item.id === selectedIcon)?.label
+                            : 'No icon selected'
+                        }
+                    </strong>  
+
+                    <button
+                        type="button"
+                        className="df-dialog-icon-toggle"
+                        aria-expanded={isIconPickerOpen}
+                        aria-controls="df-icon-options"
+                        disabled={isCreating}
+                        onClick={()=> setIsIconPickerOpen((current)=> !current)}
+                    >
+                        {isIconPickerOpen ? 'Hide icons' : 'Choose icon'}
+                    </button>                    
+                </div>
+           </div>
+
+           {/* ICON PICKER */}
+              {isIconPickerOpen && (
+                <div
+                    id="df-icon-options"
+                    className="df-dialog-icon-grid"
+                    role="group"
+                    aria-label="Choose workspace icon"
+                >
+                    {WORKSPACE_ICONS.map((option) => (
+                        <button
+                            type="button"
+                            key={option.id}
+                            className={`df-dialog-icon-option ${
+                                    selectedIcon === option.id ? "selected" : ""
+                                }`}
+                            aria-label={option.label}
+                            aria-pressed={selectedIcon === option.id}
+                            disabled={isCreating}
+                            title={option.label}
+                            onClick={()=> {
+                                setSelectedIcon(option.id);
+                                setCreateError('');
+                            }}
+                        >
+                            <WorkspaceIconGraphic icon={option.id} size={25}/>
+                        </button>
+                    ))}
+                </div>
+              )}
+
+            <p className="df-dialog-icon-hint">
+                Choose an icon that represent your workspace
+            </p>
+
             <label htmlFor="df-workspace-name">Workspace Name</label>
 
         <input
