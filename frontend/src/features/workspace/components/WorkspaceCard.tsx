@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
-import { Folder } from "lucide-react";
+import { WorkspaceIconGraphic } from "./WorkspaceIcon";
 import "./WorkspaceCard.css";
 
 
 type Workspace = {
     id: string;
     name: string;
+    icon?: string | null;
     role: 'ADMIN' | 'EDITOR' | 'VIEWER';
 
     /// todo: later am going to connect those fields to the backend
@@ -34,7 +35,7 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
           {/* workspace icon */}
           <div className="workspace-card-top">
              <div className="workspace-card-icon">
-                <Folder size={22}/>
+                <WorkspaceIconGraphic icon={workspace.icon} size={24} />
              </div>
           </div>
 
@@ -53,7 +54,7 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
             {/* member avatars and user role */}
           <div className="workspace-card-bottom">
             <div
-                className="workspace-card-bottom"
+                className="workspace-avatar-card-bottom"
                 aria-label={`${memberCount} workspace members`}
             >
                 {visibleMembers.map((initials, index)=> (
