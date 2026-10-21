@@ -11,21 +11,22 @@ import AcceptInvitation from './features/workspace/pages/AcceptInvitation';
 export default function App() {
   return (
     <BrowserRouter>
-      <div
-        style={{
-          margin: 0,
-          padding: 0,
-          overflow: 'hidden',
-          height: '100vh',
-          width: '100vw',
-          backgroundColor: '#191919',
-        }}
-      >
-        <Routes>
+       <Routes>
           {/* Redirect root visitors to a default test document */}
           <Route path="/" element={<Navigate to="/document/document-1?user=1" replace />} />
           {/* Dynamic route captures whatever ID is in the URL */}
-          <Route path="/document/:documentId" element={<LiveEditor />} />
+          <Route path="/document/:documentId" element={
+            <div
+              style={{
+                width: '100%',
+                height: '100vh',
+                overflow: "hidden",
+                backgroundColor: "#191919",
+              }}
+            >
+              <LiveEditor />
+            </div>
+          } />
 
 
           {/* [START] idriss askour route (work spaces) */}
@@ -37,7 +38,6 @@ export default function App() {
  
           {/* [END] idriss askour route (work spaces) */}
         </Routes>
-      </div>
     </BrowserRouter>
   );
 }
