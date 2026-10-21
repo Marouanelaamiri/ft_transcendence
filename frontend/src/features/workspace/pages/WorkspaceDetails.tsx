@@ -1,4 +1,4 @@
-import { useNavigate, useParams, Link} from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 
 import { ArrowLeft, UserRoundPlus, Settings } from 'lucide-react';
@@ -56,7 +56,7 @@ export default function WorkspaceDetails() {
 	const [newWorkspaceName, setNewWorkspaceName] = useState('');
 	const [copyMessage, setCopyMessage] = useState('');
 	const [pendingInvitations, setPendingInvitations] = useState<invitations[]>([]);
-	const [ activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+	const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
 	const navigate = useNavigate();
 
 	const [inviteLink, setInviteLink] = useState('');
@@ -215,18 +215,18 @@ export default function WorkspaceDetails() {
 					'Content-Type': 'application/json',
 				},
 				body: JSON.stringify({
-					name:name.trim(),
+					name: name.trim(),
 				}),
 			},
 		);
 
 		const data = await response.json();
 
-		if (!response.ok){
+		if (!response.ok) {
 			throw new Error(
 				Array.isArray(data.message)
-				? data.message.join(", ")
-				: data.message || "Failed to rename workspace.."
+					? data.message.join(", ")
+					: data.message || "Failed to rename workspace.."
 			)
 		}
 		setWorkspaces(data);
@@ -298,7 +298,7 @@ export default function WorkspaceDetails() {
 		<DashboardLayout>
 			<div className="workspace-details-page">
 				<Link to="/workspace" className="df-details-back">
-					<ArrowLeft size={17}/>
+					<ArrowLeft size={17} />
 					Back to Workspaces
 				</Link>
 
@@ -324,7 +324,7 @@ export default function WorkspaceDetails() {
 					{/* right members and buttons */}
 					<div className="df-details-actions">
 						<div className="df-details-avatar-stack">
-							{visibleHeaderMembers.map((member, index)=> (
+							{visibleHeaderMembers.map((member, index) => (
 								<span
 									key={member.id}
 									className={`df-details-avatar df-details-avatar-${index + 1}`}
@@ -338,14 +338,14 @@ export default function WorkspaceDetails() {
 							)}
 						</div>
 						{currentUserRole === "ADMIN" && (
-							 <>
-							 	<button
+							<>
+								<button
 									type="button"
 									className="df-details-invite-button"
 									// onClick={() => document.getElementById('workspace-invite-section')?.scrollIntoView({ behavior: 'smooth' })}
-									onClick={()=> setActiveTab('invitations')}
+									onClick={() => setActiveTab('invitations')}
 								>
-									<UserRoundPlus size={17}/>
+									<UserRoundPlus size={17} />
 									Invite
 								</button>
 
@@ -354,42 +354,39 @@ export default function WorkspaceDetails() {
 									className="df-details-settings-button"
 									aria-label="Workspace settings"
 									// onClick={()=> document.getElementById('workspace-settings-section')?.scrollIntoView({ behavior: 'smooth' })}
-									onClick={()=> setActiveTab('settings')}
+									onClick={() => setActiveTab('settings')}
 								>
-									<Settings size={19}/>
+									<Settings size={19} />
 
 								</button>
-							 </>
+							</>
 						)}
 					</div>
 				</header>
 				{/* WORKSPACE TABS */}
 				<WorkspaceTabs
-				   activeTab={activeTab}
-				   onTabChange={setActiveTab} 
+					activeTab={activeTab}
+					onTabChange={setActiveTab}
 				/>
 
 				{/* OVERVIEW TAB */}
 				{activeTab === 'overview' && (
 					<WorkspaceOverview
-				       memberCount={members.length}
-					   role={currentUserRole}
-					   onOpenDocuments={()=> setActiveTab('documents')}	
+						memberCount={members.length}
+						role={currentUserRole}
+						onOpenDocuments={() => setActiveTab('documents')}
 					/>
 				)}
-				{activeTab === 'documents' && (
-					<div className="df-documents-placeholder">
-						<h2>Documents</h2>
-						<p>Documents tab is under construction.</p>
-						{/* mroune zid task dyalk hna */}
-					</div>
+				{activeTab === 'documents' && id && (
+					<DocumentList workspaceId={id} />
+					// tempororay bilma saybto(shaco).
 				)}
 				{activeTab === 'members' && (
 					<WorkspaceMembers
 						members={members}
 						currentUserId={currentUserId}
 						currentUserRole={currentUserRole}
-						onInvite={()=> setActiveTab('invitations')}
+						onInvite={() => setActiveTab('invitations')}
 						onRoleChange={handleRoleChange}
 						onRemove={handleRemoveMember}
 					/>
@@ -415,202 +412,202 @@ export default function WorkspaceDetails() {
 						onDelete={handleDeleteWorkspace}
 					/>
 				)}
-			<div
-				className="workspace-details-legacy"
-				style={{ display: activeTab === 'overview' || activeTab === 'documents' || activeTab === 'members' || activeTab === 'invitations' || activeTab === 'settings' ? "none" : undefined }}
-			>
-			{!workspace ? (
-				<p style={{ color: 'white' }}> Loading workspace...</p>
-			) : (
-				<div>
-					<h2 style={{ color: 'white' }}> {workspace.name} </h2>
+				<div
+					className="workspace-details-legacy"
+					style={{ display: activeTab === 'overview' || activeTab === 'documents' || activeTab === 'members' || activeTab === 'invitations' || activeTab === 'settings' ? "none" : undefined }}
+				>
+					{!workspace ? (
+						<p style={{ color: 'white' }}> Loading workspace...</p>
+					) : (
+						<div>
+							<h2 style={{ color: 'white' }}> {workspace.name} </h2>
 
-					<p style={{ color: '#aaa' }}> Workspace ID: {workspace.id}</p>
+							<p style={{ color: '#aaa' }}> Workspace ID: {workspace.id}</p>
 
-					{currentUserRole === 'ADMIN' && (
-						<div style={{ marginTop: '16px' }}>
+							{currentUserRole === 'ADMIN' && (
+								<div style={{ marginTop: '16px' }}>
 
-							<input
-								type="text"
-								placeholder="New workspace name"
-								value={newWorkspaceName}
-								onChange={(event) => setNewWorkspaceName(event.target.value)}
-							/>
+									<input
+										type="text"
+										placeholder="New workspace name"
+										value={newWorkspaceName}
+										onChange={(event) => setNewWorkspaceName(event.target.value)}
+									/>
 
-							<button
-								onClick={handleUpdateWorkspace}
-								style={{ marginLeft: '8px' }}
-							>Rename Workspace</button>
+									<button
+										onClick={handleUpdateWorkspace}
+										style={{ marginLeft: '8px' }}
+									>Rename Workspace</button>
 
-							<button
-								onClick={handleDeleteWorkspace}
-								style={{ marginTop: '12px' }}
-							>Delete Workspace</button>
+									<button
+										onClick={handleDeleteWorkspace}
+										style={{ marginTop: '12px' }}
+									>Delete Workspace</button>
+
+								</div>
+							)}
 
 						</div>
-					)}
+					)
+					}
+					{currentUserRole === 'ADMIN' && (
 
-				</div>
-			)
-			}
-			{currentUserRole === 'ADMIN' && (
+						<div
+							style={{
+								marginTop: '24px',
+								padding: '16px',
+								border: '1px solid #444',
+								backgroundColor: '#242424',
+							}}
+						>
+							<h2 style={{ color: 'white' }}>Invite Member</h2>
 
-				<div
-					style={{
-						marginTop: '24px',
-						padding: '16px',
-						border: '1px solid #444',
-						backgroundColor: '#242424',
-					}}
-				>
-					<h2 style={{ color: 'white' }}>Invite Member</h2>
+							<input
+								type="email"
+								placeholder="Member email"
+								value={inviteEmail}
+								onChange={(event) => setInviteEmail(event.target.value)}
+								style={{
+									padding: '8px',
+									marginRight: '10px'
+								}}
+							/>
 
-					<input
-						type="email"
-						placeholder="Member email"
-						value={inviteEmail}
-						onChange={(event) => setInviteEmail(event.target.value)}
-						style={{
-							padding: '8px',
-							marginRight: '10px'
-						}}
-					/>
+							<select
+								value={inviteRole}
+								onChange={(event) => setInviteRole(
+									event.target.value as 'ADMIN' | 'EDITOR' | 'VIEWER',
+								)}
+							>
+								<option value="ADMIN">ADMIN</option>
+								<option value="EDITOR">EDITOR</option>
+								<option value="VIEWER">VIEWER</option>
+							</select>
 
-					<select
-						value={inviteRole}
-						onChange={(event) => setInviteRole(
-							event.target.value as 'ADMIN' | 'EDITOR' | 'VIEWER',
-						)}
-					>
-						<option value="ADMIN">ADMIN</option>
-						<option value="EDITOR">EDITOR</option>
-						<option value="VIEWER">VIEWER</option>
-					</select>
+							<button onClick={handleInviteMember}>Invite</button>
+							{inviteMessage && (
+								<p style={{ color: 'white', marginTop: '10px' }}>{inviteMessage}</p>
+							)}
 
-					<button onClick={handleInviteMember}>Invite</button>
-					{inviteMessage && (
-						<p style={{ color: 'white', marginTop: '10px' }}>{inviteMessage}</p>
-					)}
+							{inviteLink && (
+								<div style={{ marginTop: '10px' }}>
+									<p style={{ color: 'white' }}> Invitation link</p>
+									<p style={{ color: '#aaa' }}>{inviteLink}</p>
 
-					{inviteLink && (
-						<div style={{ marginTop: '10px' }}>
-							<p style={{ color: 'white' }}> Invitation link</p>
-							<p style={{ color: '#aaa' }}>{inviteLink}</p>
+									<button onClick={async () => {
+										await navigator.clipboard.writeText(inviteLink);
+										setCopyMessage('Copied');
 
-							<button onClick={async () => {
-								await navigator.clipboard.writeText(inviteLink);
-								setCopyMessage('Copied');
+										setTimeout(() => {
+											setCopyMessage('');
+										}, 2000);
+									}}>copy invitation link</button>
 
-								setTimeout(() => {
-									setCopyMessage('');
-								}, 2000);
-							}}>copy invitation link</button>
-
-							{copyMessage && (
-								<p style={{ color: 'white', marginTop: '8px' }}>{copyMessage}</p>
+									{copyMessage && (
+										<p style={{ color: 'white', marginTop: '8px' }}>{copyMessage}</p>
+									)}
+								</div>
 							)}
 						</div>
 					)}
-				</div>
-			)}
 
-			<h2 style={{ color: 'white' }}>Members</h2>
-			<div>
-				{members.map((member) => (
-					<div
-						key={member.id}
-						style={{
-							border: '1px solid #444',
-							borderRadius: '10px',
-							padding: '12px',
-							marginTop: '10px',
-							backgroundColor: '#242424'
-						}}
-					>
-						<p style={{ color: 'white', margin: 0 }}>{member.user.email}</p>
-
-						{currentUserRole !== 'ADMIN' && (
-							<p style={{ color: '#aaa' }}> Role: {member.role} </p>
-						)}
-
-						{currentUserRole === 'ADMIN' && (
-							<>
-								<label style={{ color: "#aaa" }}>
-									Role:{' '}
-
-									<select
-										value={member.role}
-										onChange={(event) => handleRoleChange(
-											member.userId,
-											event.target.value as 'ADMIN' | 'EDITOR' | 'VIEWER',
-										)}
-										style={{
-											padding: '6px',
-											marginLeft: '8px',
-										}}
-									>
-										<option value="ADMIN">ADMIN</option>
-										<option value="EDITOR">EDITOR</option>
-										<option value="VIEWER">VIEWER</option>
-									</select>
-								</label>
-
-								<button
-									onClick={() => handleRemoveMember(member.userId)}
-									style={{
-										marginTop: '10px',
-										padding: '6px 10px',
-										cursor: 'pointer',
-									}}
-								>Remove Member</button>
-							</>
-						)}
-					</div>
-				))}
-
-
-			</div>
-
-			{currentUserRole === 'ADMIN' && (
-				<div style={{ marginTop: '24px' }}>
-					<h2 style={{ color: 'white' }}>Pending invitations</h2>
-					{pendingInvitations.length === 0 ? (
-						<p style={{ color: '#aaa' }}>No pending invitaions</p>
-					) : (
-						pendingInvitations.map((invitation) => (
+					<h2 style={{ color: 'white' }}>Members</h2>
+					<div>
+						{members.map((member) => (
 							<div
-								key={invitation.id}
+								key={member.id}
 								style={{
 									border: '1px solid #444',
 									borderRadius: '10px',
 									padding: '12px',
 									marginTop: '10px',
-									backgroundColor: '#242424',
+									backgroundColor: '#242424'
 								}}
 							>
-								<p style={{ color: 'white' }}>{invitation.email}</p>
-								<p style={{ color: 'white' }}>{invitation.role}</p>
-								<p style={{ color: '#aaa' }}>Expires: {new Date(invitation.expiresAt).toLocaleString()}</p>
-								<p style={{ color: '#aaa' }}>{getTimeRemaining(invitation.expiresAt)}</p>
+								<p style={{ color: 'white', margin: 0 }}>{member.user.email}</p>
 
-								<button
-									onClick={async () => {
-										const link = `${window.location.origin}/workspace/invitations/${invitation.token}/accept`;
-										await navigator.clipboard.writeText(link);
-									}}
-								>copy invitaion link</button>
+								{currentUserRole !== 'ADMIN' && (
+									<p style={{ color: '#aaa' }}> Role: {member.role} </p>
+								)}
 
-								<button
-									onClick={() => handleCancelInvitation(invitation.id)}
-									style={{ marginLeft: '8px' }}
-								>cancel Invitation</button>
+								{currentUserRole === 'ADMIN' && (
+									<>
+										<label style={{ color: "#aaa" }}>
+											Role:{' '}
+
+											<select
+												value={member.role}
+												onChange={(event) => handleRoleChange(
+													member.userId,
+													event.target.value as 'ADMIN' | 'EDITOR' | 'VIEWER',
+												)}
+												style={{
+													padding: '6px',
+													marginLeft: '8px',
+												}}
+											>
+												<option value="ADMIN">ADMIN</option>
+												<option value="EDITOR">EDITOR</option>
+												<option value="VIEWER">VIEWER</option>
+											</select>
+										</label>
+
+										<button
+											onClick={() => handleRemoveMember(member.userId)}
+											style={{
+												marginTop: '10px',
+												padding: '6px 10px',
+												cursor: 'pointer',
+											}}
+										>Remove Member</button>
+									</>
+								)}
 							</div>
-						))
+						))}
+
+
+					</div>
+
+					{currentUserRole === 'ADMIN' && (
+						<div style={{ marginTop: '24px' }}>
+							<h2 style={{ color: 'white' }}>Pending invitations</h2>
+							{pendingInvitations.length === 0 ? (
+								<p style={{ color: '#aaa' }}>No pending invitaions</p>
+							) : (
+								pendingInvitations.map((invitation) => (
+									<div
+										key={invitation.id}
+										style={{
+											border: '1px solid #444',
+											borderRadius: '10px',
+											padding: '12px',
+											marginTop: '10px',
+											backgroundColor: '#242424',
+										}}
+									>
+										<p style={{ color: 'white' }}>{invitation.email}</p>
+										<p style={{ color: 'white' }}>{invitation.role}</p>
+										<p style={{ color: '#aaa' }}>Expires: {new Date(invitation.expiresAt).toLocaleString()}</p>
+										<p style={{ color: '#aaa' }}>{getTimeRemaining(invitation.expiresAt)}</p>
+
+										<button
+											onClick={async () => {
+												const link = `${window.location.origin}/workspace/invitations/${invitation.token}/accept`;
+												await navigator.clipboard.writeText(link);
+											}}
+										>copy invitaion link</button>
+
+										<button
+											onClick={() => handleCancelInvitation(invitation.id)}
+											style={{ marginLeft: '8px' }}
+										>cancel Invitation</button>
+									</div>
+								))
+							)}
+						</div>
 					)}
 				</div>
-			)}
-			</div>
-		</div >
+			</div >
 		</DashboardLayout>
-  );
+	);
 }
