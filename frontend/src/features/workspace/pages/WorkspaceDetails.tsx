@@ -1,9 +1,15 @@
 import { useNavigate, useParams, Link} from 'react-router-dom';
 import { useEffect, useState } from 'react';
 
-import DashboardHeader from '../components/DashboardHeader';
+import { ArrowLeft, UserRoundPlus, Settings } from 'lucide-react';
+import "./WorkspaceDetails.css";
+import WorkspaceTabs, { WorkspaceTab } from '../components/WorkspaceTabs';
+import WorkspaceOverview from '../components/WorkspaceOverview';
+import WorkspaceMembers from '../components/WorkspaceMembers';
+import WorkspaceInvitations from '../components/WorkspaceInvitations';
+import WorkspaceSettings from '../components/WorkspaceSettings';
+
 import DashboardLayout from '../components/DashboardLayout';
-// import "./WorkspaceDetails.css";
 
 import { CURRENT_USER_ID } from '../config/currentUser';
 import { API_BASE_URL } from '../config/api';
@@ -50,6 +56,7 @@ export default function WorkspaceDetails() {
 	const [newWorkspaceName, setNewWorkspaceName] = useState('');
 	const [copyMessage, setCopyMessage] = useState('');
 	const [pendingInvitations, setPendingInvitations] = useState<invitations[]>([]);
+	const [ activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
 	const navigate = useNavigate();
 
 	const [inviteLink, setInviteLink] = useState('');
@@ -61,6 +68,9 @@ export default function WorkspaceDetails() {
 	);
 
 	const currentUserRole = currentMember?.role;
+
+	const visibleHeaderMembers = members.slice(0, 3);
+	const remainingHeaderMembers = Math.max(members.length - visibleHeaderMembers.length, 0);
 
 	console.log("current user role: ", currentUserRole);
 
@@ -194,9 +204,8 @@ export default function WorkspaceDetails() {
 		}
 	}
 
-	async function handleUpdateWorkspace() {
-		if (!id || !newWorkspaceName.trim())
-			return;
+	async function handleUpdateWorkspace(name: string) {
+		if (!id) throw new Error("Workspace not found");
 
 		const response = await fetch(
 			`${API_BASE_URL}/workspace/${id}`,
@@ -206,18 +215,21 @@ export default function WorkspaceDetails() {
 					'Content-Type': 'application/json',
 				},
 				body: JSON.stringify({
-					name: newWorkspaceName,
+					name:name.trim(),
 				}),
 			},
 		);
 
 		const data = await response.json();
-		console.log("update workspace response: ", data);
 
-		if (response.ok) {
-			setWorkspaces(data);
-			setNewWorkspaceName('');
+		if (!response.ok){
+			throw new Error(
+				Array.isArray(data.message)
+				? data.message.join(", ")
+				: data.message || "Failed to rename workspace.."
+			)
 		}
+		setWorkspaces(data);
 	}
 
 
@@ -285,22 +297,128 @@ export default function WorkspaceDetails() {
 	return (
 		<DashboardLayout>
 			<div className="workspace-details-page">
-			  <Link to="/workspace" className="workspace-details-back">
-			     ← My Workspaces
-			  </Link>
+				<Link to="/workspace" className="df-details-back">
+					<ArrowLeft size={17}/>
+					Back to Workspaces
+				</Link>
 
-			  <DashboardHeader
-			  	title={workspace?.name ?? "Loading workspace..."}
-				subtitle="Manage your workspace, and collaborate with you team"
-				actions={
-					currentUserRole ? (
-						<span
-							className="workspace-details-role"
-						>{currentUserRole}</span>
-					): null
-				}
-			  />
-			<div className="workspace-details-legacy">
+				{/* Workspace header */}
+				<header className="df-details-hero">
+					{/* workspace info */}
+					<div className="df-details-identity">
+						<div className="df-details-workspace-icon">
+							🚀
+						</div>
+
+						<div className="df-details-identity-text">
+							<h1>{workspace?.name ?? "Loading workspace..."}</h1>
+							<p>
+								{members.length} members
+								<span> . </span>
+								{/* todo : am going to connect document count to backend later */}
+								- documents
+							</p>
+						</div>
+					</div>
+
+					{/* right members and buttons */}
+					<div className="df-details-actions">
+						<div className="df-details-avatar-stack">
+							{visibleHeaderMembers.map((member, index)=> (
+								<span
+									key={member.id}
+									className={`df-details-avatar df-details-avatar-${index + 1}`}
+								>
+									{member.user.email.split("@")[0].slice(0, 2).toUpperCase()}
+								</span>
+							))}
+
+							{remainingHeaderMembers > 0 && (
+								<span className="df-details-avatar df-details-avatar-more">+{remainingHeaderMembers}</span>
+							)}
+						</div>
+						{currentUserRole === "ADMIN" && (
+							 <>
+							 	<button
+									type="button"
+									className="df-details-invite-button"
+									// onClick={() => document.getElementById('workspace-invite-section')?.scrollIntoView({ behavior: 'smooth' })}
+									onClick={()=> setActiveTab('invitations')}
+								>
+									<UserRoundPlus size={17}/>
+									Invite
+								</button>
+
+								<button
+									type="button"
+									className="df-details-settings-button"
+									aria-label="Workspace settings"
+									// onClick={()=> document.getElementById('workspace-settings-section')?.scrollIntoView({ behavior: 'smooth' })}
+									onClick={()=> setActiveTab('settings')}
+								>
+									<Settings size={19}/>
+
+								</button>
+							 </>
+						)}
+					</div>
+				</header>
+				{/* WORKSPACE TABS */}
+				<WorkspaceTabs
+				   activeTab={activeTab}
+				   onTabChange={setActiveTab} 
+				/>
+
+				{/* OVERVIEW TAB */}
+				{activeTab === 'overview' && (
+					<WorkspaceOverview
+				       memberCount={members.length}
+					   role={currentUserRole}
+					   onOpenDocuments={()=> setActiveTab('documents')}	
+					/>
+				)}
+				{activeTab === 'documents' && (
+					<div className="df-documents-placeholder">
+						<h2>Documents</h2>
+						<p>Documents tab is under construction.</p>
+						{/* mroune zid task dyalk hna */}
+					</div>
+				)}
+				{activeTab === 'members' && (
+					<WorkspaceMembers
+						members={members}
+						currentUserId={currentUserId}
+						currentUserRole={currentUserRole}
+						onInvite={()=> setActiveTab('invitations')}
+						onRoleChange={handleRoleChange}
+						onRemove={handleRemoveMember}
+					/>
+				)}
+				{activeTab === 'invitations' && (
+					<WorkspaceInvitations
+						pendingInvitations={pendingInvitations}
+						inviteEmail={inviteEmail}
+						inviteRole={inviteRole}
+						inviteMessage={inviteMessage}
+						currentUserRole={currentUserRole}
+						onEmailChange={setInviteEmail}
+						onRoleChange={setInviteRole}
+						onInvite={handleInviteMember}
+						onCancel={handleCancelInvitation}
+					/>
+				)}
+				{activeTab === 'settings' && (
+					<WorkspaceSettings
+						workspace={workspace}
+						currentUserRole={currentUserRole}
+						onRename={handleUpdateWorkspace}
+						onDelete={handleDeleteWorkspace}
+					/>
+				)}
+			<div
+				className="workspace-details-legacy"
+				style={{ display: activeTab === 'overview' || activeTab === 'documents' || activeTab === 'members' || activeTab === 'invitations' || activeTab === 'settings' ? "none" : undefined }}
+			>
 			{!workspace ? (
 				<p style={{ color: 'white' }}> Loading workspace...</p>
 			) : (
