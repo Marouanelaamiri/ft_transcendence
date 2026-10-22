@@ -30,7 +30,7 @@ const routes = createBrowserRouter([
     element: <Register />,
   },
   {
-    element: <ProtectedRoute />,
+    // element: <ProtectedRoute />,
     children: [
       {
         path: "/workspace",
