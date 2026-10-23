@@ -91,6 +91,20 @@ export class WorkspaceController {
         return this.workspaceService.inviteMember(id, body.email, body.role);
     }
 
+    @Get("invitations/:token/preview")
+    getInvitationPreview(
+        @Param('token', new ParseUUIDPipe()) token: string, 
+    ){
+        return this.workspaceService.getInvitationPreview(token);
+    }
+
+    @Post('invitations/:token/decline')
+    declineInvitation(
+        @Param('token', new ParseUUIDPipe()) token: string,
+    ){
+        return this.workspaceService.diclineInvitation(token);
+    }
+
     @Post('invitations/:token/accept')
     acceptInvitation(
         @Param('token', new ParseUUIDPipe()) token: string,

@@ -104,7 +104,7 @@ export default function WorkspaceMembers({members, currentUserId, currentUserRol
             </label>
             {/* MEMBERS TABLE */}
             <div className="df-members-table-container">
-                <table className="df-members-table  df-workspace-members-table">
+                <table className="df-members-table ">
                     <thead>
                         <tr>
                             <th>Member</th>
