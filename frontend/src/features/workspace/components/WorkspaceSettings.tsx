@@ -15,7 +15,7 @@ type Workspace = {
 
 type Props = {
     workspace: Workspace | null;
-    currentUserRole: Role;
+    currentUserRole?: Role;
     onRename : (name: string) => Promise<void>;
     onDelete : () => Promise<void>;
 };

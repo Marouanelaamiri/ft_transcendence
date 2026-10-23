@@ -206,29 +206,6 @@
     outline-offset: 2px;
 }
 
-
-
-/* .workspace-details-back {
-    display: inline-block;
-    margin-bottom: 24px;
-    color: #787571;
-    text-decoration: none;
-    font-size: 14px;
-}
-
-.workspace-details-back:hover {
-    color: #5445d4;
-}
-
-.workspace-details-role {
-    background-color:#e6e0f5;
-    color: #3935ef;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-} */
-
 .workspace-details-legacy {
     margin-top: 24px;
     padding: 24px;

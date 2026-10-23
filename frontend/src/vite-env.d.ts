@@ -1,2 +1,16 @@
-/// <reference types="vite/client" />
-// we use this so we dont have the error "Cannot find module 'vite/client' or its corresponding type declarations.ts(2307)"
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+
+    // added by askour for docker desktop windows
+    watch: {
+      usePolling: true,
+      interval: 300,
+    }
+  },
+});

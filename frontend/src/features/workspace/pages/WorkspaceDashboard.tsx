@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
-import { Plus, Search, X } from 'lucide-react'; 
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Plus, Search, X, CircleAlert, FolderOpen} from 'lucide-react'; 
 import { useNavigate } from 'react-router-dom';
 
 
 import { API_BASE_URL } from '../config/api';
 import DashboardLayout from '../components/DashboardLayout';
 import WorkspaceCard from '../components/WorkspaceCard';
-import { WorkspaceDetailsIconGraphic } from '../components/WorkspaceIconGraphic';
 import { WORKSPACE_ICONS, WorkspaceIconGraphic, type WorkspaceIconId } from '../components/WorkspaceIcon';
 
-import StatsCard from '../components/StatsCard';
 
 import './WorkspaceDashboard.css';
 
@@ -46,6 +44,16 @@ export default function WorkspaceDashboard() {
 
     const navigate = useNavigate();
 
+    
+    function openCreateWorkspaceDialog() {
+        setWorkspaceName("");
+        setSelectedIcon("folder");
+        setIsIconPickerOpen(true);
+        setCreateError("");
+        setIsCreatedOpen(true);
+    };
+
+
     useEffect(() => {
         const dialog = createWorkspaceRef.current;
         if (!dialog) return;
@@ -57,26 +65,42 @@ export default function WorkspaceDashboard() {
         }
     }, [isCreatedOpen]);
 
-    useEffect(() => {
-       async function loadWorkspaces(){
-        try{
-            setIsLoading(true);
-            setLoadError("");
-         const response = await fetch(`${API_BASE_URL}/workspace`);
-         if (!response.ok){
-            throw new Error('Failed to load workspaces');
-         }
+  
+const loadWorkspaces = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError("");
 
-         const data = await response.json();
-         setWorkspaces(data);
-       }catch(error){
-        setLoadError(error instanceof Error ? error.message : 'Something went wrong');
-       }finally{
+    try {
+        const response = await fetch(`${API_BASE_URL}/workspace`);
+
+        if (!response.ok) {
+            throw new Error(`Failed to load workspaces: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+            throw new Error("Invalid workspaces response");
+        }
+
+        setWorkspaces(data);
+    } catch (error) {
+        console.error("Failed to load workspaces:", error);
+
+        setLoadError(
+            error instanceof Error
+                ? error.message
+                : "Something went wrong"
+        );
+    } finally {
         setIsLoading(false);
-       }
-       }
-       loadWorkspaces();
-    }, []);
+    }
+}, []);
+
+useEffect(() => {
+    void loadWorkspaces();
+}, [loadWorkspaces]);
+
 
     async function handleCreateWorkspace() {
         const name = workspacename.trim();
@@ -174,13 +198,7 @@ export default function WorkspaceDashboard() {
                 <button 
                     type="button"
                     className="df-primary-button"
-                    onClick={()=> {
-                        setWorkspaceName('');
-                        setSelectedIcon("folder");
-                        setIsIconPickerOpen(true);
-                        setCreateError('');
-                        setIsCreatedOpen(true);
-                    }}
+                    onClick={openCreateWorkspaceDialog}
                     >
                         <Plus size={17}/>
                     Create Workspace
@@ -214,45 +232,85 @@ export default function WorkspaceDashboard() {
                         </select>
                     </label>
             </div>
+            
+{/* WORKSPACES STATES */}
 
-            {/* WORKSPACES CARDS */}
-            {isLoading ? (
-                <p className="df-workspaces-message">Loading workspaces...</p>
-            ) : loadError ? (
-                <p className="workspace-error" alert="alert">{loadError}</p>
-            ): workspaces.length === 0 ? (
-                <div className="df-workspaces-empty">
-                    <h2>Your next project starts here</h2>
-                    <p>Create your first workspace to get started.</p>
-                    <button
-                        className="df-primary-button"
-                        onClick={()=> setIsCreatedOpen(true)} 
-                        >
-                            <Plus size={17}/>
-                            Create Workspace
-                    </button>
-                </div>
-            ): filteredWorkspaces.length === 0 ? (
-                <div className="df-workspaces-empty">
-                    <h2>No matching workspaces</h2>
-                    <p>Try another name or clear your search</p>
-                    <button
-                        className="df-secondary-button"
-                        onClick={()=> setSearchQuery('')}
-                    >
-                        Clear Search
-                    </button>
-                </div>
-            ) : (
-                <div className="workspace-grid">
-                    {sortedWorkspaces.map((workspace)=> (
-                        <WorkspaceCard 
-                            key={workspace.id}
-                            workspace={workspace}
-                        />
-                    ) )}
-                </div>
-            )}
+{isLoading ? (
+    <div className="df-workspaces-loading" role="status">
+        <p>Loading workspaces...</p>
+    </div>
+) : loadError ? (
+    /* 2. ERROR STATE */
+    <section className="df-workspaces-empty" role="alert">
+        <CircleAlert size={22} />
+
+        <h2>Something didn't load</h2>
+
+        <p>
+            We couldn't load your workspaces.
+            Your existing data is safe.
+        </p>
+
+        <button
+            type="button"
+            className="df-primary-button"
+            onClick={() => void loadWorkspaces()}
+        >
+            Try again
+        </button>
+    </section>
+
+    ) : workspaces.length === 0 ? (
+    /* 3. EMPTY STATE */
+    <section className="df-workspaces-empty">
+        <FolderOpen size={23} />
+
+        <h2>Your next project starts here</h2>
+
+        <p>
+            Create a workspace and invite your team.
+        </p>
+
+        <button
+            type="button"
+            className="df-primary-button"
+            onClick={openCreateWorkspaceDialog}
+        >
+            Create Workspace
+        </button>
+    </section>
+
+    ) : filteredWorkspaces.length === 0 ? (
+    /* 4. NO SEARCH RESULTS */
+    <section className="df-workspaces-empty">
+        <Search size={23} />
+
+        <h2>No matching workspaces</h2>
+
+        <p>
+            Try another name or clear your search.
+        </p>
+
+        <button
+            type="button"
+            className="df-secondary-button"
+            onClick={() => setSearchQuery("")}
+        >
+            Clear search
+        </button>
+    </section>
+
+    ) : (
+    /* 5. NORMAL STATE */
+    <div className="workspace-grid">
+        {sortedWorkspaces.map((workspace) => (
+            <WorkspaceCard
+                key={workspace.id}
+                workspace={workspace}
+            />
+        ))}
+    </div>
+    )}
 
         {/* SUMMARY */}
 
@@ -406,102 +464,3 @@ export default function WorkspaceDashboard() {
         </DashboardLayout>
     );
 }
-
-  // return (
-    //     <DashboardLayout>
-    //         <DashboardHeader title="My Workspaces"
-    //             subtitle='Manage your workspaces and collaborate with your team'>
-    //         </DashboardHeader>
-    //        <div style={{padding: '24px', width: '100%', boxSizing: 'border-box',}}>
-    //             <div style={{maxWidth: '1200px', margin: '0 auto'}}>
-    //                 {!isLoading && !loadError && (
-    //                     <section className="dashboard-stats">
-    //                         <StatsCard title="Total Workspaces" value={totalWorkspaces}  description="All your workspaces"/>
-    //                         <StatsCard title="Admin Workspaces" value={adminWorkspaces}  description="Workspaces you manage"/>
-    //                         <StatsCard title="Editor Workspaces" value={editorWorkspaces} description="Workspaces you can edit" />
-    //                     </section>
-    //                 )}
-
-    //                {/* Create Workspace Form */}
-    //                <section className="create-workspace">
-    //                     <div className="create-workspace-header">
-    //                         <h2>Create Workspace</h2>
-    //                         <p>Give your team a place to collaborate and organize documents.</p>
-    //                     </div>
-    //                     <form 
-    //                      className="create-workspace-field"
-    //                         onSubmit={(event)=> {
-    //                             event.preventDefault();
-    //                             handleCreateWorkspace();
-    //                         }}>
-    //                             <input
-    //                                 className="create-workspace-input"
-    //                                 type="text"
-    //                                 placeholder="Workspace Name"
-    //                                 value={workspacename}
-    //                                 maxLength={100}
-    //                                 disabled={isCreating}
-    //                                 onChange={(event)=> {
-    //                                     setWorkspaceName(event.target.value);
-    //                                     setCreateError('');
-    //                                 }}
-    //                             />
-
-    //                             <button 
-    //                                 className="create-workspace-button"
-    //                                 type="submit"
-    //                                 disabled={isCreating}
-    //                                 >
-    //                                    {isCreating ? 'Creating...' : 'Create Workspace'}
-    //                             </button>
-    //                     </form>
-
-    //                     {createError && (<p className="create-workspace-error" role="alert" style={{color: '#e03131'}}>{createError}</p>)}
-    //                </section>
-    //                  {/* Workspace List */}
-
-    //                  <section>
-    //                         <h2>My Workspaces</h2>
-
-    //                         <div className="workspace-search">
-    //                             <input
-    //                             type="text"
-    //                             placeholder="Search workspaces..."
-    //                             value={searchQuery}
-    //                             onChange={(event)=> setSearchQuery(event.target.value)}
-    //                         />
-    //                         </div>
-
-    //                         <div className="workspace-sort">
-    //                             <label htmlFor="workspace-sort">Sort by:</label>
-    //                             <select id="workspace-sort" value={sortBy} onChange={(event)=> setSortBy(event.target.value)}>
-    //                                 <option value="name">Name</option>
-    //                                 <option value="oldest">Oldest</option>
-    //                                 <option value="newest">Newest</option>
-    //                             </select>
-
-    //                         </div>
-
-    //                         {isLoading ? (
-    //                             <p>Loading workspaces...</p>
-                                
-    //                         ) : loadError ? (
-    //                             <p className="workspace-error">{loadError}</p>
-    //                         ): filteredWrokspace.length === 0 ? (
-    //                             <div className="workspace-empty">
-    //                                 <h3>No workspaces yet</h3>
-    //                                  <p>Create your first workspace to get started.</p>
-    //                             </div>
-    //                         ): (
-    //                            <div className="workspace-grid">
-    //                             {sortedWorkspaces.map((workspace)=>(
-    //                                 <WorkspaceCard key={workspace.id} workspace={workspace} />
-    //                             ))}
-    //                            </div> 
-    //                         )
-    //                     }
-    //                  </section>
-    //             </div>
-    //        </div>
-    //     </DashboardLayout>
-    // );

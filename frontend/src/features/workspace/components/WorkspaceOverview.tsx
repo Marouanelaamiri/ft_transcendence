@@ -11,7 +11,7 @@ import "./WorkspaceOverview.css";
 
 type WorkspaceOverviewProps = {
     memberCount: number;
-    documentCount: number;
+    documentCount?: number;
     role?: 'ADMIN' | 'EDITOR' | 'VIEWER';
     onOpenDocuments?: () => void;
 }
