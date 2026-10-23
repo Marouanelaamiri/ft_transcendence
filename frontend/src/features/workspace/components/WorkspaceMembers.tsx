@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Search, UserRoundPlus } from 'lucide-react';
 import "./WorkspaceMembers.css";
 
@@ -18,7 +18,7 @@ type Member = {
 type WorkspaceMembersProps = {
     members: Member[];
     currentUserId: string;
-    currentUserRole: Role;
+    currentUserRole?: Role;
     onInvite: () => void;
     onRoleChange: (userId: string, role: Role) => Promise<void>;
     onRemove: (userId: string) => Promise<void>;
@@ -27,6 +27,44 @@ type WorkspaceMembersProps = {
 export default function WorkspaceMembers({members, currentUserId, currentUserRole, onInvite, onRoleChange, onRemove}: WorkspaceMembersProps) {
     const [searchQuery, setSearchQuery] = useState("");
 
+    const [memberToRemove, setMemberToRemove] = useState<Member | null>(null);
+    const [isRemoving, setIsRemoving] = useState(false);
+    const [removeError, setRemoveError] = useState("");
+
+    const removeDialogRef = useRef<HTMLDialogElement>(null);
+
+    function openRemoveDialog(member: Member){
+      setMemberToRemove(member);
+      setRemoveError("");
+      removeDialogRef.current?.showModal();
+    }
+
+    function closeRemoveDialog(){
+       if (isRemoving) return;
+
+       removeDialogRef.current?.close();
+       setMemberToRemove(null);
+    }
+
+    async function handleRemoveMember(){
+        if (!memberToRemove || isRemoving) return;
+
+        setIsRemoving(true);
+        setRemoveError("");
+
+        try{
+            await onRemove(memberToRemove.userId);
+            closeRemoveDialog();
+        }catch (error){
+            setRemoveError(
+              error instanceof Error
+              ? error.message
+              : "Failed to remove member."
+            );
+        } finally {
+          setIsRemoving(false);
+        }
+    }
 
     const isAdmin = currentUserRole === "ADMIN";
     const filteredMembers = members.filter((member)=> member.user.email.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -97,55 +135,51 @@ export default function WorkspaceMembers({members, currentUserId, currentUserRol
                                         </div>
                                     </td>
                                     
-{/* ROLE COLUMN */}
-<td>
-  {isAdmin && !isCurrentUser ? (
-    <select
-      className="df-member-role-select"
-      value={member.role}
-      aria-label={`Change role for ${member.user.email}`}
-      onChange={(event) =>
-        void onRoleChange(
-          member.userId,
-          event.target.value as Role
-        )
-      }
-    >
-      <option value="ADMIN">ADMIN</option>
-      <option value="EDITOR">EDITOR</option>
-      <option value="VIEWER">VIEWER</option>
-    </select>
-  ) : (
-    <span
-      className={`df-member-role df-member-role-${member.role.toLowerCase()}`}
-    >
-      {member.role}
-    </span>
-  )}
-</td>
+                                      {/* ROLE COLUMN */}
+                                      <td>
+                                        {isAdmin && !isCurrentUser ? (
+                                          <select
+                                            className="df-member-role-select"
+                                            value={member.role}
+                                            aria-label={`Change role for ${member.user.email}`}
+                                            onChange={(event) =>
+                                              void onRoleChange(
+                                                member.userId,
+                                                event.target.value as Role
+                                              )
+                                            }
+                                          >
+                                            <option value="ADMIN">ADMIN</option>
+                                            <option value="EDITOR">EDITOR</option>
+                                            <option value="VIEWER">VIEWER</option>
+                                          </select>
+                                        ) : (
+                                          <span
+                                            className={`df-member-role df-member-role-${member.role.toLowerCase()}`}
+                                          >
+                                            {member.role}
+                                          </span>
+                                        )}
+                                      </td>
 
-{/* ACTIONS COLUMN */}
-<td className="df-member-action-cell">
-  {isCurrentUser ? (
-    <span className="df-member-own-account">
-      Your account
-    </span>
-  ) : isAdmin ? (
-    <button
-      type="button"
-      className="df-member-remove"
-      onClick={() => {
-        if (window.confirm(`Remove ${member.user.email}?`)) {
-          void onRemoveMember(member.userId);
-        }
-      }}
-    >
-      Remove
-    </button>
-  ) : (
-    <span className="df-member-own-account">—</span>
-  )}
-</td>
+                                      {/* ACTIONS COLUMN */}
+                                      <td className="df-member-action-cell">
+                                        {isCurrentUser ? (
+                                          <span className="df-member-own-account">
+                                            Your account
+                                          </span>
+                                        ) : isAdmin ? (
+                                          <button
+                                            type="button"
+                                            className="df-member-remove"
+                                            onClick={() => openRemoveDialog(member)}
+                                          >
+                                            Remove
+                                          </button>
+                                        ) : (
+                                          <span className="df-member-own-account">—</span>
+                                        )}
+                                      </td>
 
                                 </tr>
                             );
@@ -162,6 +196,49 @@ export default function WorkspaceMembers({members, currentUserId, currentUserRol
                 Admins manage access. Editors can create and edit documents
                 Viewers have read-only access.
             </p>
+
+
+            <dialog
+              ref={removeDialogRef}
+              className="df-remove-member-dialog"
+              aria-labelledby="df-remove-member-title"
+              aria-describedby="df-remove-member-description"
+              onClose={()=> setMemberToRemove(null)}
+              onCancel={(event)=> {
+                if (isRemoving) event.preventDefault();
+              }}
+            >
+              <h2 id="df-remove-member-title">
+                Remove member?
+              </h2>
+              <p id="df-remove-member-description">
+                    <strong>{memberToRemove?.user.email}</strong> will lose access to this workspace and its documents.
+              </p>
+              {removeError && (
+                <p className="df-remove-member-error" role="alert">
+                    {removeError}
+                </p>
+              )}
+
+              <div className="df-remove-member-actions">
+                  <button
+                    type="button"
+                    className="df-remove-member-cancel"
+                    disabled={isRemoving}
+                    onClick={closeRemoveDialog}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="df-remove-member-confirm"
+                    disabled={isRemoving}
+                    onClick={()=> void handleRemoveMember()}
+                  >
+                      {isRemoving ? "Removing..." : "Remove"}
+                  </button>
+              </div>
+            </dialog>
         </section>
     );
 }

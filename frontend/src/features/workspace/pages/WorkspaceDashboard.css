@@ -463,3 +463,88 @@
     }
 }
 
+
+
+/* =====================================
+   WORKSPACE LOADING STATE
+===================================== */
+
+
+.df-workspaces-loading {
+    display: grid;
+    place-items: center;
+
+    width: 100%;
+    min-height: calc(100dvh - 280px);
+
+    text-align: center;
+}
+
+.df-workspaces-loading p {
+    margin: 0;
+    color: #ABB7C9;
+    font-size: 14px;
+}
+
+
+
+/* =====================================
+   ERROR AND EMPTY STATES
+===================================== */
+
+.df-workspaces-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-height: 290px;
+    padding: 48px 24px;
+    box-sizing: border-box;
+
+    gap: 16px;
+    text-align: center;
+
+    border: 1px dashed #354151;
+    border-radius: 16px;
+    background-color: #0D1117;
+}
+
+.df-workspaces-empty > svg {
+    color: #C6B2FF;
+}
+
+.df-workspaces-empty h2 {
+    margin: 6px 0 0;
+    color: #F2F3F7;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.df-workspaces-empty p {
+    margin: 0;
+    color: #ABB7C9;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.df-workspaces-empty button {
+    margin-top: 2px;
+    min-height: 44px;
+}
+
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+    .df-workspaces-empty {
+        min-height: 260px;
+        padding: 40px 16px;
+    }
+}
+
+
+

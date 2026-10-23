@@ -152,8 +152,9 @@ export default function WorkspaceDetails() {
 	}
 
 	async function handleRemoveMember(userId: string) {
-		if (!id)
-			return;
+		if (!id){
+			throw new Error("Workspace not found");
+		}
 
 		const response = await fetch(
 			`${API_BASE_URL}/workspace/${id}/members/${userId}`,
@@ -161,12 +162,17 @@ export default function WorkspaceDetails() {
 				method: 'DELETE',
 			},
 		);
-		const data = await response.json();
 
-		console.log('remove memeber response: ', data);
-		if (response.ok) {
-			setMembers((currentMember) => currentMember.filter((member) => member.userId !== userId));
+		if (!response.ok) {
+			const data = await response.json().catch(()=> ({}));
+			throw new Error(
+				Array.isArray(data.message)
+					? data.message.join(", ")
+					: data.message || "Failed to remove member."
+			)
 		}
+
+		setMembers((currentMembers)=> currentMembers.filter((member)=> member.userId !== userId));
 	}
 
 	async function handleInviteMember() {
@@ -374,6 +380,7 @@ export default function WorkspaceDetails() {
 				{/* OVERVIEW TAB */}
 				{activeTab === 'overview' && (
 					<WorkspaceOverview
+						// documentCount={0}  {/* Placeholder for document count */}
 						memberCount={members.length}
 						role={currentUserRole}
 						onOpenDocuments={() => setActiveTab('documents')}
@@ -440,7 +447,7 @@ export default function WorkspaceDetails() {
 									/>
 
 									<button
-										onClick={handleUpdateWorkspace}
+										onClick={() => void handleUpdateWorkspace(newWorkspaceName)}
 										style={{ marginLeft: '8px' }}
 									>Rename Workspace</button>
 
