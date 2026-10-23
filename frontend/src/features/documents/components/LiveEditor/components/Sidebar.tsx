@@ -1,302 +1,580 @@
-import React, { useState } from 'react';
 
-interface SidebarProps {
-  title: string;
-  username: string;
-  isConnected: boolean;
-  showCover: boolean;
-  setShowCover: React.Dispatch<React.SetStateAction<boolean>>;
-  pageIcon: string;
-  setPageIcon: React.Dispatch<React.SetStateAction<string>>;
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+	ArrowLeft,
+	FileText,
+	Plus,
+	Pencil,
+	Trash2,
+	Search,
+	Check,
+	X,
+} from 'lucide-react';
+
+import {
+	getDocument,
+	listDocuments,
+	createDocument,
+	renameDocument,
+	deleteDocument,
+	getWorkspaceRole,
+	type DocumentSummary,
+	type WorkspaceRole,
+} from '../../api/documents.api';
+
+type SidebarProps = {
+	documentId: string;
+	title: string;
+	username: string;
+	isConnected: boolean;
+	onCurrentDocumentRenamed?: (title: string) => void;
+};
+
+// Document sidebar styles using the workspace palette.
+const styles: Record<string, CSSProperties> = {
+	sidebar: {
+		position: 'relative',
+		zIndex: 100,
+
+		width: 240,
+		height: '100vh',
+		boxSizing: 'border-box',
+		flexShrink: 0,
+		minWidth: 0,
+		overflowX: 'hidden',
+		display: 'flex',
+		flexDirection: 'column',
+		background: '#111820',
+		borderRight: '1px solid #242D39',
+		color: '#F2F3F7',
+	},
+	header: {
+		display: 'flex',
+		alignItems: 'center',
+		gap: 10,
+		padding: '18px 16px',
+		borderBottom: '1px solid #242D39',
+		fontWeight: 600,
+		fontSize: 14,
+	},
+	badge: {
+		padding: 7,
+		background: '#8050FF',
+		borderRadius: 6,
+		fontSize: 11,
+		color: '#F2F3F7',
+	},
+	content: {
+		flex: 1,
+		minHeight: 0,
+		minWidth: 0,
+		overflowY: 'auto',
+		overflowX: 'hidden',
+		boxSizing: 'border-box',
+		padding: 12,
+	},
+	section: {
+		display: 'flex',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		margin: '24px 4px 10px',
+		letterSpacing: '0.06em',
+		color: '#8B98AA',
+		fontSize: 11,
+		fontWeight: 700,
+		textTransform: 'uppercase',
+	},
+	row: {
+		display: 'flex',
+		alignItems: 'center',
+		gap: 8,
+		width: '100%',
+		boxSizing: 'border-box',
+		padding: '10px 8px',
+		background: 'transparent',
+		border: 'none',
+		borderRadius: 8,
+		color: '#B5C0CF',
+		cursor: 'pointer',
+		textAlign: 'left',
+		fontSize: 13,
+		minWidth: 0,
+	},
+	active: {
+		background: '#30255F',
+		color: '#F2F3F7',
+	},
+	iconButton: {
+		display: 'flex',
+		alignItems: 'center',
+		justifyContent: 'center',
+		padding: 6,
+		gap: 4,
+		borderRadius: 6,
+		background: 'transparent',
+		border: 'none',
+		color: '#B5C0CF',
+		cursor: 'pointer',
+		flexShrink: 0,
+	},
+	input: {
+		width: '100%',
+		minWidth: 0,
+		padding: '9px 10px',
+		background: '#192029',
+		border: '1px solid #3B4758',
+		borderRadius: 6,
+		color: '#F2F3F7',
+		fontSize: 12,
+		boxSizing: 'border-box',
+	},
+	footer: {
+		display: 'flex',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		minWidth: 0,
+		gap: 8,
+		padding: 14,
+		borderTop: '1px solid #242D39',
+		fontSize: 12,
+	},
+};
+
+export function Sidebar({
+	documentId,
+	title,
+	username,
+	isConnected,
+	onCurrentDocumentRenamed,
+}: SidebarProps) {
+	const navigate = useNavigate();
+	const location = useLocation();
+
+	const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+	const [role, setRole] = useState<WorkspaceRole | null>(null);
+	const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+
+	const [loading, setLoading] = useState(true);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState('');
+
+	const [search, setSearch] = useState('');
+	const [creating, setCreating] = useState(false);
+	const [newTitle, setNewTitle] = useState('');
+
+	const [renamingId, setRenamingId] = useState<string | null>(null);
+	const [renameTitle, setRenameTitle] = useState('');
+
+	const canEdit = role === 'ADMIN' || role === 'EDITOR';
+	const canDelete = role === 'ADMIN';
+
+	// Load documents from the current document's workspace.
+	useEffect(() => {
+		let active = true;
+
+		setLoading(true);
+		setDocuments([]);
+		setWorkspaceId(null);
+		setRole(null);
+		setError('');
+
+		async function load() {
+			try {
+				const current = await getDocument(documentId);
+
+				const [docs, userRole] = await Promise.all([
+					listDocuments(current.orgId),
+					getWorkspaceRole(current.orgId),
+				]);
+
+				if (!active) return;
+
+				setWorkspaceId(current.orgId);
+				setDocuments(docs);
+				setRole(userRole);
+			} catch (err) {
+				if (active) {
+					setError(
+						err instanceof Error ? err.message : 'Loading failed'
+					);
+				}
+			} finally {
+				if (active) setLoading(false);
+			}
+		}
+
+		void load();
+
+		return () => {
+			active = false;
+		};
+	}, [documentId]);
+
+	function openDocument(id: string) {
+		if (id === documentId) return;
+
+		navigate({
+			pathname: `/document/${id}`,
+			search: location.search,
+		});
+	}
+
+	async function handleCreate(event: FormEvent) {
+		event.preventDefault();
+
+		const name = newTitle.trim();
+		if (!workspaceId || !canEdit || !name || busy) return;
+
+		setBusy(true);
+		setError('');
+
+		try {
+			const created = await createDocument(workspaceId, name);
+			setCreating(false);
+			setNewTitle('');
+			openDocument(created.id);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Creation failed');
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function handleRename(document: DocumentSummary) {
+		const name = renameTitle.trim();
+		if (!canEdit || !name || busy) return;
+
+		if (name === document.title) {
+			setRenamingId(null);
+			return;
+		}
+
+		setBusy(true);
+		setError('');
+
+		try {
+			const updated = await renameDocument(document.id, name);
+
+			setDocuments((previous) =>
+				previous.map((item) =>
+					item.id === document.id ? updated : item
+				)
+			);
+
+			if (document.id === documentId) {
+				onCurrentDocumentRenamed?.(updated.title);
+			}
+
+			setRenamingId(null);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Rename failed');
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function handleDelete(document: DocumentSummary) {
+		if (!canDelete || busy) return;
+
+		if (!window.confirm(`Delete "${document.title}" permanently?`)) {
+			return;
+		}
+
+		setBusy(true);
+		setError('');
+
+		try {
+			await deleteDocument(document.id);
+
+			const remaining = documents.filter(
+				(item) => item.id !== document.id
+			);
+
+			setDocuments(remaining);
+
+			if (document.id === documentId) {
+				if (remaining.length > 0) {
+					openDocument(remaining[0].id);
+				} else if (workspaceId) {
+					navigate(`/workspace/${workspaceId}`);
+				}
+			}
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Deletion failed');
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	const visibleDocuments = documents.filter((document) =>
+		document.title.toLowerCase().includes(search.toLowerCase())
+	);
+
+	return (
+		<aside style={styles.sidebar}>
+			{/* Header */}
+			<div style={styles.header}>
+				<span style={styles.badge}>DF</span>
+				<span>DocFlow</span>
+			</div>
+
+			<div style={styles.content}>
+				{/* Back to Workspace */}
+				<button
+					type="button"
+					style={styles.row}
+					onClick={() =>
+						navigate(
+							workspaceId ? `/workspace/${workspaceId}` : '/workspace'
+						)
+					}
+				>
+					<ArrowLeft size={16} />
+					Back to Workspace
+				</button>
+
+				{/* Search */}
+				<div style={{
+					display: 'flex',
+					alignItems: 'center',
+					gap: 8,
+					marginTop: 14,
+					padding: '0 8px',
+					border: '1px solid #2B3543',
+					borderRadius: 6,
+					background: '#192029',
+				}}>
+					<Search size={15} color="#8B98AA" />
+					<input
+						type="search"
+						placeholder="Quick Find"
+						aria-label="Search documents"
+						value={search}
+						onChange={(event) => setSearch(event.target.value)}
+						style={{
+							...styles.input,
+							border: 'none',
+							background: 'transparent',
+						}}
+					/>
+				</div>
+
+				{/* Workspace Documents */}
+				<div style={styles.section}>
+					<span>Workspace Pages</span>
+
+					{canEdit && (
+						<button
+							type="button"
+							style={styles.iconButton}
+							aria-label="New document"
+							title="New document"
+							onClick={() => {
+								console.log('ADD CLICKED', {
+									role,
+									workspaceId,
+									busy,
+								});
+								setCreating(true);
+							}}
+						>
+							<Plus size={17} />
+						</button>
+					)}
+				</div>
+
+				{/* Create Form */}
+				{creating && canEdit && (
+					<form onSubmit={handleCreate} style={{
+						display: 'flex',
+						flexDirection: 'column',
+						gap: 8,
+						marginBottom: 12,
+					}}>
+						<input
+							style={styles.input}
+							placeholder="Document title"
+							aria-label="Document title"
+							value={newTitle}
+							maxLength={120}
+							autoFocus
+							disabled={busy}
+							onChange={(event) => setNewTitle(event.target.value)}
+						/>
+
+						<div style={{ display: 'flex', gap: 8 }}>
+							<button
+								type="submit"
+								disabled={busy || !newTitle.trim()}
+								style={styles.iconButton}
+							>
+								<Check size={15} />
+								Create
+							</button>
+
+							<button
+								type="button"
+								disabled={busy}
+								style={styles.iconButton}
+								onClick={() => {
+									setCreating(false);
+									setNewTitle('');
+								}}
+							>
+								<X size={15} />
+								Cancel
+							</button>
+						</div>
+					</form>
+				)}
+
+				{loading && <p style={{ fontSize: 12 }}>Loading documents...</p>}
+
+				{error && (
+					<p role="alert" style={{ fontSize: 12, color: '#ff777c' }}>
+						{error}
+					</p>
+				)}
+
+				{!loading && visibleDocuments.length === 0 && !error && (
+					<p style={{ fontSize: 12, color: '#8B98AA' }}>
+						No documents found.
+					</p>
+				)}
+
+				{/* Document List */}
+				{visibleDocuments.map((document) => {
+					const isActive = document.id === documentId;
+					const isRenaming = renamingId === document.id;
+
+					return (
+						<div
+							key={document.id}
+							style={{
+								display: 'flex',
+								alignItems: 'center',
+								width: '100%',
+								minWidth: 0,
+								gap: 2,
+								marginBottom: 2,
+							}}
+						>
+							{isRenaming ? (
+								<form
+									onSubmit={(event) => {
+										event.preventDefault();
+										void handleRename(document);
+									}}
+									style={{ display: 'flex', flex: 1, minWidth: 0 }}
+								>
+									<input
+										style={styles.input}
+										value={renameTitle}
+										aria-label="Rename document"
+										maxLength={120}
+										autoFocus
+										disabled={busy}
+										onChange={(event) =>
+											setRenameTitle(event.target.value)
+										}
+									/>
+
+									<button
+										type="submit"
+										style={styles.iconButton}
+										disabled={busy || !renameTitle.trim()}
+										aria-label="Save name"
+									>
+										<Check size={15} />
+									</button>
+
+									<button
+										type="button"
+										style={styles.iconButton}
+										disabled={busy}
+										onClick={() => setRenamingId(null)}
+										aria-label="Cancel rename"
+									>
+										<X size={15} />
+									</button>
+								</form>
+							) : (
+								<>
+									<button
+										type="button"
+										style={{
+											...styles.row,
+											...(isActive ? styles.active : {}),
+											flex: '1 1 0%',
+											width: 'auto',
+											minWidth: 0,
+										}}
+										onClick={() => openDocument(document.id)}
+									>
+										<FileText size={15} />
+										<span style={{
+											overflow: 'hidden',
+											textOverflow: 'ellipsis',
+											whiteSpace: 'nowrap',
+										}}>
+											{isActive ? title : document.title}
+										</span>
+									</button>
+
+									{canEdit && (
+										<button
+											type="button"
+											style={styles.iconButton}
+											disabled={busy}
+											title="Rename"
+											aria-label={`Rename ${document.title}`}
+											onClick={() => {
+												setRenamingId(document.id);
+												setRenameTitle(document.title);
+											}}
+										>
+											<Pencil size={14} />
+										</button>
+									)}
+
+									{canDelete && (
+										<button
+											type="button"
+											style={styles.iconButton}
+											disabled={busy}
+											title="Delete"
+											aria-label={`Delete ${document.title}`}
+											onClick={() => void handleDelete(document)}
+										>
+											<Trash2 size={14} />
+										</button>
+									)}
+								</>
+							)}
+						</div>
+					);
+				})}
+			</div>
+
+			{/* User and Connection Status */}
+			<div style={styles.footer}>
+				<div style={{ minWidth: 0, overflow: 'hidden' }}>
+					<strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{username}</strong>
+					<div style={{ color: '#8B98AA', fontSize: 11 }}>
+						{role ?? 'Workspace member'}
+					</div>
+				</div>
+
+				<span style={{
+					fontSize: 11,
+					flexShrink: 0,
+					color: isConnected ? '#8cddb5' : '#ff777c',
+				}}>
+					{isConnected ? 'Online' : 'Offline'}
+				</span>
+			</div>
+		</aside>
+	);
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  title,
-  username,
-  isConnected,
-  showCover,
-  setShowCover,
-  pageIcon,
-  setPageIcon,
-}) => {
-  const [favoritesExpanded, setFavoritesExpanded] = useState<boolean>(true);
-  const [workspaceExpanded, setWorkspaceExpanded] = useState<boolean>(true);
-  const [privateExpanded, setPrivateExpanded] = useState<boolean>(false);
-
-  const styles = {
-    sidebar: {
-      width: '240px',
-      backgroundColor: '#202020',
-      borderRight: '1px solid #2c2c2c',
-      display: 'flex',
-      flexDirection: 'column' as const,
-      justifyContent: 'space-between',
-      flexShrink: 0,
-      height: '100vh',
-    },
-    workspaceHeader: {
-      padding: '14px 16px',
-      borderBottom: '1px solid #2c2c2c',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '10px',
-      backgroundColor: 'rgba(255, 255, 255, 0.02)',
-    },
-    workspaceBadge: {
-      width: '24px',
-      height: '24px',
-      borderRadius: '6px',
-      backgroundColor: '#5645d4',
-      color: '#ffffff',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      fontWeight: 'bold',
-      fontSize: '11px',
-    },
-    workspaceTitle: {
-      fontWeight: 600,
-      fontSize: '14px',
-      color: '#ffffff',
-      letterSpacing: '-0.3px',
-    },
-    navGroupContainer: {
-      display: 'flex',
-      flexDirection: 'column' as const,
-      height: '100%',
-      overflowY: 'auto' as const,
-    },
-    navGroup: {
-      padding: '12px 10px',
-      flex: 1,
-      overflowY: 'auto' as const,
-    },
-    searchBar: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '6px 10px',
-      backgroundColor: '#191919',
-      border: '1px solid #2c2c2c',
-      borderRadius: '6px',
-      color: '#787671',
-      fontSize: '12px',
-      width: '100%',
-      cursor: 'pointer',
-      marginBottom: '16px',
-    },
-    shortcutPill: {
-      fontSize: '9px',
-      backgroundColor: '#2c2c2c',
-      padding: '1px 4px',
-      borderRadius: '3px',
-      color: '#a0a0a0',
-      fontFamily: 'monospace',
-    },
-    navHeader: {
-      fontSize: '10px',
-      fontWeight: 700,
-      color: '#787671',
-      textTransform: 'uppercase' as const,
-      letterSpacing: '0.5px',
-      padding: '6px 8px',
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      cursor: 'pointer',
-    },
-    navItemActive: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '6px 10px',
-      backgroundColor: '#2c2c2c',
-      color: '#ffffff',
-      borderRadius: '6px',
-      fontSize: '13px',
-      fontWeight: 500,
-      borderLeft: '3px solid #5645d4',
-      cursor: 'pointer',
-      width: '100%',
-      borderTop: 'none',
-      borderRight: 'none',
-      borderBottom: 'none',
-      textAlign: 'left' as const,
-      marginBottom: '2px',
-    },
-    navItem: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-      padding: '6px 10px',
-      color: '#a0a0a0',
-      borderRadius: '6px',
-      fontSize: '13px',
-      fontWeight: 500,
-      cursor: 'pointer',
-      width: '100%',
-      backgroundColor: 'transparent',
-      border: 'none',
-      textAlign: 'left' as const,
-      transition: 'background 0.2s',
-      marginBottom: '2px',
-    },
-    userFooter: {
-      padding: '12px',
-      borderTop: '1px solid #2c2c2c',
-      backgroundColor: '#1c1c1c',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    userBadge: {
-      width: '28px',
-      height: '28px',
-      borderRadius: '50%',
-      backgroundColor: '#5645d4',
-      color: '#ffffff',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      fontWeight: 'bold',
-      fontSize: '12px',
-    },
-    connectionPill: (online: boolean) => ({
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '5px',
-      padding: '2px 8px',
-      borderRadius: '12px',
-      fontSize: '10px',
-      fontWeight: 'bold',
-      backgroundColor: online ? 'rgba(42, 109, 65, 0.2)' : 'rgba(156, 58, 100, 0.2)',
-      color: online ? '#2a6d41' : '#9c3a64',
-      border: `1px solid ${online ? 'rgba(42, 109, 65, 0.3)' : 'rgba(156, 58, 100, 0.3)'}`,
-    }),
-  };
-
-  return (
-    <aside style={styles.sidebar}>
-      <div style={styles.navGroupContainer}>
-        {/* Workspace Switcher */}
-        <div style={styles.workspaceHeader}>
-          <div style={styles.workspaceBadge}>DF</div>
-          <span style={styles.workspaceTitle}>DocFlow Workspace</span>
-        </div>
-
-        <div style={styles.navGroup}>
-          {/* Quick Find */}
-          <button style={styles.searchBar}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span>🔍</span>
-              <span>Quick Find</span>
-            </div>
-            <span style={styles.shortcutPill}>⌘P</span>
-          </button>
-
-          {/* Favorites Tree */}
-          <div style={{ marginBottom: '16px' }}>
-            <div onClick={() => setFavoritesExpanded(!favoritesExpanded)} style={styles.navHeader}>
-              <span>⭐ Favorites</span>
-              <span style={{ fontSize: '8px' }}>{favoritesExpanded ? '▼' : '▶'}</span>
-            </div>
-            {favoritesExpanded && (
-              <div style={{ paddingLeft: '8px', marginTop: '4px' }}>
-                <button style={styles.navItemActive}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-                    <span>📄</span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {title || 'Untitled'}
-                    </span>
-                  </div>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Workspace Pages */}
-          <div style={{ marginBottom: '16px' }}>
-            <div onClick={() => setWorkspaceExpanded(!workspaceExpanded)} style={styles.navHeader}>
-              <span>📁 Workspace Pages</span>
-              <span style={{ fontSize: '8px' }}>{workspaceExpanded ? '▼' : '▶'}</span>
-            </div>
-            {workspaceExpanded && (
-              <div style={{ paddingLeft: '8px', marginTop: '4px' }}>
-                <button style={styles.navItemActive}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-                    <span>📄</span>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {title || 'Untitled'}
-                    </span>
-                  </div>
-                </button>
-                <button style={styles.navItem}>
-                  <span>📄</span>
-                  <span>Real-Time Sockets (v2)</span>
-                </button>
-                <button style={styles.navItem}>
-                  <span>📄</span>
-                  <span>Schema.prisma Setup</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Private Pages */}
-          <div style={{ marginBottom: '16px' }}>
-            <div onClick={() => setPrivateExpanded(!privateExpanded)} style={styles.navHeader}>
-              <span>🔒 Private Pages</span>
-              <span style={{ fontSize: '8px' }}>{privateExpanded ? '▼' : '▶'}</span>
-            </div>
-            {privateExpanded && (
-              <div style={{ paddingLeft: '8px', marginTop: '4px' }}>
-                <button style={styles.navItem}>
-                  <span>📄</span>
-                  <span>Draft: GDPR Compliance</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Aesthetics Controls */}
-          <div style={{ borderTop: '1px solid #2c2c2c', paddingTop: '12px', marginTop: '12px' }}>
-            <div style={{ ...styles.navHeader, cursor: 'default' }}>Workspace Aesthetics</div>
-            <button onClick={() => setShowCover((p) => !p)} style={styles.navItem}>
-              <span>🖼️</span>
-              <span>{showCover ? 'Remove Cover Banner' : 'Add Cover Banner'}</span>
-            </button>
-            <button onClick={() => setPageIcon((p) => (p === '🚀' ? '📝' : '🚀'))} style={styles.navItem}>
-              <span>🔄</span>
-              <span>Change Page Icon</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Sync Footer */}
-      <div style={styles.userFooter}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-          <div style={styles.userBadge}>{username.substring(0, 2).toUpperCase()}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <span
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                color: '#ffffff',
-                textOverflow: 'ellipsis',
-                overflow: 'hidden',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {username}
-            </span>
-            <span style={{ fontSize: '9px', color: '#787671' }}>Architect</span>
-          </div>
-        </div>
-        <span style={styles.connectionPill(isConnected)}>
-          <span>{isConnected ? '🌐 Online' : '⚠️ Offline'}</span>
-        </span>
-      </div>
-    </aside>
-  );
-};

@@ -44,6 +44,10 @@ const routes = createBrowserRouter([
         path: "/editor",
         element: <LiveEditor />,
       },
+      {
+        path: "/workspace/invitations/:token/accept",
+        element: <AcceptInvitation />,
+      },
     ],
   },
 ]);

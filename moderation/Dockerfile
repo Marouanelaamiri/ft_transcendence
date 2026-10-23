@@ -6,9 +6,10 @@ WORKDIR /app
 ENV ONNXRUNTIME_NODE_INSTALL=skip
 
 COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund
 
-COPY server.mjs ./
+RUN npm install
+
+COPY server.js ./
 
 # Download model during image build.
 RUN node --input-type=module -e \
@@ -16,4 +17,4 @@ RUN node --input-type=module -e \
     env.cacheDir='/app/model-cache'; \
     await pipeline('text-classification','Xenova/toxic-bert',{device:'cpu',dtype:'q8'});"
 
-CMD ["node", "server.mjs"]
+CMD ["node", "server.js"]

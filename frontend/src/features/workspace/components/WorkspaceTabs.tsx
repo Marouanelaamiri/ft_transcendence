@@ -8,11 +8,11 @@ type WorkspaceTabsProps = {
 }
 
 const tabs : { id: WorkspaceTab, label: string }[] = [
-    {id: "overview", label: "Overview"},
+    // {id: "overview", label: "Overview"},
     {id: "documents", label: "Documents"},
     {id: "members", label: "Members"},
     {id: "invitations", label: "Invitations"},
-    {id: "import-export", label: "Import/Export"},
+    // {id: "import-export", label: "Import/Export"},
     {id: "settings", label: "Settings"},
 ];
 

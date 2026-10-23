@@ -10,6 +10,8 @@ export default function StreamView({
   const styles = {
     sidebarContent: {
       flex: 1,
+      minHeight: 0,
+      overflowWrap: 'anywhere' as const,
       overflowY: 'auto' as const,
       padding: '16px',
       display: 'flex',
@@ -18,16 +20,16 @@ export default function StreamView({
 
     aiCard: {
       padding: '16px',
-      backgroundColor: '#252525',
-      border: '1px solid #333',
-      borderRadius: '8px',
+      backgroundColor: '#192029',
+      border: '1px solid #2B3543',
+      borderRadius: '12px',
       fontSize: '13px',
-      lineHeight: '1.6',
-      color: '#d4d4d4',
+      lineHeight: '1.75',
+      color: '#D5DCE6',
     },
 
     emptyState: {
-      marginTop: '40px',
+      marginTop: '64px',
       textAlign: 'center' as const,
       padding: '0 16px',
     },
@@ -35,13 +37,13 @@ export default function StreamView({
     emptyTitle: {
       fontSize: '14px',
       fontWeight: 600,
-      color: '#eaeaea',
+      color: '#F2F3F7',
       marginBottom: '8px',
     },
 
     emptySubtitle: {
       fontSize: '12px',
-      color: '#858585',
+      color: '#8B98AA',
       lineHeight: '1.5',
     },
   };

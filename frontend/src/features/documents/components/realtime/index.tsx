@@ -39,8 +39,7 @@ export default function LiveEditor() {
 
 	// Define the title state BEFORE passing it to the hook
 	const [title, setTitle] = useState<string>('Untitled');
-	const [showCover, setShowCover] = useState<boolean>(true);
-	const [pageIcon, setPageIcon] = useState<string>('🚀');
+
 	const {
 		canEdit,
 		documentText,
@@ -81,8 +80,8 @@ export default function LiveEditor() {
 		display: 'flex',
 		height: '100vh',
 		width: '100vw',
-		backgroundColor: '#191919',
-		color: '#eaeaea',
+		backgroundColor: '#0D1117',
+		color: '#F2F3F7',
 		fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 		overflow: 'hidden',
 		position: 'relative',
@@ -92,7 +91,7 @@ export default function LiveEditor() {
     html, body, #root {
       margin: 0 !important;
       padding: 0 !important;
-      background-color: #191919 !important;
+      background-color: #0D1117 !important;
       overflow: hidden !important;
       height: 100% !important;
       width: 100% !important;
@@ -114,7 +113,7 @@ export default function LiveEditor() {
 						borderRadius: '8px',
 						backgroundColor: systemAlert.type === 'error' ? '#2a1a1a' : '#1a2a1a',
 						border: `1px solid ${systemAlert.type === 'error' ? '#9c3a64' : '#2a6d41'}`,
-						color: '#ffffff',
+						color: '#F2F3F7',
 						fontSize: '12px',
 						boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
 					}}
@@ -127,13 +126,11 @@ export default function LiveEditor() {
 			)}
 
 			<Sidebar
+				documentId={activeDocumentId}
 				title={title}
 				username={activeUsername}
 				isConnected={isConnected}
-				showCover={showCover}
-				setShowCover={setShowCover}
-				pageIcon={pageIcon}
-				setPageIcon={setPageIcon}
+				onCurrentDocumentRenamed={setTitle}
 			/>
 
 			<EditorCanvas
@@ -147,8 +144,6 @@ export default function LiveEditor() {
 				onChange={handleEditorChange}
 				activeUsers={activeUsers}
 				isConnected={isConnected}
-				showCover={showCover}
-				pageIcon={pageIcon}
 				textareaRef={textareaRef}
 				onContextAction={sendContextAction}
 				isAiStreaming={isAiStreaming}
@@ -176,14 +171,14 @@ export default function LiveEditor() {
 					style={{
 						width: '16px',
 						height: '48px',
-						backgroundColor: '#202020',
-						border: '1px solid #2c2c2c',
+						backgroundColor: '#192029',
+						border: '1px solid #242D39',
 						borderRight: 'none',
 						borderRadius: '4px 0 0 4px',
 						display: 'flex',
 						alignItems: 'center',
 						justifyContent: 'center',
-						color: '#eaeaea',
+						color: '#F2F3F7',
 						fontSize: '9px',
 						opacity: isHoveringEdge ? 1 : 0,
 						transition: 'opacity 0.2s',

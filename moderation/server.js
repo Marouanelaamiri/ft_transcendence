@@ -1,0 +1,84 @@
+import http from 'node:http';
+import { pipeline, env } from '@huggingface/transformers';
+
+const MAX_BODY_LENGTH = 22000;
+const MAX_TEXT_LENGTH = 20000;
+const TOXICITY_THRESHOLD = 0.8;
+
+env.cacheDir = '/app/model-cache';
+
+console.log('Loading moderation model...');
+
+const classifyToxicity = await pipeline(
+    'text-classification',
+    'Xenova/toxic-bert',
+    { device: 'cpu', dtype: 'q8' }
+);
+
+console.log('Moderation model ready.');
+
+function sendJson(response, statusCode, data) {
+    response.writeHead(statusCode, {
+        'Content-Type': 'application/json',
+    });
+    response.end(JSON.stringify(data));
+}
+
+const server = http.createServer(async (request, response) => {
+    if (request.method === 'GET' && request.url === '/health') {
+        return sendJson(response, 200, { ready: true });
+    }
+
+    if (request.method !== 'POST' || request.url !== '/check') {
+        return sendJson(response, 404, { error: 'Not found' });
+    }
+
+    try {
+        let requestBody = '';
+
+        for await (const chunk of request) {
+            requestBody += chunk.toString();
+
+            if (requestBody.length > MAX_BODY_LENGTH) {
+                return sendJson(response, 413, {
+                    error: 'Input too large',
+                });
+            }
+        }
+
+        const { text } = JSON.parse(requestBody);
+
+        if (
+            typeof text !== 'string' ||
+            !text.trim() ||
+            text.length > MAX_TEXT_LENGTH
+        ) {
+            return sendJson(response, 400, { error: 'Invalid text' });
+        }
+
+        const categoryScores = await classifyToxicity(text, {
+            top_k: null,
+        });
+
+        const highestScoringCategory = categoryScores.reduce(
+            (highest, current) =>
+                highest.score > current.score ? highest : current
+        );
+
+        return sendJson(response, 200, {
+            blocked: highestScoringCategory.score > TOXICITY_THRESHOLD,
+            score: highestScoringCategory.score,
+            category: highestScoringCategory.label,
+        });
+    } catch (error) {
+        console.error('Moderation failed:', error);
+
+        return sendJson(response, 500, {
+            error: 'Moderation unavailable',
+        });
+    }
+});
+
+server.listen(3001, '0.0.0.0', () => {
+    console.log('Moderation service listening on port 3001');
+});

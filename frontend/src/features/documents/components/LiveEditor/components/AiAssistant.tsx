@@ -19,8 +19,8 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
     <aside
       style={{
         width: '320px',
-        borderLeft: '1px solid #2c2c2c',
-        backgroundColor: '#1e1e1e',
+        borderLeft: '1px solid #242D39',
+        backgroundColor: '#111820',
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
@@ -29,8 +29,11 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
     >
       <div
         style={{
-          padding: '16px',
-          borderBottom: '1px solid #2c2c2c',
+          height: '60px',
+          boxSizing: 'border-box',
+          flexShrink: 0,
+          padding: '0 18px',
+          borderBottom: '1px solid #242D39',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -40,7 +43,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
           style={{
             fontSize: '13px',
             fontWeight: 600,
-            color: '#eaeaea',
+            color: '#F2F3F7',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -54,7 +57,7 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
           <span
             style={{
               fontSize: '10px',
-              color: '#5645d4',
+              color: '#B59AFF',
               fontWeight: 'bold',
               textTransform: 'uppercase',
               letterSpacing: '0.5px',

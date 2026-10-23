@@ -34,36 +34,38 @@ export default function PromptBox({
   const styles = {
     footerWrapper: {
       padding: '16px',
-      borderTop: '1px solid #2c2c2c',
-      backgroundColor: '#1e1e1e',
+      borderTop: '1px solid #242D39',
+      backgroundColor: '#111820',
     },
 
     inputContainer: {
       display: 'flex',
       alignItems: 'center',
-      backgroundColor: '#252525',
-      border: '1px solid #333',
-      borderRadius: '8px',
+      backgroundColor: '#192029',
+      border: '1px solid #2B3543',
+      borderRadius: '10px',
       padding: '4px 6px',
     },
 
     promptInput: {
       flex: 1,
+      minWidth: 0,
+      fontFamily: 'inherit',
       padding: '8px 10px',
       backgroundColor: 'transparent',
       border: 'none',
-      color: '#ffffff',
+      color: '#F2F3F7',
       fontSize: '13px',
       outline: 'none',
     },
 
     submitBtn: {
-      width: '28px',
-      height: '28px',
-      backgroundColor: '#5645d4',
+      width: '32px',
+      height: '32px',
+      backgroundColor: '#8050FF',
       border: 'none',
       borderRadius: '6px',
-      color: '#ffffff',
+      color: '#F2F3F7',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -74,7 +76,7 @@ export default function PromptBox({
     disclaimer: {
       textAlign: 'center' as const,
       fontSize: '10px',
-      color: '#666666',
+      color: '#8B98AA',
       marginTop: '12px',
       lineHeight: '1.4',
     },
@@ -86,7 +88,7 @@ export default function PromptBox({
         <div
           style={{
             ...styles.inputContainer,
-            borderColor: isAiStreaming ? '#333' : '#444',
+            borderColor: isAiStreaming ? '#2B3543' : '#3B4758',
           }}
         >
           <Input
