@@ -11,7 +11,7 @@ import "./WorkspaceOverview.css";
 
 type WorkspaceOverviewProps = {
     memberCount: number;
-    documentCount: number;
+    documentCount?: number;
     role?: 'ADMIN' | 'EDITOR' | 'VIEWER';
     onOpenDocuments?: () => void;
 }
@@ -70,41 +70,6 @@ export default function WorkspaceOverview({ memberCount, documentCount, role, on
                         {role ? role.toLowerCase() : "—"}
                     </strong>
                 </article>
-            </div>
-
-            {/* RECENT CONTENT */}
-            <div className="df-overview-bottom">
-                <section className="df-overview-documents">
-                    <div className="df-overview-section-heading">
-                        <h2>Recent Documents</h2>
-                        <button
-                            type="button"
-                            className="df-overview-view-all"
-                            onClick={onOpenDocuments}
-                        >
-                            View All
-                            <ArrowRight size={17} />
-                        </button>
-                    </div>
-                    {/* Recent documents will be displayed here {maroune task} */}
-                    <div className="df-overview-documents-empty">
-                        <FolderOpen size={22} />
-                        <h3>Nothing here yet</h3>
-                        <p>
-                            Recent documents will appear here.
-                            once connected.
-                        </p>
-                    </div>
-                </section>
-                {/* RECENT ACTIVITY */}
-                <section className="df-overview-activity">
-                    <h2>Recent activity</h2>
-                    {/* worksapce activity will be displayed here {maroune task} */}
-                    <p> 
-                        Workspace activity will appear here
-                        once connected.
-                    </p>
-                </section>
             </div>
         </section>
     );

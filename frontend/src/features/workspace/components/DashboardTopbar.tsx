@@ -4,17 +4,34 @@ import {
     ChevronRight,
     MessageCircle,
     Bell,
+    Menu,
+    X
 } from "lucide-react";
 
 import "./DashboardTopbar.css";
 
-export default function DashboardTopbar() {
+type DashboardTopbarProps = {
+    isSidebarOpen : boolean;
+    onToggleSidebar: () => void;
+};
+
+export default function DashboardTopbar({isSidebarOpen, onToggleSidebar}: DashboardTopbarProps) {
     const { pathname } = useLocation();
 
     const isWorkspaceDetails = /^\/workspace\/[^/]+$/.test(pathname);
 
     return (
         <headers className="dashboard-topbar">
+            <button
+                type="button"
+                className="dashboard-menu-toggle"
+                onClick={onToggleSidebar}
+                aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+                aria-expanded={isSidebarOpen}
+                aria-controls="docflow-sidebar"
+            >
+                {isSidebarOpen ? <X size={18}/> : <Menu size={20}/>}
+            </button>
             <nav className="dashboard-breadcrumbs" aria-label="Breadcrumb">
                 <PanelsTopLeft size={17}/>
                 <Link to="/workspace">My Workspace</Link>

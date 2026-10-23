@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2, AlertTriangle } from "lucide-react";
+import { WorkspaceIconGraphic } from "./WorkspaceIcon";
 import "./WorkspaceSettings.css";
 
 type Role = "ADMIN" | "EDITOR" | "VIEWER";
@@ -7,13 +8,14 @@ type Role = "ADMIN" | "EDITOR" | "VIEWER";
 type Workspace = {
     id: string;
     name: string;
+    icon?: string | null;
     createdAt: string;
     updatedAt: string;
 };
 
 type Props = {
     workspace: Workspace | null;
-    currentUserRole: Role;
+    currentUserRole?: Role;
     onRename : (name: string) => Promise<void>;
     onDelete : () => Promise<void>;
 };
@@ -123,12 +125,13 @@ export default function WorkspaceSettings({
                 <section className="df-settings-card">
                     <h3>Workspace Appearance</h3>
                     <div className="df-settings-appearance">
-                        <div className="df-settings-icon">🚀</div>
+                        <div className="df-settings-icon">
+                            <WorkspaceIconGraphic icon={workspace.icon} size={30} />
+                        </div>
                         <div>
                             <strong>Workspace icon</strong>
                             <p>
-                                Icon customization will be available
-                                when its backend support is ready.
+                                The icon selected for this workspace.
                             </p>
                         </div>
                     </div>

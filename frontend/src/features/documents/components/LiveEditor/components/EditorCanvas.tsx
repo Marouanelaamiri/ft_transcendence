@@ -25,8 +25,6 @@ interface EditorCanvasProps {
 	activeUsers: UserPresence[];
 	isConnected: boolean;
 	isAiStreaming: boolean;
-	showCover: boolean;
-	pageIcon: string;
 	textareaRef: React.RefObject<HTMLTextAreaElement>;
 	onContextAction: (
 		actionType: 'summarize' | 'rewrite' | 'translate',
@@ -49,8 +47,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	activeUsers,
 	isConnected,
 	isAiStreaming,
-	showCover,
-	pageIcon,
 	textareaRef,
 	onContextAction,
 	remoteCursors,
@@ -148,29 +144,27 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	};
 
 	const styles = {
-		mainArea: { flex: 1, display: 'flex', flexDirection: 'column' as const, height: '100vh', backgroundColor: '#191919', overflow: 'hidden' },
-		topHeader: { height: '56px', borderBottom: '1px solid #2c2c2c', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#191919', flexShrink: 0 },
+		mainArea: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' as const, height: '100vh', backgroundColor: '#0D1117', overflow: 'hidden' },
+		topHeader: { height: '60px', borderBottom: '1px solid #242D39', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#0D1117', flexShrink: 0 },
 		avatarGroup: { display: 'flex', alignItems: 'center', gap: '6px' },
-		avatarBubble: (bg: string, text: string) => ({ width: '26px', height: '26px', borderRadius: '50%', border: '2px solid #191919', backgroundColor: bg, color: text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' as const, fontSize: '11px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', cursor: 'help' }),
+		avatarBubble: (bg: string, text: string) => ({ width: '26px', height: '26px', borderRadius: '50%', border: '2px solid #0D1117', backgroundColor: bg, color: text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' as const, fontSize: '11px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', cursor: 'help' }),
 		scrollView: { flex: 1, overflowY: 'auto' as const },
-		coverBanner: { width: '100%', height: '180px', background: 'linear-gradient(135deg, #2b1b54 0%, #150f2e 50%, #0d0a1c 100%)', position: 'relative' as const, flexShrink: 0 },
-		canvasWrapper: { maxWidth: '720px', width: '100%', marginLeft: '4.5rem', marginRight: 'auto', padding: '0 24px 80px 24px', display: 'flex', flexDirection: 'column' as const },
-		pageIcon: { fontSize: '4.5rem', marginTop: showCover ? '-3.5rem' : '1.5rem', marginBottom: '1.5rem', width: '80px', height: '80px', backgroundColor: '#191919', borderRadius: '16px', border: '1px solid #2c2c2c', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2, userSelect: 'none' as const },
-		titleInput: { width: '100%', fontSize: '36px', fontWeight: 800, color: '#ffffff', border: 'none', outline: 'none', backgroundColor: 'transparent', marginBottom: '6px', fontFamily: 'inherit', letterSpacing: '-0.5px' },
+		canvasWrapper: { maxWidth: '800px', width: '100%', boxSizing: 'border-box' as const, marginLeft: 'auto', marginRight: 'auto', padding: '52px 32px 80px', display: 'flex', flexDirection: 'column' as const },
+		titleInput: { width: '100%', fontSize: '34px', fontWeight: 700, color: '#F2F3F7', border: 'none', outline: 'none', backgroundColor: 'transparent', marginBottom: '18px', fontFamily: 'inherit', letterSpacing: '-0.5px' },
 		editorContainer: { position: 'relative' as const, width: '100%', minHeight: '400px' },
-		editorTextarea: { width: '100%', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '16px', lineHeight: '1.65', padding: '0px', margin: '0px', border: 'none', outline: 'none', resize: 'none' as const, wordBreak: 'break-word' as const, whiteSpace: 'pre-wrap' as const, backgroundColor: 'transparent', color: '#eaeaea', caretColor: '#ffffff' },
-		contextMenu: (x: number, y: number) => ({ position: 'fixed' as const, top: `${y}px`, left: `${x}px`, zIndex: 100, backgroundColor: 'rgba(32, 32, 32, 0.95)', backdropFilter: 'blur(12px)', border: '1px solid #2c2c2c', borderRadius: '10px', padding: '6px 0', width: '210px', boxShadow: 'rgba(0, 0, 0, 0.4) 0px 16px 48px -8px' }),
-		contextItem: { width: '100%', border: 'none', background: 'transparent', padding: '8px 14px', textAlign: 'left' as const, color: '#eaeaea', fontSize: '13px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' },
-		submenu: { position: 'absolute' as const, top: '0', left: '100%', marginLeft: '2px', backgroundColor: 'rgba(32, 32, 32, 0.95)', border: '1px solid #2c2c2c', borderRadius: '10px', padding: '6px 0', width: '150px', boxShadow: 'rgba(0, 0, 0, 0.4) 0px 16px 48px -8px' },
+		editorTextarea: { width: '100%', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '16px', lineHeight: '1.8', padding: '0px', margin: '0px', border: 'none', outline: 'none', resize: 'none' as const, wordBreak: 'break-word' as const, whiteSpace: 'pre-wrap' as const, backgroundColor: 'transparent', color: '#F2F3F7', caretColor: '#8050FF' },
+		contextMenu: (x: number, y: number) => ({ position: 'fixed' as const, top: `${y}px`, left: `${x}px`, zIndex: 100, backgroundColor: 'rgba(17, 24, 32, 0.98)', backdropFilter: 'blur(12px)', border: '1px solid #242D39', borderRadius: '10px', padding: '6px 0', width: '210px', boxShadow: 'rgba(0, 0, 0, 0.4) 0px 16px 48px -8px' }),
+		contextItem: { width: '100%', border: 'none', background: 'transparent', padding: '8px 14px', textAlign: 'left' as const, color: '#F2F3F7', fontSize: '13px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' },
+		submenu: { position: 'absolute' as const, top: '0', left: '100%', marginLeft: '2px', backgroundColor: 'rgba(17, 24, 32, 0.98)', border: '1px solid #242D39', borderRadius: '10px', padding: '6px 0', width: '150px', boxShadow: 'rgba(0, 0, 0, 0.4) 0px 16px 48px -8px' },
 	};
 
 	return (
 		<main style={styles.mainArea}>
 			<header style={styles.topHeader}>
-				<div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#787671' }}>
+				<div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#8B98AA' }}>
 					<span>DocFlow Workspace</span>
 					<span>/</span>
-					<span style={{ color: '#ffffff', fontWeight: 600 }}>{title || 'Untitled'}</span>
+					<span style={{ color: '#F2F3F7', fontWeight: 600 }}>{title || 'Untitled'}</span>
 				</div>
 
 				<div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -184,30 +178,23 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							);
 						})}
 					</div>
-					{activeUsers.length > 0 && <span style={{ fontSize: '10px', color: '#787671', fontWeight: 600 }}>{activeUsers.length} online</span>}
+					{activeUsers.length > 0 && <span style={{ fontSize: '10px', color: '#8B98AA', fontWeight: 600 }}>{activeUsers.length} online</span>}
 				</div>
 			</header>
 
 			<div style={styles.scrollView}>
-				{showCover && (
-					<div style={styles.coverBanner}>
-						<div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.1)' }} />
-					</div>
-				)}
-
 				<article style={styles.canvasWrapper}>
-					<div style={styles.pageIcon}>{pageIcon}</div>
 					<input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Page" style={styles.titleInput} />
 
 					<div style={{
 						display: 'flex',
 						justifyContent: 'space-between',
 						alignItems: 'center',
-						borderBottom: '1px solid #2c2c2c',
+						borderBottom: '1px solid #242D39',
 						paddingBottom: '14px',
 						marginBottom: '28px'
 					}}>
-						<div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#787671' }}>
+						<div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#8B98AA' }}>
 							<span>Updated just now</span><span>•</span><span>Team Workspace</span>
 						</div>
 
@@ -291,14 +278,14 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
 			{contextMenu?.visible && (
 				<div style={styles.contextMenu(contextMenu.x, contextMenu.y)}>
-					<div style={{ padding: '6px 14px 4px 14px', fontSize: '9px', fontWeight: 700, color: '#787671', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '1px solid #2c2c2c', marginBottom: '4px' }}>
+					<div style={{ padding: '6px 14px 4px 14px', fontSize: '9px', fontWeight: 700, color: '#8B98AA', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '1px solid #242D39', marginBottom: '4px' }}>
 						✨ Ask AI Copilot
 					</div>
 					<button onClick={() => handleActionClick('summarize')} style={styles.contextItem}><span>📝</span> Summarize</button>
 					<button onClick={() => handleActionClick('rewrite')} style={styles.contextItem}><span>✍️</span> Correct & Enhance</button>
 
 					<div onMouseEnter={() => setSubmenuVisible(true)} onMouseLeave={() => setSubmenuVisible(false)} style={{ position: 'relative' }}>
-						<button style={styles.contextItem}><span>🌐</span> Translate to...<span style={{ marginLeft: 'auto', fontSize: '9px', color: '#787671' }}>▶</span></button>
+						<button style={styles.contextItem}><span>🌐</span> Translate to...<span style={{ marginLeft: 'auto', fontSize: '9px', color: '#8B98AA' }}>▶</span></button>
 						{submenuVisible && (
 							<div style={styles.submenu}>
 								<button onClick={() => handleActionClick('translate', 'EN')} style={styles.contextItem}>🇬🇧 English</button>
