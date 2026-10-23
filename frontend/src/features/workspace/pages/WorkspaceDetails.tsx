@@ -12,9 +12,12 @@ import WorkspaceSettings from "../components/WorkspaceSettings";
 import DashboardLayout from "../components/DashboardLayout";
 import { WorkspaceIconGraphic } from "../components/WorkspaceIcon";
 
-import { CURRENT_USER_ID } from "../config/currentUser";
+// import { CURRENT_USER_ID } from "../config/currentUser";
 import { API_BASE_URL } from "../config/api";
 import WorkspaceDocuments from "../../documents/components/WorkspaceDocuments";
+
+// aykssim : tp pass the accessToken
+import { useAuth } from "../../../context/AuthContext";
 
 type workspace = {
   id: string;
@@ -67,7 +70,12 @@ export default function WorkspaceDetails() {
 
   const [inviteLink, setInviteLink] = useState("");
 
-  const currentUserId = CURRENT_USER_ID;
+  // const currentUserId = CURRENT_USER_ID;
+
+  //[start] aykassim : include the user && accessToken from the context
+  const { user, accessToken } = useAuth();
+  const currentUserId = user?.id;
+  // [END]
 
   const currentMember = members.find(
     (member: any) => member.userId === currentUserId,
@@ -84,9 +92,16 @@ export default function WorkspaceDetails() {
   console.log("current user role: ", currentUserRole);
 
   useEffect(() => {
-    if (!id) return;
-
-    fetch(`${API_BASE_URL}/workspace/${id}`)
+    //[START] aykassim change this
+    // if (!id) return;
+    //to
+    fetch(`${API_BASE_URL}/workspace/${id}`, {
+      // ADD this
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      ///////////////////
+    })
       .then((response) => response.json())
       .then((data) => {
         setWorkspaces(data);
@@ -94,12 +109,25 @@ export default function WorkspaceDetails() {
       .catch((error) => {
         console.error("failed to load wordspace:", error);
       });
-  }, [id]);
+  }, [id, accessToken]);
 
   useEffect(() => {
-    if (!id) return;
+    //[START] aykassim change this
+    // if (!id) return;
+    //to
+    if (!id || !accessToken) return;
 
-    fetch(`${API_BASE_URL}/workspace/${id}/members`)
+    fetch(
+      `${API_BASE_URL}/workspace/${id}/members`,
+      // ADD this
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+      ///////////////////
+    )
+      // [END]
       .then((response) => response.json())
       .then((data) => {
         console.log("members from api:", data);
@@ -108,12 +136,21 @@ export default function WorkspaceDetails() {
       .catch((error) => {
         console.error("failed to load memebers:", error);
       });
-  }, [id]);
+  }, [id, accessToken]);
 
   useEffect(() => {
-    if (!id || currentUserRole !== "ADMIN") return;
-
-    fetch(`${API_BASE_URL}/workspace/${id}/invitations`)
+    //[START] aykassim change this
+    // if (!id || currentUserRole !== "ADMIN") return;
+    //to
+    if (!id || !accessToken || currentUserRole !== "ADMIN") return;
+    fetch(`${API_BASE_URL}/workspace/${id}/invitations`, {
+      // ADD this
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      ///////////////////
+    })
+      //[END]
       .then((response) => response.json())
       .then((data) => {
         console.log("Pending invitations: ", data);
@@ -122,19 +159,25 @@ export default function WorkspaceDetails() {
       .catch((error) => {
         console.error("failed to load pending invitations:", error);
       });
-  }, [id, currentUserRole]);
+  }, [id, currentUserRole, accessToken]);
 
   async function handleRoleChange(
     userId: string,
     role: "ADMIN" | "EDITOR" | "VIEWER",
   ) {
-    if (!id) return;
+    //[START] aykassim change this
+    // if (!id) return;
+    //to
+    if (!id || !accessToken) return;
     const response = await fetch(
       `${API_BASE_URL}/workspace/${id}/members/${userId}/role`,
       {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
+          //Add this line
+          Authorization: `Bearer ${accessToken}`,
+          /////////
         },
         body: JSON.stringify({ role }),
       },
@@ -158,7 +201,7 @@ export default function WorkspaceDetails() {
   }
 
   async function handleRemoveMember(userId: string) {
-    if (!id) {
+    if (!id || !accessToken) {
       throw new Error("Workspace not found");
     }
 
@@ -166,6 +209,11 @@ export default function WorkspaceDetails() {
       `${API_BASE_URL}/workspace/${id}/members/${userId}`,
       {
         method: "DELETE",
+        //// Add this line
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        ////////////////
       },
     );
 
@@ -184,7 +232,7 @@ export default function WorkspaceDetails() {
   }
 
   async function handleInviteMember() {
-    if (!id || !inviteEmail) return;
+    if (!id || !inviteEmail || !accessToken) return;
 
     const response = await fetch(
       `${API_BASE_URL}/workspace/${id}/invitations`,
@@ -192,6 +240,9 @@ export default function WorkspaceDetails() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          //Add this line
+          Authorization: `Bearer ${accessToken}`,
+          ////////////////////
         },
         body: JSON.stringify({
           email: inviteEmail,
@@ -220,12 +271,15 @@ export default function WorkspaceDetails() {
   }
 
   async function handleUpdateWorkspace(name: string) {
-    if (!id) throw new Error("Workspace not found");
+    if (!id || !accessToken) throw new Error("Workspace not found");
 
     const response = await fetch(`${API_BASE_URL}/workspace/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
+        //Add this line
+        Authorization: `Bearer ${accessToken}`,
+        ////////////////////
       },
       body: JSON.stringify({
         name: name.trim(),
@@ -245,10 +299,15 @@ export default function WorkspaceDetails() {
   }
 
   async function handleDeleteWorkspace() {
-    if (!id) return;
+    if (!id || !accessToken) return;
 
     const response = await fetch(`${API_BASE_URL}/workspace/${id}`, {
       method: "DELETE",
+      //add this
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      ///////////
     });
     const data = await response.json();
 
@@ -259,12 +318,17 @@ export default function WorkspaceDetails() {
   }
 
   async function handleCancelInvitation(invitationId: string) {
-    if (!id) return;
+    if (!id || !accessToken) return;
 
     const response = await fetch(
       `${API_BASE_URL}/workspace/${id}/invitations/${invitationId}`,
       {
         method: "DELETE",
+        /// add this
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        /////
       },
     );
 
@@ -369,7 +433,7 @@ export default function WorkspaceDetails() {
         </header>
         {/* WORKSPACE TABS */}
         <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} />
-			
+
         {/* OVERVIEW TAB */}
         {/* {activeTab === "overview" && ( */}
         {/* ///   <WorkspaceOverview */}
@@ -418,7 +482,7 @@ export default function WorkspaceDetails() {
           className="workspace-details-legacy"
           style={{
             display:
-            //   activeTab === "overview" ||
+              //   activeTab === "overview" ||
               activeTab === "documents" ||
               activeTab === "members" ||
               activeTab === "invitations" ||

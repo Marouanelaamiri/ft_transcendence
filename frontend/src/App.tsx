@@ -1,44 +1,57 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import LiveEditor from './features/documents/components/realtime';
+import React from "react";
+import {
+  createBrowserRouter,
+  Navigate,
+  RouterProvider,
+} from "react-router-dom";
+
+import Register from "./pages/auth/Register";
+import Login from "./pages/auth/Login";
+import ProtectedRoute from "./pages/ProtectedRoute";
 
 // [START]  iaskour imports
-import WorkspaceDashboard from './features/workspace/pages/WorkspaceDashboard';
-import WorkspaceDetails from './features/workspace/pages/WorkspaceDetails'
-import AcceptInvitation from './features/workspace/pages/AcceptInvitation';
+import WorkspaceDashboard from "./features/workspace/pages/WorkspaceDashboard";
+import WorkspaceDetails from "./features/workspace/pages/WorkspaceDetails";
+import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 // [END]
+import LiveEditor from "./features/documents/components/realtime";
+
+const routes = createBrowserRouter([
+  {
+    path: "/",
+    element: <Navigate to="/login" replace />,
+  },
+  {
+    path: "/login",
+    element: <Login />,
+  },
+  {
+    path: "/register",
+    element: <Register />,
+  },
+  {
+    // element: <ProtectedRoute />,
+    children: [
+      {
+        path: "/workspace",
+        element: <WorkspaceDashboard />,
+      },
+      {
+        path: "/workspace/:id",
+        element: <WorkspaceDetails />,
+      },
+      {
+        path: "/editor",
+        element: <LiveEditor />,
+      },
+      {
+        path: "/workspace/invitations/:token/accept",
+        element: <AcceptInvitation />,
+      },
+    ],
+  },
+]);
 
 export default function App() {
-	return (
-		<BrowserRouter>
-			<Routes>
-				{/* Redirect root visitors to a default test document */}
-				<Route
-					path="/" element={<Navigate to="/workspace" replace />} />
-				{/* Dynamic route captures whatever ID is in the URL */}
-				<Route path="/document/:documentId" element={
-					<div
-						style={{
-							width: '100%',
-							height: '100vh',
-							overflow: "hidden",
-							backgroundColor: "#191919",
-						}}
-					>
-						<LiveEditor />
-					</div>
-				} />
-
-
-				{/* [START] idriss askour route (work spaces) */}
-				<Route path="/workspace" element={<WorkspaceDashboard />} />
-
-				<Route path="/workspace/:id" element={<WorkspaceDetails />} />
-
-				<Route path="/workspace/invitations/:token/accept" element={<AcceptInvitation />} />
-
-				{/* [END] idriss askour route (work spaces) */}
-			</Routes>
-		</BrowserRouter>
-	);
+  return <RouterProvider router={routes} />;
 }

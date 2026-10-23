@@ -38,3 +38,6 @@ logs/
 
 # System & Editor Files
 .DS_Store
+
+# Fedora-specific Docker Compose configuration
+docker-compose-fedora.yml
