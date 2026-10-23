@@ -62,7 +62,7 @@ export default function WorkspaceDetails() {
   const [pendingInvitations, setPendingInvitations] = useState<invitations[]>(
     [],
   );
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("documents");
   const navigate = useNavigate();
 
   const [inviteLink, setInviteLink] = useState("");
@@ -369,16 +369,16 @@ export default function WorkspaceDetails() {
         </header>
         {/* WORKSPACE TABS */}
         <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} />
-
+			
         {/* OVERVIEW TAB */}
-        {activeTab === "overview" && (
-          <WorkspaceOverview
-            // documentCount={0}  {/* Placeholder for document count */}
-            memberCount={members.length}
-            role={currentUserRole}
-            onOpenDocuments={() => setActiveTab("documents")}
-          />
-        )}
+        {/* {activeTab === "overview" && ( */}
+        {/* ///   <WorkspaceOverview */}
+        {/* ///     // documentCount={0}  Placeholder for document count */}
+        {/* ///     memberCount={members.length} */}
+        {/* ///     role={currentUserRole} */}
+        {/* ///     onOpenDocuments={() => setActiveTab("documents")} */}
+        {/* ///   /> */}
+        {/* /// )} */}
         {/* DOCUMENTS TAB(shaco) */}
         {activeTab === "documents" && id && (
           <WorkspaceDocuments workspaceId={id} role={currentUserRole} />
@@ -418,7 +418,7 @@ export default function WorkspaceDetails() {
           className="workspace-details-legacy"
           style={{
             display:
-              activeTab === "overview" ||
+            //   activeTab === "overview" ||
               activeTab === "documents" ||
               activeTab === "members" ||
               activeTab === "invitations" ||
