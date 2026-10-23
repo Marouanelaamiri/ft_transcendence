@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { API_BASE_URL } from "../../features/workspace/config/api";
 
 export default function Login() {
   const [error, setError] = useState("");
@@ -11,12 +12,12 @@ export default function Login() {
 
   useEffect(
     function () {
-      if (isAuthenticated) navigate("/dashbord", { replace: true });
+      if (isAuthenticated) navigate("/workspace", { replace: true });
     },
     [isAuthenticated, navigate],
   );
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     setError("");
@@ -39,8 +40,31 @@ export default function Login() {
       setError("Password must contain at least 8 characters.");
       return;
     }
+
     startAuth();
-    setSuccess("Form validated successfully!");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed");
+      }
+
+      loginSuccess(data.user, data.access_token);
+    } catch (err) {
+      authFailure();
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Something went wrong");
+      }
+    }
   }
 
   return (
