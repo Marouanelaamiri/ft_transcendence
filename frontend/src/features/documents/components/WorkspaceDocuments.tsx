@@ -3,6 +3,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Plus } from 'lucide-react';
 
+/// [START] added by askour for export feature
+import {
+    exportDocument,
+    type ExportFormat,
+} from './exportDocument';
+/// [END] end of my changes
+
 import {
     listDocuments,
     createDocument,
@@ -28,6 +35,10 @@ export default function WorkspaceDocuments({
     const [loading, setLoading] = useState(true);
     const [creating, setCreating] = useState(false);
     const [error, setError] = useState('');
+
+    /// [START] added by askour for export feature
+    const [exportingId, setExportingId] = useState<string | null>(null);
+    /// [END] end of my changes
 
     const canCreate = role === 'ADMIN' || role === 'EDITOR';
 
@@ -91,6 +102,27 @@ export default function WorkspaceDocuments({
         }
     }
 
+
+    /// [START] added by askour for export feature
+    async function handleExport(documentId: string, format: ExportFormat) {
+        if (exportingId) return; // Prevent multiple exports at the same time
+        setExportingId(documentId);
+        setError('');
+
+        try{
+            await exportDocument(documentId, format);
+        }catch(error){
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : 'Failed to export document'
+            );
+        }finally{
+            setExportingId(null);
+        }
+    }
+    ///[END] end of my changes
+
     return (
         <section className="df-members">
             <div className="df-members-heading">
@@ -147,7 +179,8 @@ export default function WorkspaceDocuments({
                 </p>
             ) : (
                 <div className="df-members-table-container">
-                    <table className="df-members-table">
+                    {/* i add df-docuemts-table here for responsive */}
+                    <table className="df-members-table df-documents-table">
                         <thead>
                             <tr>
                                 <th>Document</th>
@@ -182,6 +215,40 @@ export default function WorkspaceDocuments({
                                         >
                                             Open
                                         </button>
+                                        
+
+                                       {/* [START] added by askour for export feature */}
+                                        <select
+                                            aria-label={`Export document ${document.title}`}
+                                            defaultValue=""
+                                            disabled={exportingId !== null}
+                                            onChange={(event) => {
+                                                const format = event.target.value as ExportFormat;
+                                                event.target.value = ""; 
+                                                if (format) {
+                                                    handleExport(document.id, format);
+                                                }
+                                            }}
+                                            style={{
+                                                marginLeft: "10px",
+                                                padding: "9px 12px",
+                                                backgroundColor: "#1D2633",
+                                                color: "#F2F3F7",
+                                                borderRadius: "8px",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            <option value="" disabled>
+                                                {exportingId === document.id ? "Exporting..." : "Export"}
+                                            </option>
+                                            <option value="txt">TXT</option>
+                                            <option value="md">Markdown</option>
+                                            <option value="json">JSON</option>
+                                            <option value="csv">CSV</option>
+                                            <option value="pdf">PDF</option>
+                                        </select>
+                                        {/* /// [END] end of my changes */}
+
                                     </td>
                                 </tr>
                             ))}

@@ -6,6 +6,15 @@ export type DocumentSummary = {
     updatedAt: string;
 };
 
+/// [START] added by askour  for export feature
+
+export type DocumentData = DocumentSummary & {
+    content: string;
+}
+
+/// [END] end of my changes
+
+
 export type WorkspaceRole = 'ADMIN' | 'EDITOR' | 'VIEWER';
 
 const API_URL = '/api/documents';
@@ -34,8 +43,9 @@ async function request<T>(
 }
 
 // GET a single document
+// over here i changed DocumentSummary to DocumentData for export feature
 export function getDocument(id: string) {
-    return request<DocumentSummary>(
+    return request<DocumentData>(
         `/${encodeURIComponent(id)}`
     );
 }
