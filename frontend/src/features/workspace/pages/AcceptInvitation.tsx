@@ -1,34 +1,278 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { API_BASE_URL } from "../config/api";
+
+import "./AcceptInvitation.css";
+
+type InvitationPreview = {
+  workspaceName: string;
+  role: "ADMIN" | "EDITOR" | "VIEWER";
+  expiresAt: string;
+};
+
+type AcceptStatus = "idle" | "loading" | "declining" | "success" | "declined" | "error";
+
+type AcceptResponse = {
+  message?: string | string[];
+  membership?: {
+    orgId: string;
+  };
+};
+
+function getErrorMessage(data: AcceptResponse, fallback: string) {
+  if (Array.isArray(data.message)) {
+    return data.message.join(", ");
+  }
+
+  return typeof data.message === "string" ? data.message : fallback;
+}
 
 export default function AcceptInvitation() {
   const { token } = useParams();
+
+  const [preview, setPreview] = useState<InvitationPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(true);
+  const [previewError, setPreviewError] = useState("");
+
+  const [status, setStatus] = useState<AcceptStatus>("idle");
   const [message, setMessage] = useState("");
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+
+  // am gonna load invitation details without accepting it
+  useEffect(() => {
+    if (!token) {
+      setPreviewLoading(false);
+      setPreviewError("Invalid invitation token.");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadInvitation() {
+      setPreviewLoading(true);
+      setPreviewError("");
+      setPreview(null);
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/workspace/invitations/${token}/preview`,
+          { signal: controller.signal },
+        );
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            getErrorMessage(data, "Failed to load invitation details."),
+          );
+        }
+
+        if (
+          typeof data.workspaceName !== "string" ||
+          typeof data.role !== "string" ||
+          typeof data.expiresAt !== "string"
+        ) {
+          throw new Error("Invalid invitation data.");
+        }
+        if (!controller.signal.aborted) {
+          setPreview(data as InvitationPreview);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setPreviewError(
+            error instanceof Error ? error.message : "Something went wrong.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setPreviewLoading(false);
+        }
+      }
+    }
+    void loadInvitation();
+
+    return () => {
+      controller.abort();
+    };
+  }, [token]);
 
   async function handleAcceptInvitation() {
-    if (!token) return;
-    const response = await fetch(
-      `${API_BASE_URL}/workspace/invitations/${token}/accept`,
-      {
-        method: "POST",
-      },
-    );
+    if (!token || status === "loading" || status === "success") return;
 
-    const data = await response.json();
-    console.log("accept invitation response:", data);
-    if (response.ok) {
-      setMessage("invitation accepted successfully");
-    } else {
-      setMessage(data.message || "failed to accept invitaion");
+    setStatus("loading");
+    setMessage("");
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/workspace/invitations/${token}/accept`,
+        {
+          method: "POST",
+        },
+      );
+
+      const data: AcceptResponse = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          Array.isArray(data.message)
+            ? data.message.join(", ")
+            : typeof data.message === "string"
+              ? data.message
+              : `Failed to accept invitation`,
+        );
+      }
+
+      setWorkspaceId(data.membership?.orgId || null);
+      setStatus("success");
+      setMessage("Invitation accepted successfully!");
+    } catch (error) {
+      setStatus("error");
+      setMessage(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
     }
   }
 
+  async function handleDeclineInvitation() {
+    if (!token || status === "loading" || status === "declining" || status === "declined") return;
+    
+    setStatus("declining");
+    setMessage("");
+    try{
+        const response = await fetch(
+            `${API_BASE_URL}/workspace/invitations/${token}/decline`,
+            {
+                method: "POST",
+            },
+        );
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(
+                typeof data.message === "string"
+                ? data.message
+                : `Failed to decline invitation`,
+            );
+        }
+
+        setStatus("declined");
+        setMessage("Invitation declined successfully.");
+    }catch(error){
+        setStatus("error");
+        setMessage(
+            error instanceof Error ? error.message : "Something went wrong.",
+        );
+    }
+  }
   return (
-    <div>
-      <h1 style={{ color: "white" }}>accept invitation</h1>
-      <button onClick={handleAcceptInvitation}>accept</button>
-      {message && <p style={{ color: "white" }}> {message}</p>}
-    </div>
+    <main className="df-accept-page">
+      <section className="df-accept-card">
+        <div className="df-accept-icon" aria-hidden="true">
+          ✉
+        </div>
+
+        {status === "success" ? (
+          <>
+            <h1>You're part of the team!</h1>
+            <p className="df-accept-description">
+              You have joined {preview?.workspaceName ?? "the workspace"}.
+            </p>
+
+            <p className="df-accept-success" role="status">
+              {message}
+            </p>
+
+            <Link
+              className="df-accept-primary"
+              to={workspaceId ? `/workspace/${workspaceId}` : "/workspace"}
+            >
+              Go to Workspace →
+            </Link>
+          </>
+        ) : status === "declined" ? (
+            <>
+            <h1>Invitation Declined</h1>
+            <p className="df-accept-description">
+                You have declined the invitation to join{" "}
+                <strong>{preview?.workspaceName ?? "the workspace"}</strong>.
+            </p>
+            <p className="df-accept-success" role="status">
+                {message}
+            </p>
+
+            <Link className="df-accept-primary" to="/workspace">
+                Go to Workspace →
+            </Link>
+            </>
+        ) : (
+          <>
+            <h1>You're invited!</h1>
+
+            <p className="df-accept-description">
+              You've been invited to collaborate in a DocFlow workspace.
+            </p>
+
+            {previewLoading && (
+              <p role="status" className="df-accept-muted">
+                Loading invitation...
+              </p>
+            )}
+
+            {previewError && (
+              <p style={{ color: "#FF777C" }} role="alert">
+                {previewError}
+              </p>
+            )}
+
+            {preview && !previewLoading && (
+              <>
+                <div className="df-accept-details">
+                  <div className="df-accept-detail-row">
+                    <span>Workspace</span>
+                    <strong>{preview.workspaceName}</strong>
+                  </div>
+
+                  <div className="df-accept-detail-row">
+                    <span>Your role</span>
+                    <strong className="df-accept-role">{preview.role}</strong>
+                  </div>
+
+                  <div className="df-accept-detail-row">
+                    <span>Expires</span>
+                    <strong>
+                      {new Date(preview.expiresAt).toLocaleString()}
+                    </strong>
+                  </div>
+                </div>
+
+                <button
+                  className="df-accept-primary"
+                  type="button"
+                  onClick={() => void handleAcceptInvitation()}
+                  disabled={status === "loading" || status === "declining"}
+                >
+                  {status === "loading" ? "Accepting..." : "Accept Invitation"}
+                </button>
+
+                <button 
+                    type="button"
+                    className="df-accept-decline"
+                    onClick={() => void handleDeclineInvitation()}
+                    disabled={status === "loading" || status === "declining"}
+                >
+                    {status === "declining" ? "Declining..." : "Decline Invitation"}
+                </button>
+
+                {status === "error" && (
+                  <p className="df-accept-error" role="alert">
+                    {message}
+                  </p>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </main>
   );
 }

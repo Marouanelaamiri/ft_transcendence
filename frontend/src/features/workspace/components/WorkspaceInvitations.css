@@ -201,6 +201,7 @@
 }
 
 .df-invitation-empty {
+    text-align: center;
     padding: 24px;
     color: #ABB7C9;
     font-size: 13px;
