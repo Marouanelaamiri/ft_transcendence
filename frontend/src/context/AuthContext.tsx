@@ -8,19 +8,20 @@ type User = {
 
 type AuthState = {
   user: User | null;
+  accessToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
 };
 
 type AuthAction =
   | { type: "auth/start" }
-  | { type: "auth/success"; payload: User }
+  | { type: "auth/success"; payload: { user: User; accessToken: string } }
   | { type: "logout" }
   | { type: "auth/failure" };
 
 type AuthContextValue = AuthState & {
   startAuth: () => void;
-  loginSuccess: (user: User) => void;
+  loginSuccess: (user: User, accessToken: string) => void;
   logout: () => void;
   authFailure: () => void;
 };
@@ -31,6 +32,7 @@ type AuthProviderProps = {
 
 const initialState: AuthState = {
   user: null,
+  accessToken: null,
   isAuthenticated: false,
   isLoading: false,
 };
@@ -44,7 +46,8 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
 
     case "auth/success":
       return {
-        user: action.payload,
+        user: action.payload.user,
+        accessToken: action.payload.accessToken,
         isAuthenticated: true,
         isLoading: false,
       };
@@ -53,6 +56,7 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
     case "auth/failure":
       return {
         user: null,
+        accessToken: null,
         isAuthenticated: false,
         isLoading: false,
       };
@@ -69,8 +73,8 @@ function AuthProvider({ children }: AuthProviderProps) {
     dispatch({ type: "auth/start" });
   }
 
-  function loginSuccess(user: User) {
-    dispatch({ type: "auth/success", payload: user });
+  function loginSuccess(user: User, accessToken: string) {
+    dispatch({ type: "auth/success", payload: { user, accessToken } });
   }
 
   function logout() {
