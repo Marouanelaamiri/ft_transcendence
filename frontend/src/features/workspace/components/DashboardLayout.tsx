@@ -8,7 +8,6 @@ type props = {
     children: ReactNode;
 };
 
-
 export default function DashboardLayout({ children }: props) {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     return (
