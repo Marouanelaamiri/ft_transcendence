@@ -13,6 +13,9 @@ import {
 
 import "./WorkspaceDashboard.css";
 
+// aykssim : tp pass the accessToken
+import { useAuth } from "../../../context/AuthContext";
+
 type Workspace = {
   id: string;
   name: string;
@@ -46,6 +49,10 @@ export default function WorkspaceDashboard() {
 
   const navigate = useNavigate();
 
+  //[start] aykassim : include the accessToken from the context
+  const { accessToken } = useAuth();
+  // [END]
+
   function openCreateWorkspaceDialog() {
     setWorkspaceName("");
     setSelectedIcon("folder");
@@ -70,8 +77,16 @@ export default function WorkspaceDashboard() {
     setLoadError("");
 
     try {
-      const response = await fetch(`${API_BASE_URL}/workspace`);
-
+      //[START] aykassim change this
+      // const response = await fetch(`${API_BASE_URL}/workspace`);
+      // to:
+      // send the accessToken with rwquest
+      const response = await fetch(`${API_BASE_URL}/workspace`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      // [END]
       if (!response.ok) {
         throw new Error(`Failed to load workspaces: ${response.status}`);
       }
@@ -92,7 +107,8 @@ export default function WorkspaceDashboard() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+    // pass the accessToken
+  }, [accessToken]);
 
   useEffect(() => {
     void loadWorkspaces();
@@ -116,16 +132,21 @@ export default function WorkspaceDashboard() {
     setIsCreating(true);
     setCreateError("");
     try {
+      //[START] aykassim
       const response = await fetch(`${API_BASE_URL}/workspace`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          // ADD just this line
+          Authorization: `Bearer ${accessToken}`,
+          ///////
         },
         body: JSON.stringify({
           name,
           icon: selectedIcon,
         }),
       });
+      //[END]
 
       const data = await response.json();
 
