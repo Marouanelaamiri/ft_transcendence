@@ -71,11 +71,20 @@ export function listDocuments(
 }
 
 // POST create document
-export function createDocument(workspaceId: string, title: string) {
+export function createDocument(
+	workspaceId: string,
+	title: string,
+	accessToken: string | null,
+) {
+	if (!accessToken) {
+		return Promise.reject(new Error("Please sign in again."));
+	}
+
 	return request<DocumentSummary>("", {
 		method: "POST",
 		headers: {
 			"Content-Type": "application/json",
+			Authorization: `Bearer ${accessToken}`,
 		},
 		body: JSON.stringify({ workspaceId, title }),
 	});
@@ -102,10 +111,23 @@ export function renameDocument(
 }
 
 // DELETE document
-export async function deleteDocument(id: string) {
-	const response = await fetch(`${API_URL}/${encodeURIComponent(id)}`, {
-		method: "DELETE",
-	});
+export async function deleteDocument(
+	id: string,
+	accessToken: string | null,
+) {
+	if (!accessToken) {
+		throw new Error("Please sign in again.");
+	}
+
+	const response = await fetch(
+		`${API_URL}/${encodeURIComponent(id)}`,
+		{
+			method: "DELETE",
+			headers: {
+				Authorization: `Bearer ${accessToken}`,
+			},
+		},
+	);
 
 	if (!response.ok) {
 		throw new Error(`Delete failed (${response.status})`);
