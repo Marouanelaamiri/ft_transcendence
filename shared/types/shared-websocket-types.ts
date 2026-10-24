@@ -20,9 +20,7 @@ export interface UserPresence {
 // ============================================================================
 
 export interface JoinDocumentPayload {
-	documentId: string;
-	userId: string;
-	username: string;
+  documentId: string;
 }
 
 export interface CursorMovePayload {
@@ -106,6 +104,7 @@ export interface SystemErrorPayload {
 	| 'UNAUTHORIZED'
 	| 'AI_STREAM_ERROR'
 	| 'NOT_FOUND'
+	| 'AUTH_EXPIRED'
 	| 'SYSTEM_ERROR';
 	message: string;
 	timestamp?: string;

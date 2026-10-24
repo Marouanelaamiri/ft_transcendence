@@ -19,9 +19,9 @@ export default function DashboardTopbar({isSidebarOpen, onToggleSidebar}: Dashbo
     const { pathname } = useLocation();
 
     const isWorkspaceDetails = /^\/workspace\/[^/]+$/.test(pathname);
-
+//change a typo headers to header
     return (
-        <headers className="dashboard-topbar">
+        <header className="dashboard-topbar"> 
             <button
                 type="button"
                 className="dashboard-menu-toggle"
@@ -61,6 +61,6 @@ export default function DashboardTopbar({isSidebarOpen, onToggleSidebar}: Dashbo
                     <Bell size={18}/>
                 </span>
             </div>
-        </headers>
+        </header>
     );
 }
