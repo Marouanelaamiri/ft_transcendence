@@ -1,4 +1,4 @@
-
+import { useAuth } from '../../../../../context/AuthContext';
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -148,6 +148,7 @@ export function Sidebar({
 	isConnected,
 	onCurrentDocumentRenamed,
 }: SidebarProps) {
+	const { accessToken } = useAuth();
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -181,11 +182,10 @@ export function Sidebar({
 
 		async function load() {
 			try {
-				const current = await getDocument(documentId);
-
+				const current = await getDocument(documentId, accessToken);
 				const [docs, userRole] = await Promise.all([
-					listDocuments(current.orgId),
-					getWorkspaceRole(current.orgId),
+					listDocuments(current.orgId, accessToken),
+					getWorkspaceRole(current.orgId, accessToken),
 				]);
 
 				if (!active) return;
@@ -209,7 +209,7 @@ export function Sidebar({
 		return () => {
 			active = false;
 		};
-	}, [documentId]);
+	}, [documentId, accessToken]);
 
 	function openDocument(id: string) {
 		if (id === documentId) return;
@@ -254,7 +254,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const updated = await renameDocument(document.id, name);
+			const updated = await renameDocument(document.id, name, accessToken);
 
 			setDocuments((previous) =>
 				previous.map((item) =>

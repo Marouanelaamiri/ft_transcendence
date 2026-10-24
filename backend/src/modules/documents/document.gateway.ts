@@ -20,9 +20,11 @@ import { DocumentTypingDto } from './dto/document-typing.dto';
 // Runtime validation rules for AI prompt requests.
 import { AiPromptDto } from './dto/ai-prompt.dto';
 import { PermissionsService } from '../permissions/permissions.service';
-import { UsePipes, ValidationPipe } from '@nestjs/common';
-import { WsException } from '@nestjs/websockets';
-import { ModerationService } from '../ai/moderation.service';
+import { UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { WsException, OnGatewayInit } from '@nestjs/websockets';
+import { ModerationService } from '../ai/moderation.service'
+import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
+
 import {
 	ClientToServerEvents,
 	ServerToClientEvents,
@@ -48,6 +50,7 @@ type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 			new WsException('Invalid WebSocket payload'),
 	}),
 )
+@UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({
 	cors: {
 		origin: [
@@ -59,10 +62,11 @@ type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 	},
 })
 export class DocumentGateway
-	implements OnGatewayConnection, OnGatewayDisconnect {
+	implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit {
 	@WebSocketServer()
 	server: DocumentServer;
 
+	private expiryTimers = new Map<string, NodeJS.Timeout>();
 	private aiRateLimitMap = new Map<string, number>();
 	// 1. Add map to track pending database writes per document
 	private pendingSaves = new Map<string, NodeJS.Timeout>();
@@ -72,14 +76,61 @@ export class DocumentGateway
 		private readonly aiService: AiService,
 		private readonly permissionsService: PermissionsService,
 		private readonly moderationService: ModerationService,
+		private readonly wsJwtAuthGuard: WsJwtAuthGuard,
 
 	) { }
+	afterInit(server: DocumentServer) {
+		server.use((socket, next) => {
+			this.wsJwtAuthGuard.authenticate(socket).then(
+				() => next(),
+				() => {
+					const error = Object.assign(
+						new Error('Authentication required. Please sign in again.'),
+						{ data: { code: 'AUTH_REQUIRED' } },
+					);
 
+					next(error);
+				},
+			);
+		});
+	}
 	handleConnection(client: DocumentSocket) {
-		console.log(`Client connected: ${client.id}`);
+		const user = client.data.user;
+
+		if (!user) {
+			client.disconnect(true);
+			return;
+		}
+
+		const checkExpiry = () => {
+			const remaining = user.expiresAt - Date.now();
+
+			if (remaining > 0) {
+				const timer = setTimeout(
+					checkExpiry,
+					Math.min(remaining, 2147483647),
+				);
+
+				this.expiryTimers.set(client.id, timer);
+				return;
+			}
+
+			this.expiryTimers.delete(client.id);
+
+			client.emit('system:error', {
+				code: 'AUTH_EXPIRED',
+				message: 'Session expired. Please sign in again.',
+			});
+
+			client.disconnect(true);
+		};
+
+		checkExpiry();
 	}
 
 	handleDisconnect(client: DocumentSocket) {
+		clearTimeout(this.expiryTimers.get(client.id));
+		this.expiryTimers.delete(client.id);
 		console.log(`Client disconnected: ${client.id}`);
 
 		// Clean up the rate limit map memory leak
@@ -97,20 +148,18 @@ export class DocumentGateway
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: JoinDocumentDto,
 	) {
+		const { documentId } = payload;
+
 		const {
-			documentId,
-			userId,
-			username,
-		} = payload;
+			id: userId,
+			name: username,
+		} = this.wsJwtAuthGuard.assertAuthenticated(client);
 
 		try {
 			// 1. Make sure the document actually exists.
 			const currentDoc =
 				await this.documentService.getDocument(documentId);
 
-			// 2. TEMPORARY authorization.
-			// Once Person 4 auth exists, userId comes from JWT,
-			// not from the frontend payload.
 			const canRead =
 				await this.permissionsService.canReadWorkspace(
 					userId,

@@ -5,37 +5,24 @@
 //need some changes after person4 finish authentication and authorization
 
 import React, { useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
 import { useLiveEditorSocket } from '../hooks/useLiveEditorSocket';
 import { Sidebar } from '../LiveEditor/components/Sidebar';
 import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
+import { useAuth } from '../../../../context/AuthContext';
 
 export default function LiveEditor() {
-	const { socket, isConnected } = useSocket();
 
-	// 1. Get the document ID from the route path
+	const { socket, isConnected } = useSocket();
+	const { user } = useAuth();
 	const { documentId } = useParams<{ documentId: string }>();
 
-	// 2. Get the user from the query parameters (e.g., ?user=shaco)
-	const [searchParams] = useSearchParams();
-	const urlUser = searchParams.get('user');
-
-	// 3. Keep the random ID fallback for when you don't type a custom name
-	const [randomSessionId] = useState(() => {
-		let id = sessionStorage.getItem('temp_user_id');
-		if (!id) {
-			id = `temp-user-${Math.random().toString(36).substring(2, 9)}`;
-			sessionStorage.setItem('temp_user_id', id);
-		}
-		return id;
-	});
-
-	// 4. If ?user= exists, use it. Otherwise, use the random session ID.
-	const activeDocumentId = documentId || 'doc-test-123';
-	const activeUserId = urlUser ? `user-${urlUser.toLowerCase()}` : randomSessionId;
-	const activeUsername = urlUser ? urlUser.toUpperCase() : `User-${randomSessionId.substring(10)}`;
+	
+	const activeDocumentId = documentId ?? '';
+	const activeUserId = user?.id ?? '';
+	const activeUsername = user?.name ?? '';
 
 	// Define the title state BEFORE passing it to the hook
 	const [title, setTitle] = useState<string>('Untitled');
@@ -54,7 +41,7 @@ export default function LiveEditor() {
 		lockedBy,
 		remoteCursors,
 		sendCursorPosition,
-		updateDocumentTitle, // <-- Extracted network emitter
+		updateDocumentTitle,
 	} = useLiveEditorSocket({
 		socket,
 		isConnected,
@@ -139,7 +126,7 @@ export default function LiveEditor() {
 				remoteCursors={remoteCursors}
 				sendCursorPosition={sendCursorPosition}
 				title={title}
-				setTitle={handleTitleChange} // <-- Use combined handler
+				setTitle={handleTitleChange}
 				content={documentText}
 				onChange={handleEditorChange}
 				activeUsers={activeUsers}

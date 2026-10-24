@@ -1,8 +1,8 @@
 import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
+	CanActivate,
+	ExecutionContext,
+	ForbiddenException,
+	Injectable,
 } from "@nestjs/common";
 import { PermissionsService } from "./permissions.service";
 
@@ -11,40 +11,39 @@ import { PermissionsService } from "./permissions.service";
 //[START] aykassim : the user  from Request
 import { Request } from "express";
 interface AuthenticatedRequest extends Request {
-  user: {
-    userId: string;
-    email: string;
-  };
-  params: {
-    id: string;
-  };
+	user: {
+		userId: string;
+		email: string;
+	};
+	params: {
+		id: string;
+	};
 }
 // [END]
 
 @Injectable()
 export class MemberGuard implements CanActivate {
-  constructor(private readonly permissionsService: PermissionsService) {}
+	constructor(private readonly permissionsService: PermissionsService) { }
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
-    //[START] aykassim
-    // change this :
-    // const request = context.switchToHttp().getRequest();
-    // const userId = CURRENT_USER_ID;
-    // const orgId = request.params.id;
-    // to :
-    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const userId = request.user.userId;
-    const orgId = request.params.id;
-    //[END]
+	async canActivate(context: ExecutionContext): Promise<boolean> {
+		//[START] aykassim
+		// change this :
+		// const request = context.switchToHttp().getRequest();
+		// const userId = CURRENT_USER_ID;
+		// const orgId = request.params.id;
+		// to :
+		const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+		const userId = request.user.userId;
+		const orgId = request.params.id;
+		//[END]
 
-    const canRead = await this.permissionsService.canReadWorkspace(
-      userId,
-      orgId,
-    );
-
-    if (!canRead) {
-      throw new ForbiddenException("workspace membership is required");
-    }
-    return true;
-  }
+		const canRead = await this.permissionsService.canReadWorkspace(
+			userId,
+			orgId,
+		);
+		if (!canRead) {
+			throw new ForbiddenException("workspace membership is required");
+		}
+		return true;
+	}
 }

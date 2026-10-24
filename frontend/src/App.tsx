@@ -1,8 +1,8 @@
 import React from "react";
 import {
-  createBrowserRouter,
-  Navigate,
-  RouterProvider,
+	createBrowserRouter,
+	Navigate,
+	RouterProvider,
 } from "react-router-dom";
 
 import Register from "./pages/auth/Register";
@@ -17,41 +17,43 @@ import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 import LiveEditor from "./features/documents/components/realtime";
 
 const routes = createBrowserRouter([
-  {
-    path: "/",
-    element: <Navigate to="/login" replace />,
-  },
-  {
-    path: "/login",
-    element: <Login />,
-  },
-  {
-    path: "/register",
-    element: <Register />,
-  },
-  {
-    // element: <ProtectedRoute />,
-    children: [
-      {
-        path: "/workspace",
-        element: <WorkspaceDashboard />,
-      },
-      {
-        path: "/workspace/:id",
-        element: <WorkspaceDetails />,
-      },
-      {
-        path: "/editor",
-        element: <LiveEditor />,
-      },
-      {
-        path: "/workspace/invitations/:token/accept",
-        element: <AcceptInvitation />,
-      },
-    ],
-  },
+	{
+		path: "/",
+		element: <Navigate to="/login" replace />,
+	},
+	{
+		path: "/login",
+		element: <Login />,
+	},
+	{
+		path: "/register",
+		element: <Register />,
+	},
+	{
+		element: <ProtectedRoute />,
+		children: [
+			{
+				path: "/workspace",
+				element: <WorkspaceDashboard />,
+			},
+			{
+				path: "/workspace/:id",
+				element: <WorkspaceDetails />,
+			},
+			// [START] added by malaamir for live editor 
+			{
+				path: "/document/:documentId",
+				element: <LiveEditor />,
+			},
+			// [END] end of my changes
+			{
+				path: "/workspace/invitations/:token/accept",
+				element: <AcceptInvitation />,
+			},
+		],
+	},
 ]);
 
 export default function App() {
-  return <RouterProvider router={routes} />;
+	return <RouterProvider router={routes} />;
 }
