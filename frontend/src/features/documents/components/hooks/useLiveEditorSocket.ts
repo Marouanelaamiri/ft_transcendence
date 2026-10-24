@@ -52,7 +52,7 @@ export function useLiveEditorSocket({
 
 		if (!isConnected || !socket) return;
 
-		socket.emit('doc:join', { documentId, userId, username });
+		socket.emit('doc:join', { documentId });
 
 		const handlePresence = (payload: RoomPresencePayload) => {
 			// 1. Use an early return to reduce nesting
