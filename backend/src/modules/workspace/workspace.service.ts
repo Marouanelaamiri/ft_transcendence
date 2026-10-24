@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { Role, InvitationStatus } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
@@ -288,7 +289,21 @@ export class WorkspaceService {
     return invitation;
   }
 
-  async acceptInvitation(token: string) {
+  private async verifyInvitationRecipient(userId: string, invitationEmail: string){
+    const user = await this.prisma.user.findUnique({
+        where: {id: userId},
+        select: {
+            id: true,
+            email: true,
+        },
+    });
+    if (!user || user.email.trim().toLowerCase() !== invitationEmail.trim().toLowerCase()) {
+        throw new ForbiddenException("You are not authorized to accept this invitation");
+    }
+    return user;
+  }
+
+  async acceptInvitation(token: string, userId: string) {
     const invitation = await this.prisma.invitation.findUnique({
       where: {
         token,
@@ -299,14 +314,17 @@ export class WorkspaceService {
       throw new NotFoundException("Invitation not found");
     }
 
+    await this.verifyInvitationRecipient(userId, invitation.email);
+
     if (invitation.status !== InvitationStatus.PENDING) {
       throw new BadRequestException("Invitation is no longer pending");
     }
 
     if (invitation.expiresAt < new Date()) {
-      await this.prisma.invitation.update({
+      await this.prisma.invitation.updateMany({
         where: {
           id: invitation.id,
+          status: InvitationStatus.PENDING,
         },
         data: {
           status: InvitationStatus.EXPIRED,
@@ -314,21 +332,26 @@ export class WorkspaceService {
       });
       throw new BadRequestException("Inviation has expired");
     }
-
-    const user = await this.prisma.user.findUnique({
-      where: {
-        email: invitation.email,
-      },
+    return this.prisma.$transaction(async (tx) => {
+    const claimed = await tx.invitation.updateMany({
+        where: {
+            id: invitation.id,
+            status: InvitationStatus.PENDING,
+            expiresAt: { gt: new Date() },
+        },
+        data: {
+            status: InvitationStatus.ACCEPTED,
+        }
     });
 
-    if (!user) {
-      throw new NotFoundException("Invited user not found");
+    if (claimed.count !== 1) {
+        throw new BadRequestException("Invitation is no longer available");
     }
-    return this.prisma.$transaction(async (tx) => {
+
       const membership = await tx.membership.upsert({
         where: {
           userId_orgId: {
-            userId: user.id,
+            userId,
             orgId: invitation.orgId,
           },
         },
@@ -336,34 +359,30 @@ export class WorkspaceService {
           role: invitation.role,
         },
         create: {
-          userId: user.id,
+          userId,
           orgId: invitation.orgId,
           role: invitation.role,
         },
       });
-      const updatedInvitation = await tx.invitation.update({
-        where: {
-          id: invitation.id,
-        },
-        data: {
-          status: InvitationStatus.ACCEPTED,
-        },
-      });
-
       return {
         membership,
-        invitation: updatedInvitation,
+        invitation: {
+            ...invitation,
+            status: InvitationStatus.ACCEPTED,
+        },
       };
-    });
+  });
   }
 
-  async diclineInvitation(token: string) {
+  async declineInvitation(token: string, userId: string) {
     const invitation = await this.prisma.invitation.findUnique({
       where: { token },
     });
     if (!invitation) {
       throw new NotFoundException("Invitations not found");
     }
+
+    await this.verifyInvitationRecipient(userId, invitation.email);
 
     if (invitation.status !== InvitationStatus.PENDING) {
       throw new BadRequestException("Invitation is no longer pending");

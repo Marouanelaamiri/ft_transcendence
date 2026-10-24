@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { API_BASE_URL } from "../config/api";
+import { useAuth } from "../../../context/AuthContext";
 
 import "./AcceptInvitation.css";
 
@@ -10,7 +11,13 @@ type InvitationPreview = {
   expiresAt: string;
 };
 
-type AcceptStatus = "idle" | "loading" | "declining" | "success" | "declined" | "error";
+type AcceptStatus =
+  | "idle"
+  | "loading"
+  | "declining"
+  | "success"
+  | "declined"
+  | "error";
 
 type AcceptResponse = {
   message?: string | string[];
@@ -28,8 +35,9 @@ function getErrorMessage(data: AcceptResponse, fallback: string) {
 }
 
 export default function AcceptInvitation() {
-  const { token } = useParams();
 
+
+  const { token } = useParams();
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(true);
   const [previewError, setPreviewError] = useState("");
@@ -37,6 +45,15 @@ export default function AcceptInvitation() {
   const [status, setStatus] = useState<AcceptStatus>("idle");
   const [message, setMessage] = useState("");
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+
+
+  const navigate = useNavigate();
+  const { isAuthenticated, accessToken, user, logout } = useAuth();
+  const loginPath = token
+    ? `/login?next=${encodeURIComponent(
+        `/workspace/invitations/${token}/accept`,
+      )}`
+    : "/login";
 
   // am gonna load invitation details without accepting it
   useEffect(() => {
@@ -96,7 +113,14 @@ export default function AcceptInvitation() {
   }, [token]);
 
   async function handleAcceptInvitation() {
-    if (!token || status === "loading" || status === "success") return;
+    if (
+      !token ||
+      !isAuthenticated ||
+      !accessToken ||
+      status === "loading" ||
+      status === "success"
+    )
+      return;
 
     setStatus("loading");
     setMessage("");
@@ -106,6 +130,9 @@ export default function AcceptInvitation() {
         `${API_BASE_URL}/workspace/invitations/${token}/accept`,
         {
           method: "POST",
+          headers: {
+            authorization: `Bearer ${accessToken}`,
+          },
         },
       );
 
@@ -133,35 +160,46 @@ export default function AcceptInvitation() {
   }
 
   async function handleDeclineInvitation() {
-    if (!token || status === "loading" || status === "declining" || status === "declined") return;
-    
+    if (
+      !token ||
+      !isAuthenticated ||
+      !accessToken ||
+      status === "loading" ||
+      status === "declining" ||
+      status === "declined"
+    )
+      return;
+
     setStatus("declining");
     setMessage("");
-    try{
-        const response = await fetch(
-            `${API_BASE_URL}/workspace/invitations/${token}/decline`,
-            {
-                method: "POST",
-            },
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/workspace/invitations/${token}/decline`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${accessToken}`,
+          },
+        },
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.message === "string"
+            ? data.message
+            : `Failed to decline invitation`,
         );
+      }
 
-        const data = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-            throw new Error(
-                typeof data.message === "string"
-                ? data.message
-                : `Failed to decline invitation`,
-            );
-        }
-
-        setStatus("declined");
-        setMessage("Invitation declined successfully.");
-    }catch(error){
-        setStatus("error");
-        setMessage(
-            error instanceof Error ? error.message : "Something went wrong.",
-        );
+      setStatus("declined");
+      setMessage("Invitation declined successfully.");
+    } catch (error) {
+      setStatus("error");
+      setMessage(
+        error instanceof Error ? error.message : "Something went wrong.",
+      );
     }
   }
   return (
@@ -190,20 +228,20 @@ export default function AcceptInvitation() {
             </Link>
           </>
         ) : status === "declined" ? (
-            <>
+          <>
             <h1>Invitation Declined</h1>
             <p className="df-accept-description">
-                You have declined the invitation to join{" "}
-                <strong>{preview?.workspaceName ?? "the workspace"}</strong>.
+              You have declined the invitation to join{" "}
+              <strong>{preview?.workspaceName ?? "the workspace"}</strong>.
             </p>
             <p className="df-accept-success" role="status">
-                {message}
+              {message}
             </p>
 
             <Link className="df-accept-primary" to="/workspace">
-                Go to Workspace →
+              Go to Workspace →
             </Link>
-            </>
+          </>
         ) : (
           <>
             <h1>You're invited!</h1>
@@ -245,23 +283,55 @@ export default function AcceptInvitation() {
                   </div>
                 </div>
 
-                <button
-                  className="df-accept-primary"
-                  type="button"
-                  onClick={() => void handleAcceptInvitation()}
-                  disabled={status === "loading" || status === "declining"}
-                >
-                  {status === "loading" ? "Accepting..." : "Accept Invitation"}
-                </button>
+                {!isAuthenticated || !accessToken ? (
+                  <>
+                    <p className="df-accept-description">
+                      Sign in with the invited account to response.
+                    </p>
 
-                <button 
-                    type="button"
-                    className="df-accept-decline"
-                    onClick={() => void handleDeclineInvitation()}
-                    disabled={status === "loading" || status === "declining"}
-                >
-                    {status === "declining" ? "Declining..." : "Decline Invitation"}
-                </button>
+                    <Link className="df-accept-primary" to={loginPath}>
+                      Sign In to continue
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <p className="df-accept-description">
+                      Signed in as <strong>{user?.email}</strong>
+                    </p>
+                    <button
+                      className="df-accept-primary"
+                      type="button"
+                      onClick={() => void handleAcceptInvitation()}
+                      disabled={status === "loading" || status === "declining"}
+                    >
+                      {status === "loading"
+                        ? "Accepting..."
+                        : "Accept Invitation"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="df-accept-decline"
+                      onClick={() => void handleDeclineInvitation()}
+                      disabled={status === "loading" || status === "declining"}
+                    >
+                      {status === "declining"
+                        ? "Declining..."
+                        : "Decline Invitation"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="df-accept-decline"
+                      onClick={() => {
+                        logout();
+                        navigate("loginPath");
+                      }}
+                    >
+                      Sign in with another account
+                    </button>
+                  </>
+                )}
 
                 {status === "error" && (
                   <p className="df-accept-error" role="alert">
