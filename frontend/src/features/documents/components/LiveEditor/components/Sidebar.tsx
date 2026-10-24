@@ -230,7 +230,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const created = await createDocument(workspaceId, name);
+			const created = await createDocument(workspaceId, name, accessToken);
 			setCreating(false);
 			setNewTitle('');
 			openDocument(created.id);
@@ -285,8 +285,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			await deleteDocument(document.id);
-
+			await deleteDocument(document.id, accessToken);
 			const remaining = documents.filter(
 				(item) => item.id !== document.id
 			);

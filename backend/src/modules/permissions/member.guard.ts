@@ -41,6 +41,8 @@ export class MemberGuard implements CanActivate {
 			userId,
 			orgId,
 		);
+		console.log("MEMBERSHIP RESULT", { userId, orgId, canRead });
+
 		if (!canRead) {
 			throw new ForbiddenException("workspace membership is required");
 		}

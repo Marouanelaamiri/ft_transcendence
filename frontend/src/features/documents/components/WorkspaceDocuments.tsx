@@ -93,7 +93,7 @@ export default function WorkspaceDocuments({ workspaceId, role }: Props) {
 		setError("");
 
 		try {
-			const document = await createDocument(workspaceId, name);
+			const document = await createDocument(workspaceId, name, accessToken);
 
 			// Open the new document directly in LiveEditor.
 			openDocument(document.id);
