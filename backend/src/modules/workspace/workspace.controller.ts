@@ -132,14 +132,23 @@ export class WorkspaceController {
     return this.workspaceService.getInvitationPreview(token);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post("invitations/:token/decline")
-  declineInvitation(@Param("token", new ParseUUIDPipe()) token: string) {
-    return this.workspaceService.diclineInvitation(token);
+  declineInvitation(
+    @Param("token", new ParseUUIDPipe()) token: string,
+    @Req() req: AuthenticatedRequest
+) {
+    return this.workspaceService.declineInvitation(token, req.user.userId);
   }
 
+
+@UseGuards(JwtAuthGuard)
   @Post("invitations/:token/accept")
-  acceptInvitation(@Param("token", new ParseUUIDPipe()) token: string) {
-    return this.workspaceService.acceptInvitation(token);
+  acceptInvitation(
+    @Param("token", new ParseUUIDPipe()) token: string,
+    @Req() req: AuthenticatedRequest
+) {
+    return this.workspaceService.acceptInvitation(token, req.user.userId);
   }
 
   //   @UseGuards(AdminGuard)
