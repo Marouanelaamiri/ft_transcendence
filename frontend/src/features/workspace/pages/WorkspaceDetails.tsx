@@ -90,6 +90,7 @@ export default function WorkspaceDetails() {
     (member: any) => member.userId === currentUserId,
   );
 
+  
   const currentUserRole = currentMember?.role;
 
   //   const visibleHeaderMembers = members.slice(0, 3);
