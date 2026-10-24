@@ -1,10 +1,10 @@
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, Link, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 
 import { ArrowLeft, UserRoundPlus, Settings } from "lucide-react";
 import "./WorkspaceDetails.css";
 import WorkspaceTabs, { WorkspaceTab } from "../components/WorkspaceTabs";
-import WorkspaceOverview from "../components/WorkspaceOverview";
+// import WorkspaceOverview from "../components/WorkspaceOverview";
 import WorkspaceMembers from "../components/WorkspaceMembers";
 import WorkspaceInvitations from "../components/WorkspaceInvitations";
 import WorkspaceSettings from "../components/WorkspaceSettings";
@@ -50,8 +50,17 @@ type invitations = {
   orgId: string;
 };
 
+type WorkspaceCardState = {
+  membersCount: number;
+  documentsCount: number;
+  memberInitials: string[];
+};
+
 export default function WorkspaceDetails() {
   const { id } = useParams();
+
+  const location = useLocation();
+  const cardData = location.state as WorkspaceCardState | null;
 
   const [workspace, setWorkspaces] = useState<workspace | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -83,10 +92,26 @@ export default function WorkspaceDetails() {
 
   const currentUserRole = currentMember?.role;
 
-  const visibleHeaderMembers = members.slice(0, 3);
+  //   const visibleHeaderMembers = members.slice(0, 3);
+  //   const remainingHeaderMembers = Math.max(
+  //     members.length - visibleHeaderMembers.length,
+  //     0,
+  //   );
+
+  const memberCount = cardData?.membersCount ?? members.length;
+  const documentCount = cardData?.documentsCount;
+
+  const visibleHeaderInitials =
+    cardData?.memberInitials.slice(0, 3) ??
+    members
+      .slice(0, 3)
+      .map((member) =>
+        member.user.email.split("@")[0].slice(0, 2).toUpperCase(),
+      );
+
   const remainingHeaderMembers = Math.max(
-    members.length - visibleHeaderMembers.length,
-    0,
+	0,
+    memberCount - visibleHeaderInitials.length,
   );
 
   console.log("current user role: ", currentUserRole);
@@ -95,6 +120,9 @@ export default function WorkspaceDetails() {
     //[START] aykassim change this
     // if (!id) return;
     //to
+
+    if (!id || !accessToken) return;
+
     fetch(`${API_BASE_URL}/workspace/${id}`, {
       // ADD this
       headers: {
@@ -383,7 +411,7 @@ export default function WorkspaceDetails() {
                 {members.length} members
                 <span> . </span>
                 {/* todo : am going to connect document count to backend later */}
-                - documents
+                {documentCount ?? '—'} documents
               </p>
             </div>
           </div>
@@ -391,12 +419,12 @@ export default function WorkspaceDetails() {
           {/* right members and buttons */}
           <div className="df-details-actions">
             <div className="df-details-avatar-stack">
-              {visibleHeaderMembers.map((member, index) => (
+              {visibleHeaderInitials.map((initials, index) => (
                 <span
-                  key={member.id}
+                  key={`${initials}-${index}`}
                   className={`df-details-avatar df-details-avatar-${index + 1}`}
                 >
-                  {member.user.email.split("@")[0].slice(0, 2).toUpperCase()}
+                  {initials}
                 </span>
               ))}
 

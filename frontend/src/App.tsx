@@ -29,8 +29,12 @@ const routes = createBrowserRouter([
     path: "/register",
     element: <Register />,
   },
+   {
+        path: "/workspace/invitations/:token/accept",
+        element: <AcceptInvitation />,
+    },
   {
-    // element: <ProtectedRoute />,
+    element: <ProtectedRoute />,
     children: [
       {
         path: "/workspace",
@@ -43,10 +47,6 @@ const routes = createBrowserRouter([
       {
         path: "/editor",
         element: <LiveEditor />,
-      },
-      {
-        path: "/workspace/invitations/:token/accept",
-        element: <AcceptInvitation />,
       },
     ],
   },
