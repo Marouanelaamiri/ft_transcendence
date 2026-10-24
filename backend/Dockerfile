@@ -2,7 +2,9 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Installs OpenSSL during the Docker build, prisma error
-RUN apk add --no-cache openssl
+# RUN apk add --no-cache openssl
+# handle some error
+RUN apk add --no-cache openssl python3 make g++ 
 
 # 1. Copy shared types FIRST so the backend can see them during build
 COPY shared/ ./shared/

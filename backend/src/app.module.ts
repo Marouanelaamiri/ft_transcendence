@@ -1,11 +1,17 @@
-import { Module } from '@nestjs/common';
-import { DocumentModule } from './modules/documents/document.module';
-import { WorkspaceModule } from './modules/workspace/workspace.module';
+import { Module } from "@nestjs/common";
+import { DocumentModule } from "./modules/documents/document.module";
+import { WorkspaceModule } from "./modules/workspace/workspace.module";
+import { AuthModule } from "./modules/auth/auth.module";
+import { ConfigModule } from "@nestjs/config";
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
     DocumentModule,
     WorkspaceModule,
+    AuthModule,
   ],
   controllers: [],
   providers: [],
