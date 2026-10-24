@@ -10,6 +10,7 @@ import { randomUUID } from "crypto";
 @Injectable()
 export class WorkspaceService {
   constructor(private readonly prisma: PrismaService) {}
+
   async getWorkspaces(userId: string) {
     const workspaces = await this.prisma.organization.findMany({
       where: {
@@ -20,24 +21,56 @@ export class WorkspaceService {
         },
       },
       include: {
+        _count: {
+            select: {
+                memberships: true,
+                documents: true,
+            }
+        },
         memberships: {
-          where: {
-            userId,
-          },
+          orderBy: { createdAt: "asc" },
           select: {
+            userId: true,
             role: true,
+            user: {
+                select: {
+                    name: true,
+                },
+            },
           },
         },
       },
     });
-    return workspaces.map((workspace) => ({
-      id: workspace.id,
-      name: workspace.name,
-      icon: workspace.icon,
-      createdAt: workspace.createdAt,
-      updatedAt: workspace.updatedAt,
-      role: workspace.memberships[0]?.role,
-    }));
+    return workspaces.map((workspace) => {
+        const currentMember = workspace.memberships.find((membership) => membership.userId === userId);
+        const memberInitials = workspace.memberships
+            .slice(0, 3)
+            .map((member)=>{
+                const words = member.user.name.trim().split(/\s+/).filter(Boolean);
+                if (words.length === 0){
+                    return "?";
+                }
+                if (words.length === 1){
+                    return words[0][0].slice(0, 2).toUpperCase();
+                }
+                
+                return (
+                    words[0][0] + words[words.length - 1][0]
+                ).toUpperCase();
+            });
+        return {
+            id: workspace.id,
+            name: workspace.name,
+            icon: workspace.icon,
+            createdAt: workspace.createdAt,
+            updatedAt: workspace.updatedAt,
+            role: currentMember?.role,
+
+            membersCount: workspace._count.memberships,
+            documentsCount: workspace._count.documents,
+            memberInitials,
+        };
+    });
   }
 
   async getWorkspace(id: string) {

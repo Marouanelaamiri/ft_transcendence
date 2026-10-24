@@ -10,9 +10,9 @@ type Workspace = {
     role: 'ADMIN' | 'EDITOR' | 'VIEWER';
 
     /// todo: later am going to connect those fields to the backend
-    membersCount?: number;
-    documentsCount?: number;
-    membersInitials?: string[];
+    membersCount: number;
+    documentsCount: number;
+    memberInitials: string[];
 
 };
 
@@ -24,14 +24,32 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
 
     /// todo : for next 
 
-    const memberCount = workspace.membersCount ?? 100;
-    const documentCount = workspace.documentsCount ?? 5;
-    const memberInitials = workspace.membersInitials ?? ["IA", "ML", "JS", "AB"];
+    console.log("workspace cards debug", {
+        name: workspace.name,
+        membersCount: workspace.membersCount,
+        documentsCount: workspace.documentsCount,
+        memberInitials: workspace.memberInitials,
+    });
+    const memberCount = workspace.membersCount;
+    const documentCount = workspace.documentsCount ;
+    const memberInitials = Array.isArray(workspace.memberInitials) ? workspace.memberInitials : [];
 
     const visibleMembers = memberInitials.slice(0, Math.min(memberCount, 3));
     const remaingMembers = Math.max(0, memberCount - visibleMembers.length);
+
+     console.log("workspaces loadedsssss: ", JSON.stringify(workspace, null, 2));
+
     return (
-        <Link to={`/workspace/${workspace.id}`} className="workspace-card" aria-label={`Open workspace ${workspace.name}`}>
+        <Link 
+            to={`/workspace/${workspace.id}`}
+            className="workspace-card"
+            aria-label={`Open workspace ${workspace.name}`}
+            state={{
+                membersCount: memberCount,
+                documentsCount: documentCount,
+                memberInitials: memberInitials,
+            }}
+            >
           {/* workspace icon */}
           <div className="workspace-card-top">
              <div className="workspace-card-icon">
@@ -54,7 +72,8 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
             {/* member avatars and user role */}
           <div className="workspace-card-bottom">
             <div
-                className="workspace-avatar-card-bottom"
+                // className="workspace-avatar-card-bottom"
+                className="workspace-card-avatar-stack"
                 aria-label={`${memberCount} workspace members`}
             >
                 {visibleMembers.map((initials, index)=> (

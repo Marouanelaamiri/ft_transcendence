@@ -17,7 +17,7 @@ type Member = {
 
 type WorkspaceMembersProps = {
     members: Member[];
-    currentUserId: string;
+    currentUserId: string | undefined;
     currentUserRole?: Role;
     onInvite: () => void;
     onRoleChange: (userId: string, role: Role) => Promise<void>;

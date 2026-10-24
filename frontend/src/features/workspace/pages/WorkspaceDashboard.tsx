@@ -17,12 +17,16 @@ import "./WorkspaceDashboard.css";
 import { useAuth } from "../../../context/AuthContext";
 
 type Workspace = {
-  id: string;
-  name: string;
-  icon?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  role: "ADMIN" | "EDITOR" | "VIEWER";
+    id: string;
+    name: string;
+    icon?: string | null;
+    createdAt: string;
+    updatedAt: string;
+    role: "ADMIN" | "EDITOR" | "VIEWER";
+
+    membersCount: number;
+    documentsCount: number;
+    memberInitials: string[];
 };
 
 type SortOption = "newest" | "oldest" | "name";
@@ -97,6 +101,8 @@ export default function WorkspaceDashboard() {
         throw new Error("Invalid workspaces response");
       }
 
+
+      console.log("workspaces loaded: ", JSON.stringify(data, null, 2));
       setWorkspaces(data);
     } catch (error) {
       console.error("Failed to load workspaces:", error);
@@ -159,7 +165,7 @@ export default function WorkspaceDashboard() {
         throw new Error(message);
       }
 
-      setWorkspaces((currentWorkspaces) => [...currentWorkspaces, data]);
+      await loadWorkspaces();
       setWorkspaceName("");
       setSelectedIcon("folder");
       setIsIconPickerOpen(true);
