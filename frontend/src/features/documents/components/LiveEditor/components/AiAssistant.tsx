@@ -59,7 +59,6 @@ export const AiAssistant: React.FC<AiAssistantProps> = ({
             gap: '8px',
           }}
         >
-          <span>✨</span>
           Gemini Copilot
         </div>
 

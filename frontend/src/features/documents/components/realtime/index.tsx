@@ -37,6 +37,7 @@ export default function LiveEditor() {
 	const {
 		canEdit,
 		documentText,
+		saveStatus,
 		activeUsers,
 		aiResponse,
 		isAiStreaming,
@@ -178,6 +179,7 @@ export default function LiveEditor() {
 				sendCursorPosition={sendCursorPosition}
 				title={title}
 				setTitle={handleTitleChange}
+				saveStatus={saveStatus}
 				content={documentText}
 				onChange={handleEditorChange}
 				activeUsers={activeUsers}

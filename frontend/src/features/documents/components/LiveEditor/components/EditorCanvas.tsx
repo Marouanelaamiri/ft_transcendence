@@ -5,7 +5,7 @@
 import React, { useState, useEffect } from 'react';
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react';
 import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
-import { UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
+import { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
 import { getTintForUser } from '../../utils/color';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
 
@@ -18,6 +18,7 @@ declare global {
 }
 
 interface EditorCanvasProps {
+	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
 	isAiSidebarVisible?: boolean;
 	onToggleDocumentSidebar?: () => void;
@@ -44,6 +45,7 @@ interface EditorCanvasProps {
 }
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
+	saveStatus,
 	isDocumentSidebarVisible = true,
 	isAiSidebarVisible = true,
 	onToggleDocumentSidebar,
@@ -219,7 +221,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 						marginBottom: '28px'
 					}}>
 						<div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: editorTheme.muted }}>
-							<span>Updated just now</span><span>•</span><span>Team Workspace</span>
+							<span role="status" aria-live="polite" style={{ color: saveStatus?.status === 'error' ? '#ff777c' : undefined }}>
+                                {saveStatus?.status === 'error' ? `Not saved: ${saveStatus.message ?? 'Keep a copy of your changes.'}`
+                                    : saveStatus?.status === 'pending' ? 'Changes pending'
+                                    : saveStatus?.status === 'saving' ? 'Saving…'
+                                    : saveStatus?.status === 'saved' ? 'Saved' : 'Loaded'}
+                            </span><span>•</span><span>Team Workspace</span>
 						</div>
 
 						{lockedBy && (

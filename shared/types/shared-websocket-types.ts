@@ -99,6 +99,12 @@ export interface AIStreamChunkPayload {
 	isComplete: boolean;
 }
 
+export interface DocumentSaveStatusPayload {
+ documentId: string;
+ status: 'pending' | 'saving' | 'saved' | 'error';
+ message?: string;
+}
+
 export interface SystemErrorPayload {
 	code:
 	| 'MODERATION_BLOCKED'
@@ -107,6 +113,7 @@ export interface SystemErrorPayload {
 	| 'AI_STREAM_ERROR'
 	| 'AI_REQUEST_IN_PROGRESS'
 	| 'NOT_FOUND'
+	| 'ACCESS_REVOKED'
 	| 'AUTH_EXPIRED'
 	| 'SYSTEM_ERROR';
 	message: string;
@@ -130,6 +137,7 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+	'doc:save_status': (payload: DocumentSaveStatusPayload) => void;
 	'doc:rename': (title: string) => void;
 	'doc:typing': (username: string) => void;
 	'room:presence': (payload: RoomPresencePayload) => void;
