@@ -24,7 +24,9 @@ export class AiService {
   async streamAiResponse(
     prompt: string,
     onChunk: (text: string, isComplete: boolean) => void,
+    signal?: AbortSignal,
   ): Promise<void> {
+    if (signal?.aborted) return;
     if (!this.ai) {
       throw new Error(
         'Gemini API key is not configured on the backend server.',
@@ -40,6 +42,7 @@ export class AiService {
         model: 'gemini-3.6-flash',
         contents: prompt,
         config: {
+          abortSignal: signal,
           temperature: 0.3, // lower temperature for more accurate and deterministic responses
           maxOutputTokens: 8192, // increase max tokens for larger responses
           systemInstruction:
@@ -48,13 +51,15 @@ export class AiService {
       });
 
       for await (const chunk of responseStream) {
+        if (signal?.aborted) return;
         if (chunk.text) {
           onChunk(chunk.text, false);
         }
       }
 
-      onChunk('', true);
+      if (!signal?.aborted) onChunk('', true);
     } catch (error: unknown) {
+      if (signal?.aborted) return;
       const message =
         error instanceof Error
           ? error.message
