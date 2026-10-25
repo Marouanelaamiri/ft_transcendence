@@ -296,6 +296,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 					</div>
 				</div>
 			)}
-		</main>
+		</main> 
 	);
 };
