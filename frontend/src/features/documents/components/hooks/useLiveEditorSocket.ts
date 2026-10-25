@@ -45,12 +45,47 @@ export function useLiveEditorSocket({
 	const alertTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const inlineContextRef = useRef<{ pre: string; post: string } | null>(null);
 	const inlineAccumulatorRef = useRef<string>('');
-
+	// Clear the previous document's state when the document or account changes.
 	useEffect(() => {
 		canEditRef.current = false;
 		setCanEdit(false);
 
-		if (!isConnected || !socket) return;
+		setDocumentText('');
+		setActiveUsers([]);
+		setRemoteCursors({});
+		setLockedBy(null);
+
+		setAiResponse('');
+		setIsAiStreaming(false);
+		setSystemAlert(null);
+
+		aiTargetRef.current = 'sidebar';
+		inlineContextRef.current = null;
+		inlineAccumulatorRef.current = '';
+
+		if (lockTimeoutRef.current) {
+			clearTimeout(lockTimeoutRef.current);
+		}
+
+		if (alertTimeoutRef.current) {
+			clearTimeout(alertTimeoutRef.current);
+		}
+
+		lockTimeoutRef.current = null;
+		alertTimeoutRef.current = null;
+
+		onTitleChange?.('Untitled');
+	}, [documentId, userId, onTitleChange]);
+	useEffect(() => {
+		canEditRef.current = false;
+		setCanEdit(false);
+
+		if (!isConnected || !socket) {
+			setIsAiStreaming(false);
+			inlineContextRef.current = null;
+			inlineAccumulatorRef.current = '';
+			return;
+		}
 
 		socket.emit('doc:join', { documentId });
 
