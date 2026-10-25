@@ -40,7 +40,7 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
      console.log("workspaces loadedsssss: ", JSON.stringify(workspace, null, 2));
 
     return (
-        <Link 
+        <Link
             to={`/workspace/${workspace.id}`}
             className="workspace-card"
             aria-label={`Open workspace ${workspace.name}`}

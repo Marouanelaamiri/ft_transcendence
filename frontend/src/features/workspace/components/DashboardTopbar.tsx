@@ -19,7 +19,7 @@ export default function DashboardTopbar({isSidebarOpen, onToggleSidebar}: Dashbo
     const { pathname } = useLocation();
 
     const isWorkspaceDetails = /^\/workspace\/[^/]+$/.test(pathname);
-//change a typo headers to header
+    //change a typo headers to header
     return (
         <header className="dashboard-topbar"> 
             <button

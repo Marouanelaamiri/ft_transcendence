@@ -35,6 +35,16 @@ interface AuthenticatedRequest extends Request {
 export class WorkspaceController {
   constructor(private readonly workspaceService: WorkspaceService) {}
 
+
+  @UseGuards(JwtAuthGuard)
+  @Get("invitations/:token/eligibility")
+    checkInvitationRecipient(
+        @Param("token", new ParseUUIDPipe()) token: string,
+        @Req() req: AuthenticatedRequest
+    ){
+        return this.workspaceService.checkInvitationRecipient(token, req.user.userId);
+    }
+
   //  [START] change this
   //   @Get()
   //   getWorkspaces() {
