@@ -391,11 +391,6 @@ export function Sidebar({
 							aria-label="New document"
 							title="New document"
 							onClick={() => {
-								console.log('ADD CLICKED', {
-									role,
-									workspaceId,
-									busy,
-								});
 								setCreating(true);
 							}}
 						>

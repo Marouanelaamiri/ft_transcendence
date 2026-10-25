@@ -29,9 +29,8 @@ import {
 	ClientToServerEvents,
 	ServerToClientEvents,
 	DocumentEditPayload,
-	AIPromptPayload,
-	CursorMovePayload,
 	SystemErrorPayload,
+	DocumentSaveStatusPayload,
 } from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
@@ -42,6 +41,7 @@ type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
 type PendingDocumentSave = {
 	content: string;
+	failures?: number;
 	save?: Promise<void>;
 };
 
@@ -83,6 +83,7 @@ export class DocumentGateway
 	@WebSocketServer()
 	server: DocumentServer;
 
+	private stopping = false;
 	private expiryTimers = new Map<string, NodeJS.Timeout>();
 	private aiRateLimitMap = new Map<string, number>();
 	private activeAiRequests = new Map<string, ActiveAiRequest>();
@@ -121,6 +122,7 @@ export class DocumentGateway
 		});
 	}
 	handleConnection(client: DocumentSocket) {
+		if (this.stopping) { client.disconnect(true); return; }
 		const user = client.data.user;
 
 		if (!user) {
@@ -163,6 +165,7 @@ export class DocumentGateway
 
 
 		const leftRoom = this.documentService.removeClient(client.id);
+		delete client.data.documentWorkspaceId;
 		if (leftRoom) {
 			client.leave(leftRoom);
 			this.broadcastPresence(leftRoom);
@@ -174,6 +177,7 @@ export class DocumentGateway
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: JoinDocumentDto,
 	) {
+		if (this.stopping) return;
 		const { documentId } = payload;
 		const joinAttempt = Symbol('doc:join');
 		this.cancelSocketAiRequest(client);
@@ -210,7 +214,7 @@ export class DocumentGateway
 					documentId,
 				);
 			// Database lookups may finish after a leave, disconnect, or newer join.
-			if (!client.connected || this.joinAttempts.get(client) !== joinAttempt) {
+			if (this.stopping || !client.connected || this.joinAttempts.get(client) !== joinAttempt) {
 				return;
 			}
 			// The token may have expired while the permission checks were running.
@@ -239,6 +243,7 @@ export class DocumentGateway
 
 			// 4. Join the validated document.
 			client.join(documentId);
+			client.data.documentWorkspaceId = currentDoc.orgId;
 
 			this.documentService.addClientToRoom(
 				documentId,
@@ -268,8 +273,14 @@ export class DocumentGateway
 					text: (snapshot.content ?? currentDoc.content).split('\n'),
 				},
 			});
+			const pending = this.pendingContents.get(documentId);
+			client.emit('doc:save_status', {
+				documentId,
+				status: pending ? (pending.failures ? 'error' : 'pending') : 'saved',
+				message: pending?.failures ? 'Changes are not saved yet. Keep a copy until saving succeeds.' : undefined,
+			});
 		} catch (error: unknown) {
-			if (!client.connected || this.joinAttempts.get(client) !== joinAttempt) {
+			if (this.stopping || !client.connected || this.joinAttempts.get(client) !== joinAttempt) {
 				return;
 			}
 			const message =
@@ -366,6 +377,7 @@ export class DocumentGateway
 		this.joinAttempts.delete(client);
 		// Authoritative cleanup: clean up whatever room the server registered for this client
 		const leftRoom = this.documentService.removeClient(client.id);
+		delete client.data.documentWorkspaceId;
 
 		if (leftRoom) {
 			client.leave(leftRoom);
@@ -403,6 +415,9 @@ export class DocumentGateway
 			documentId,
 		);
 
+		// Permission lookups may finish after leaving, rejoining, expiry or shutdown.
+		if (!this.isCurrentDocumentSession(client, session)) return;
+
 		if (!canEdit) {
 			client.emit('system:error', {
 				code: 'UNAUTHORIZED',
@@ -422,6 +437,7 @@ export class DocumentGateway
 		// Remember the accepted content before broadcasting it.
 		const content = changes.text.join('\n');
 		this.pendingContents.set(documentId, { content });
+		this.emitSaveStatus(documentId, 'pending');
 		for (const snapshot of this.joiningDocuments.get(documentId) ?? []) {
 			snapshot.content = content;
 		}
@@ -430,22 +446,22 @@ export class DocumentGateway
 		client.to(documentId).emit('doc:sync', safePayload);
 
 		// 6. Save to PostgreSQL after 2 seconds of inactivity
-		if (changes?.text) {
-			if (this.pendingSaves.has(documentId)) {
-				clearTimeout(this.pendingSaves.get(documentId));
-			}
+		if (changes?.text) this.scheduleSave(documentId, 2000);
+	}
 
-			const timeoutId = setTimeout(() => {
-				void this.flushPendingSave(documentId).catch((error: unknown) => {
-					console.error(
-						`[DB Save Error] Failed to persist document ${documentId}:`,
-						error,
-					);
-				});
-			}, 2000);
+	private scheduleSave(documentId: string, delay: number) {
+		clearTimeout(this.pendingSaves.get(documentId));
+		if (this.stopping) return;
+		const timer = setTimeout(() => {
+			void this.flushPendingSave(documentId).catch((error: unknown) => {
+				console.error(`[DB Save Error] Failed to persist document ${documentId}:`, error);
+			});
+		}, delay);
+		this.pendingSaves.set(documentId, timer);
+	}
 
-			this.pendingSaves.set(documentId, timeoutId);
-		}
+	private emitSaveStatus(documentId: string, status: DocumentSaveStatusPayload['status'], message?: string) {
+		this.server?.to(documentId).emit('doc:save_status', { documentId, status, message });
 	}
 
 	private async flushPendingSave(documentId: string): Promise<void> {
@@ -465,6 +481,7 @@ export class DocumentGateway
 			await this.documentService.updateDocumentText(documentId, pending.content);
 		});
 		pending.save = save;
+		if (this.pendingContents.get(documentId) === pending) this.emitSaveStatus(documentId, 'saving');
 		this.saveQueues.set(documentId, save);
 
 		try {
@@ -472,6 +489,7 @@ export class DocumentGateway
 			// Never remove content that was replaced by an edit during this save.
 			if (this.pendingContents.get(documentId) === pending) {
 				this.pendingContents.delete(documentId);
+				this.emitSaveStatus(documentId, 'saved');
 			}
 		} catch (error: unknown) {
 			pending.save = undefined;
@@ -480,6 +498,14 @@ export class DocumentGateway
 				&& 'code' in error && error.code === 'P2025'
 				&& this.pendingContents.get(documentId) === pending) {
 				this.pendingContents.delete(documentId);
+				this.emitSaveStatus(documentId, 'error', 'This document was deleted. Changes could not be saved.');
+			} else if (this.pendingContents.get(documentId) === pending) {
+				pending.failures = (pending.failures ?? 0) + 1;
+				const retry = pending.failures <= 3 && !this.stopping;
+				this.emitSaveStatus(documentId, 'error', retry
+					? 'Changes are not saved. Retrying automatically; keep this page open.'
+					: 'Changes are not saved. Keep a copy; edit again to retry.');
+				if (retry) this.scheduleSave(documentId, 1000 * 2 ** (pending.failures - 1));
 			}
 			throw error;
 		} finally {
@@ -522,6 +548,9 @@ export class DocumentGateway
 				documentId,
 			);
 
+		// Permission lookups may finish after leaving, rejoining, expiry or shutdown.
+		if (!this.isCurrentDocumentSession(client, session)) return;
+
 		if (!canEdit) {
 			client.emit('system:error', {
 				code: 'UNAUTHORIZED',
@@ -561,6 +590,7 @@ export class DocumentGateway
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: AiPromptDto,
 	) {
+		if (this.stopping) return;
 		const { documentId, prompt, requestId } = payload;
 		const replyError = (code: SystemErrorPayload['code'], message: string) => {
 			if (client.connected) client.emit('system:error', {
@@ -670,7 +700,7 @@ export class DocumentGateway
 
 	private isActiveAiRequest(job: ActiveAiRequest): boolean {
 		const session = this.documentService.getClientSession(job.client.id);
-		return this.activeAiRequests.get(job.userId) === job
+		return !this.stopping && this.activeAiRequests.get(job.userId) === job
 			&& !job.controller.signal.aborted && job.client.connected
 			&& session?.userId === job.userId && session.documentId === job.documentId
 			&& job.client.rooms.has(job.documentId)
@@ -690,8 +720,64 @@ export class DocumentGateway
 		job.controller.abort();
 	}
 
-	onModuleDestroy() {
+	private isCurrentDocumentSession(
+		client: DocumentSocket,
+		session: NonNullable<ReturnType<DocumentService['getClientSession']>>,
+	): boolean {
+		if (this.stopping || !client.connected
+			|| this.documentService.getClientSession(client.id) !== session
+			|| !client.rooms.has(session.documentId)) return false;
+		const user = this.wsJwtAuthGuard.assertAuthenticated(client);
+		return user.id === session.userId;
+	}
+
+	// WorkspaceService calls this immediately after a successful membership removal.
+	revokeWorkspaceAccess(orgId: string, userId: string) {
+		const changedRooms = new Set<string>();
+		for (const client of this.server.sockets.sockets.values()) {
+			if (client.data.user?.id !== userId) continue;
+			// Also invalidate joins whose earlier membership lookup is still in flight.
+			this.joinAttempts.delete(client);
+			if (client.data.documentWorkspaceId !== orgId) continue;
+			this.cancelSocketAiRequest(client);
+			const documentId = this.documentService.removeClient(client.id);
+			delete client.data.documentWorkspaceId;
+			if (!documentId) continue;
+			client.leave(documentId);
+			changedRooms.add(documentId);
+			client.emit('system:error', {
+				code: 'ACCESS_REVOKED', documentId,
+				message: 'Your access to this workspace was removed.',
+			});
+		}
+		for (const documentId of changedRooms) this.broadcastPresence(documentId);
+	}
+
+	async onModuleDestroy() {
+		this.stopping = true;
 		for (const job of [...this.activeAiRequests.values()]) this.cancelSocketAiRequest(job.client);
+		for (const timer of this.expiryTimers.values()) clearTimeout(timer);
+		this.expiryTimers.clear();
+		for (const timer of this.pendingSaves.values()) clearTimeout(timer);
+		this.pendingSaves.clear();
+
+		// Flush before Prisma's onApplicationShutdown disconnects the database.
+		const end = Date.now() + 8000;
+		const drain = Promise.all([...this.pendingContents.keys()].map(async documentId => {
+			for (let attempt = 0; attempt < 4 && Date.now() < end && this.pendingContents.has(documentId); attempt++) {
+				try { await this.flushPendingSave(documentId); }
+				catch (error: unknown) { console.error(`[Shutdown Save Error] ${documentId}:`, error); }
+			}
+		}));
+		let deadline: NodeJS.Timeout | undefined;
+		try {
+			await Promise.race([drain, new Promise<void>(resolve => {
+				deadline = setTimeout(resolve, 8000);
+			})]);
+		} finally { clearTimeout(deadline); }
+		if (this.pendingContents.size) {
+			console.error('[Shutdown Save Error] Unsaved documents remain:', [...this.pendingContents.keys()]);
+		}
 	}
 
 	// HTTP and socket renames notify every editor viewing this document.
