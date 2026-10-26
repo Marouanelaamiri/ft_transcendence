@@ -20,9 +20,7 @@ export interface UserPresence {
 // ============================================================================
 
 export interface JoinDocumentPayload {
-	documentId: string;
-	userId: string;
-	username: string;
+  documentId: string;
 }
 
 export interface CursorMovePayload {
@@ -43,6 +41,7 @@ export interface DocumentEditPayload {
 }
 
 export interface AIPromptPayload {
+    requestId: string;
     documentId: string;
     userId: string;
     prompt: string;
@@ -94,9 +93,16 @@ export interface SyncEditPayload {
 }
 
 export interface AIStreamChunkPayload {
+	requestId: string;
 	documentId: string;
 	chunk: string;
 	isComplete: boolean;
+}
+
+export interface DocumentSaveStatusPayload {
+ documentId: string;
+ status: 'pending' | 'saving' | 'saved' | 'error';
+ message?: string;
 }
 
 export interface SystemErrorPayload {
@@ -105,10 +111,15 @@ export interface SystemErrorPayload {
 	| 'RATE_LIMIT_EXCEEDED'
 	| 'UNAUTHORIZED'
 	| 'AI_STREAM_ERROR'
+	| 'AI_REQUEST_IN_PROGRESS'
 	| 'NOT_FOUND'
+	| 'ACCESS_REVOKED'
+	| 'AUTH_EXPIRED'
 	| 'SYSTEM_ERROR';
 	message: string;
 	timestamp?: string;
+	documentId?: string;
+	requestId?: string;
 }
 
 // ============================================================================
@@ -126,6 +137,7 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+	'doc:save_status': (payload: DocumentSaveStatusPayload) => void;
 	'doc:rename': (title: string) => void;
 	'doc:typing': (username: string) => void;
 	'room:presence': (payload: RoomPresencePayload) => void;

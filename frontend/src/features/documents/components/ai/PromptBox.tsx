@@ -1,3 +1,4 @@
+import { editorTheme } from '../utils/editorTheme';
 import React, { useState } from 'react';
 import Button from '../../../../components/ui/Button';
 import Input from '../../../../components/ui/Input';
@@ -34,15 +35,15 @@ export default function PromptBox({
   const styles = {
     footerWrapper: {
       padding: '16px',
-      borderTop: '1px solid #242D39',
-      backgroundColor: '#111820',
+      borderTop: `1px solid ${editorTheme.border}`,
+      backgroundColor: editorTheme.background,
     },
 
     inputContainer: {
       display: 'flex',
       alignItems: 'center',
-      backgroundColor: '#192029',
-      border: '1px solid #2B3543',
+      backgroundColor: editorTheme.surface,
+      border: `1px solid ${editorTheme.border}`,
       borderRadius: '10px',
       padding: '4px 6px',
     },
@@ -54,7 +55,7 @@ export default function PromptBox({
       padding: '8px 10px',
       backgroundColor: 'transparent',
       border: 'none',
-      color: '#F2F3F7',
+      color: editorTheme.text,
       fontSize: '13px',
       outline: 'none',
     },
@@ -62,10 +63,10 @@ export default function PromptBox({
     submitBtn: {
       width: '32px',
       height: '32px',
-      backgroundColor: '#8050FF',
+      backgroundColor: editorTheme.accent,
       border: 'none',
       borderRadius: '6px',
-      color: '#F2F3F7',
+      color: editorTheme.text,
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -76,7 +77,7 @@ export default function PromptBox({
     disclaimer: {
       textAlign: 'center' as const,
       fontSize: '10px',
-      color: '#8B98AA',
+      color: editorTheme.muted,
       marginTop: '12px',
       lineHeight: '1.4',
     },

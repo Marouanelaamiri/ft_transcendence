@@ -1,10 +1,10 @@
-import { useNavigate, useParams, Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useNavigate, useParams, Link, useLocation } from "react-router-dom";
+import { useEffect, useState, useCallback } from "react";
 
 import { ArrowLeft, UserRoundPlus, Settings } from "lucide-react";
 import "./WorkspaceDetails.css";
 import WorkspaceTabs, { WorkspaceTab } from "../components/WorkspaceTabs";
-import WorkspaceOverview from "../components/WorkspaceOverview";
+// import WorkspaceOverview from "../components/WorkspaceOverview";
 import WorkspaceMembers from "../components/WorkspaceMembers";
 import WorkspaceInvitations from "../components/WorkspaceInvitations";
 import WorkspaceSettings from "../components/WorkspaceSettings";
@@ -23,6 +23,9 @@ type workspace = {
   id: string;
   name: string;
   icon?: string | null;
+  membersCount: number;
+  documentsCount: number;
+  memberInitials: string[];
   createdAt: string;
   updatedAt: string;
 };
@@ -50,8 +53,18 @@ type invitations = {
   orgId: string;
 };
 
+type WorkspaceDetailsState = {
+	membersCount: number;
+	documentsCount: number;
+	memberInitials: string[];
+}
+
+
 export default function WorkspaceDetails() {
   const { id } = useParams();
+
+  const location = useLocation();
+  const cardData = location.state as WorkspaceDetailsState | null;
 
   const [workspace, setWorkspaces] = useState<workspace | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -70,6 +83,13 @@ export default function WorkspaceDetails() {
 
   const [inviteLink, setInviteLink] = useState("");
 
+  const membersCount = workspace?.membersCount ?? cardData?.membersCount ?? members.length;
+  const documentsCount = workspace?.documentsCount ?? cardData?.documentsCount;
+  const memberInitials = workspace?.memberInitials ?? cardData?.memberInitials ?? [];
+	console.log("Members:", membersCount);
+	console.log("Documents:", documentsCount);
+	console.log("Initials:", memberInitials);
+
   // const currentUserId = CURRENT_USER_ID;
 
   //[start] aykassim : include the user && accessToken from the context
@@ -83,33 +103,44 @@ export default function WorkspaceDetails() {
 
   const currentUserRole = currentMember?.role;
 
-  const visibleHeaderMembers = members.slice(0, 3);
+  const visibleHeaderInitials = memberInitials.slice(0, 3);
   const remainingHeaderMembers = Math.max(
-    members.length - visibleHeaderMembers.length,
     0,
+	membersCount - visibleHeaderInitials.length
   );
 
   console.log("current user role: ", currentUserRole);
 
-  useEffect(() => {
+
+  const refreshWorkspace = useCallback(async () => {
     //[START] aykassim change this
     // if (!id) return;
     //to
-    fetch(`${API_BASE_URL}/workspace/${id}`, {
-      // ADD this
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      ///////////////////
-    })
-      .then((response) => response.json())
-      .then((data) => {
-        setWorkspaces(data);
-      })
-      .catch((error) => {
-        console.error("failed to load wordspace:", error);
-      });
+	if (!id || !accessToken) return;
+    try{
+		const response = await fetch(`${API_BASE_URL}/workspace/${id}`, {
+		// ADD this
+			headers: {
+				Authorization: `Bearer ${accessToken}`,
+			},
+			// cache: "no-store", // Disable caching to ensure fresh data
+		///////////////////
+		});
+		if (!response.ok) {
+			throw new Error("Failed to load workspace");
+		}
+		const data = await response.json();
+		console.log("WORKSPACE DETAILS API check....:", data);
+		setWorkspaces(data);
+	}catch(error){
+		console.error("Failed to refresh workspace:", error);
+	}
   }, [id, accessToken]);
+
+  useEffect(() => {
+	console.log("WorkspaceDetails mounted: refreshing workspace");
+	void refreshWorkspace();
+  }, [refreshWorkspace]);
 
   useEffect(() => {
     //[START] aykassim change this
@@ -128,13 +159,28 @@ export default function WorkspaceDetails() {
       ///////////////////
     )
       // [END]
-      .then((response) => response.json())
+      .then(async (response) => {
+        const data = await response.json();
+
+        // Reject API errors before updating the members array.
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load members");
+        }
+
+        // Members must be an array before using find, slice or map.
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid members response");
+        }
+
+        return data;
+      })
       .then((data) => {
         console.log("members from api:", data);
         setMembers(data);
       })
       .catch((error) => {
         console.error("failed to load memebers:", error);
+        setMembers([]);
       });
   }, [id, accessToken]);
 
@@ -229,6 +275,7 @@ export default function WorkspaceDetails() {
     setMembers((currentMembers) =>
       currentMembers.filter((member) => member.userId !== userId),
     );
+	await refreshWorkspace();
   }
 
   async function handleInviteMember() {
@@ -296,6 +343,7 @@ export default function WorkspaceDetails() {
       );
     }
     setWorkspaces(data);
+    await refreshWorkspace();
   }
 
   async function handleDeleteWorkspace() {
@@ -380,10 +428,9 @@ export default function WorkspaceDetails() {
             <div className="df-details-identity-text">
               <h1>{workspace?.name ?? "Loading workspace..."}</h1>
               <p>
-                {members.length} members
-                <span> . </span>
-                {/* todo : am going to connect document count to backend later */}
-                - documents
+                {membersCount} members
+				<span> . </span>
+				{documentsCount ?? "—"} documents
               </p>
             </div>
           </div>
@@ -391,12 +438,12 @@ export default function WorkspaceDetails() {
           {/* right members and buttons */}
           <div className="df-details-actions">
             <div className="df-details-avatar-stack">
-              {visibleHeaderMembers.map((member, index) => (
+              {visibleHeaderInitials.map((initials, index) => (
                 <span
-                  key={member.id}
+                  key={`${initials}-${index}`}
                   className={`df-details-avatar df-details-avatar-${index + 1}`}
                 >
-                  {member.user.email.split("@")[0].slice(0, 2).toUpperCase()}
+                  {initials}
                 </span>
               ))}
 
@@ -445,9 +492,13 @@ export default function WorkspaceDetails() {
         {/* /// )} */}
         {/* DOCUMENTS TAB(shaco) */}
         {activeTab === "documents" && id && (
-          <WorkspaceDocuments workspaceId={id} role={currentUserRole} />
+          <WorkspaceDocuments
+		   	workspaceId={id}
+			role={currentUserRole}
+			onDocumentsChange={()=> void refreshWorkspace()}
+			/>
         )}
-        {activeTab === "members" && (
+        {activeTab === "members" && currentUserId && (
           <WorkspaceMembers
             members={members}
             currentUserId={currentUserId}

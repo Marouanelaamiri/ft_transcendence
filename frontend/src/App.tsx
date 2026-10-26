@@ -30,7 +30,11 @@ const routes = createBrowserRouter([
     element: <Register />,
   },
   {
-    // element: <ProtectedRoute />,
+    path: "/workspace/invitations/:token/accept",
+    element: <AcceptInvitation />,
+  },
+  {
+    element: <ProtectedRoute />,
     children: [
       {
         path: "/workspace",
@@ -40,14 +44,12 @@ const routes = createBrowserRouter([
         path: "/workspace/:id",
         element: <WorkspaceDetails />,
       },
+      // [START] added by malaamir for live editor
       {
-        path: "/editor",
+        path: "/document/:documentId",
         element: <LiveEditor />,
       },
-      {
-        path: "/workspace/invitations/:token/accept",
-        element: <AcceptInvitation />,
-      },
+      // [END] end of my changes
     ],
   },
 ]);

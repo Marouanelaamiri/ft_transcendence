@@ -5,11 +5,22 @@ import { DocumentService } from './document.service';
 import { PrismaModule } from '../../../prisma/prisma.module';
 import { AiModule } from '../ai/ai.module';
 import { PermissionsModule } from '../permissions/permissions.module';
-
+import { AuthModule } from '../auth/auth.module';
+import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
 
 @Module({
-  imports: [PrismaModule,AiModule,PermissionsModule,],
+  imports: [
+    PrismaModule,
+    AiModule,
+    PermissionsModule,
+    AuthModule,
+  ],
   controllers: [DocumentController],
-  providers: [DocumentGateway,DocumentService,],
+  exports: [DocumentGateway],
+  providers: [
+    DocumentGateway,
+    DocumentService,
+    WsJwtAuthGuard,
+  ],
 })
 export class DocumentModule {}
