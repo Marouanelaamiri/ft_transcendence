@@ -33,6 +33,11 @@ class ContextRangeDto {
 // Validation happens before DocumentGateway.handleAiPrompt()
 // executes its permission checks or calls Gemini.
 export class AiPromptDto {
+	// Correlates streamed chunks and errors with the originating request.
+	@IsString()
+	@IsNotEmpty()
+	@MaxLength(128)
+	requestId!: string;
 
 	// Document associated with this AI request.
 	@IsString()

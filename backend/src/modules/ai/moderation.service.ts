@@ -13,7 +13,7 @@ export class ModerationService {
     private readonly url =
         process.env.MODERATION_URL ?? 'http://moderation:3001';
 
-    async check(text: string): Promise<ModerationResult> {
+    async check(text: string, signal?: AbortSignal): Promise<ModerationResult> {
         // Ask our local AI container to classify the text.
         const response = await fetch(`${this.url}/check`, {
             method: 'POST',
@@ -23,7 +23,9 @@ export class ModerationService {
             body: JSON.stringify({ text }),
 
             // Don't make the user wait indefinitely.
-            signal: AbortSignal.timeout(5000),
+            signal: signal
+                ? AbortSignal.any([signal, AbortSignal.timeout(5000)])
+                : AbortSignal.timeout(5000),
         });
 
         if (!response.ok) {

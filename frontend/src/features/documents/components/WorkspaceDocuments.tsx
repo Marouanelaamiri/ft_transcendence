@@ -22,9 +22,16 @@ import "../../workspace/pages/WorkspaceDashboard.css";
 type Props = {
 	workspaceId: string;
 	role?: "ADMIN" | "EDITOR" | "VIEWER";
+
+    /// [START] iaskour added by to triggle the update on the workspace details when the documents change
+    onDocumentsChange?: () => void;
+    /// [END] end of my changes
 };
 
-export default function WorkspaceDocuments({ workspaceId, role }: Props) {
+/// [START] change from this 
+// export default function WorkspaceDocuments({ workspaceId, role }: Props) {
+// to this
+export default function WorkspaceDocuments({ workspaceId, role, onDocumentsChange }: Props) {
 	const navigate = useNavigate();
 	const { accessToken } = useAuth();
 	const [documents, setDocuments] = useState<DocumentSummary[]>([]);
@@ -94,6 +101,10 @@ export default function WorkspaceDocuments({ workspaceId, role }: Props) {
 
 		try {
 			const document = await createDocument(workspaceId, name, accessToken);
+
+            ///[START] iaskour, am try to notify workspace details that a document was create
+            onDocumentsChange?.();
+            //[END] end of my changes
 
 			// Open the new document directly in LiveEditor.
 			openDocument(document.id);

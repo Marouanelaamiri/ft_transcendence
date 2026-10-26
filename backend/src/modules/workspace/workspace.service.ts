@@ -7,11 +7,14 @@ import {
 import { Role, InvitationStatus } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { randomUUID } from "crypto";
+import { DocumentGateway } from "../documents/document.gateway";
 
 @Injectable()
 export class WorkspaceService {
-  constructor(private readonly prisma: PrismaService) {}
-
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly documentGateway: DocumentGateway,
+  ) {}
   async getWorkspaces(userId: string) {
     const workspaces = await this.prisma.organization.findMany({
       where: {
@@ -79,13 +82,44 @@ export class WorkspaceService {
       where: {
         id,
       },
+      include: {
+        _count: {
+            select: {
+                memberships: true,
+                documents: true,
+            },
+        },
+        memberships: {
+            orderBy: { createdAt: "asc" },
+            take: 3,
+            select: {
+                user: {
+                    select: {name: true},
+                },
+            },
+        }
+      }
     });
 
     if (!workspace) {
       throw new NotFoundException("Workspace not found");
     }
 
-    return workspace;
+    const memberInitials = workspace.memberships.map((member)=>{
+        const words = member.user.name.trim().split(/\s+/).filter(Boolean);
+        if (words.length > 1){
+            return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+        }
+        return words[0][0].slice(0, 2).toUpperCase();
+    });
+
+    const { memberships, _count, ...workspaceData } = workspace;
+    return {
+        ...workspaceData,
+        membersCount: _count.memberships,
+        documentsCount: _count.documents,
+        memberInitials,
+    }
   }
 
   async createWorkspace(
@@ -126,10 +160,23 @@ export class WorkspaceService {
   async deleteWorkspace(id: string) {
     await this.getWorkspace(id);
 
-    return this.prisma.organization.delete({
-      where: {
-        id,
-      },
+    return this.prisma.$transaction(async (tx)=> {
+        //  Delete all memberships associated with the workspace
+        await tx.message.deleteMany({
+            where: {
+                orgId: id,
+            },
+        });
+        await  tx.document.deleteMany({
+            where: {
+                orgId: id,
+            },
+        });
+        return  tx.organization.delete({
+            where: {
+                id,
+            },
+        });
     });
   }
 
@@ -186,6 +233,9 @@ export class WorkspaceService {
     if (result.count === 0) {
       throw new NotFoundException("Member not found in this workspace");
     }
+
+    // Stop existing document subscriptions only after the database removal succeeds.
+    this.documentGateway.revokeWorkspaceAccess(orgId, userId);
 
     return {
       message: "Member removed successfully",
@@ -301,6 +351,19 @@ export class WorkspaceService {
         throw new ForbiddenException("You are not authorized to accept this invitation");
     }
     return user;
+  }
+
+  async checkInvitationRecipient(token: string, userId: string) {
+    const invitation = await this.prisma.invitation.findUnique({
+        where: { token },
+    });
+    if (!invitation) {
+        throw new NotFoundException("Invitation not found");
+    }
+
+    await this.verifyInvitationRecipient(userId, invitation.email);
+
+    return { isRecipient: true };
   }
 
   async acceptInvitation(token: string, userId: string) {

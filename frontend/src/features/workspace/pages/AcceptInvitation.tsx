@@ -17,6 +17,7 @@ type AcceptStatus =
   | "declining"
   | "success"
   | "declined"
+  | "unauthorized"
   | "error";
 
 type AcceptResponse = {
@@ -35,8 +36,6 @@ function getErrorMessage(data: AcceptResponse, fallback: string) {
 }
 
 export default function AcceptInvitation() {
-
-
   const { token } = useParams();
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(true);
@@ -46,7 +45,6 @@ export default function AcceptInvitation() {
   const [message, setMessage] = useState("");
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
 
-
   const navigate = useNavigate();
   const { isAuthenticated, accessToken, user, logout } = useAuth();
   const loginPath = token
@@ -54,6 +52,11 @@ export default function AcceptInvitation() {
         `/workspace/invitations/${token}/accept`,
       )}`
     : "/login";
+
+  const [isRecipient, setIsRecipient] = useState<boolean | null>(null);
+  const [recipientCheckError, setRecipientCheckError] = useState<string | null>(
+    null,
+  );
 
   // am gonna load invitation details without accepting it
   useEffect(() => {
@@ -112,6 +115,61 @@ export default function AcceptInvitation() {
     };
   }, [token]);
 
+  useEffect(() => {
+    if (!token || !isAuthenticated || !accessToken) {
+      setIsRecipient(null);
+      return;
+    }
+    let active = true;
+    setIsRecipient(null);
+    setRecipientCheckError(null);
+
+    async function checkRecipient() {
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/workspace/invitations/${token}/eligibility`,
+          {
+            method: "GET",
+            headers: {
+              authorization: `Bearer ${accessToken}`,
+            },
+          },
+        );
+
+        if (response.status == 403){
+            if (active){
+                setIsRecipient(false);
+                setRecipientCheckError("");
+            }
+            return;
+        }
+
+        if (!response.ok) {
+          throw new Error("Failed to verify invitation recipient");
+        }
+
+        const data = await response.json();
+
+        if (typeof data.isRecipient !== "boolean") {
+          throw new Error("Invalid response from response");
+        }
+        if (active) {
+          setIsRecipient(data.isRecipient);
+        }
+      } catch (error) {
+        if (active) {
+          setRecipientCheckError(
+            error instanceof Error ? error.message : "Verification failed",
+          );
+        }
+      }
+    }
+    void checkRecipient();
+    return () => {
+      active = false;
+    };
+  }, [token, isAuthenticated, accessToken]);
+
   async function handleAcceptInvitation() {
     if (
       !token ||
@@ -139,6 +197,13 @@ export default function AcceptInvitation() {
       const data: AcceptResponse = await response.json().catch(() => ({}));
 
       if (!response.ok) {
+        if (response.status === 403) {
+          setStatus("unauthorized");
+          setMessage(
+            "This invitation was sent to a different email address. Please sign in with the invited account.",
+          );
+          return;
+        }
         throw new Error(
           Array.isArray(data.message)
             ? data.message.join(", ")
@@ -186,6 +251,13 @@ export default function AcceptInvitation() {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
+        if (response.status === 403) {
+          setStatus("unauthorized");
+          setMessage(
+            "This invitation was sent to a different email address. Please sign in with the invited account.",
+          );
+          return;
+        }
         throw new Error(
           typeof data.message === "string"
             ? data.message
@@ -298,41 +370,70 @@ export default function AcceptInvitation() {
                     <p className="df-accept-description">
                       Signed in as <strong>{user?.email}</strong>
                     </p>
-                    <button
-                      className="df-accept-primary"
-                      type="button"
-                      onClick={() => void handleAcceptInvitation()}
-                      disabled={status === "loading" || status === "declining"}
-                    >
-                      {status === "loading"
-                        ? "Accepting..."
-                        : "Accept Invitation"}
-                    </button>
+                    {status === "unauthorized" || isRecipient === false ? (
+                      <>
+                        <p className="df-accept-error" role="alert">
+                          This invitation was sent to a different email address.
+                          Please sign in with the invited account.
+                        </p>
 
-                    <button
-                      type="button"
-                      className="df-accept-decline"
-                      onClick={() => void handleDeclineInvitation()}
-                      disabled={status === "loading" || status === "declining"}
-                    >
-                      {status === "declining"
-                        ? "Declining..."
-                        : "Decline Invitation"}
-                    </button>
+                        <button
+                          type="button"
+                          className="df-accept-primary"
+                          onClick={() => {
+                            logout();
+                            navigate(loginPath);
+                          }}
+                        >
+                          Use another email
+                        </button>
+                      </>
+                    ) : isRecipient === null ? (
+                     <p className="df-accept-muted" role="status">
+                        {recipientCheckError || "Checking invitation access..."}
+                    </p>
+                    ) : (
+                      <>
+                        <button
+                          className="df-accept-primary"
+                          type="button"
+                          onClick={() => void handleAcceptInvitation()}
+                          disabled={
+                            status === "loading" || status === "declining"
+                          }
+                        >
+                          {status === "loading"
+                            ? "Accepting..."
+                            : "Accept Invitation"}
+                        </button>
 
-                    <button
-                      type="button"
-                      className="df-accept-decline"
-                      onClick={() => {
-                        logout();
-                        navigate("loginPath");
-                      }}
-                    >
-                      Sign in with another account
-                    </button>
+                        <button
+                          type="button"
+                          className="df-accept-decline"
+                          onClick={() => void handleDeclineInvitation()}
+                          disabled={
+                            status === "loading" || status === "declining"
+                          }
+                        >
+                          {status === "declining"
+                            ? "Declining..."
+                            : "Decline Invitation"}
+                        </button>
+
+                        <button
+                          type="button"
+                          className="df-accept-decline"
+                          onClick={() => {
+                            logout();
+                            navigate(loginPath);
+                          }}
+                        >
+                          Sign in with another account
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
-
                 {status === "error" && (
                   <p className="df-accept-error" role="alert">
                     {message}
