@@ -33,6 +33,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get("me")
   getMe(@Req() req: Request) {
-    return req.user;
+    const user = req.user as { userId: string };
+    return this.authService.getMe(user.userId);
   }
 }
