@@ -1,3 +1,4 @@
+import { DocumentModule } from '../documents/document.module';
 import { Module } from '@nestjs/common';
 import { PrismaModule  } from '../../../prisma/prisma.module';
 import { WorkspaceController } from './workspace.controller';
@@ -8,6 +9,7 @@ import { PermissionsModule } from '../permissions/permissions.module';
   imports: [
     PrismaModule,
     PermissionsModule,
+    DocumentModule,
   ],
   controllers: [WorkspaceController],
   providers: [WorkspaceService],

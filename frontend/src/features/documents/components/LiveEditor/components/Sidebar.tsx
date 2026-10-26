@@ -1,4 +1,4 @@
-
+import { useAuth } from '../../../../../context/AuthContext';
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -10,7 +10,9 @@ import {
 	Search,
 	Check,
 	X,
+	PanelLeftClose,
 } from 'lucide-react';
+import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
 
 import {
 	getDocument,
@@ -28,6 +30,8 @@ type SidebarProps = {
 	title: string;
 	username: string;
 	isConnected: boolean;
+	isVisible?: boolean;
+	onToggle?: () => void;
 	onCurrentDocumentRenamed?: (title: string) => void;
 };
 
@@ -38,32 +42,37 @@ const styles: Record<string, CSSProperties> = {
 		zIndex: 100,
 
 		width: 240,
-		height: '100vh',
+		height: '100%',
+		minHeight: 0,
 		boxSizing: 'border-box',
 		flexShrink: 0,
 		minWidth: 0,
 		overflowX: 'hidden',
 		display: 'flex',
 		flexDirection: 'column',
-		background: '#111820',
-		borderRight: '1px solid #242D39',
-		color: '#F2F3F7',
+		background: editorTheme.background,
+		borderRight: `1px solid ${editorTheme.border}`,
+		color: editorTheme.text,
 	},
 	header: {
 		display: 'flex',
 		alignItems: 'center',
 		gap: 10,
-		padding: '18px 16px',
-		borderBottom: '1px solid #242D39',
+		padding: '0 14px',
+		height: editorTheme.headerHeight,
+		boxSizing: 'border-box',
+		flexShrink: 0,
+		justifyContent: 'space-between',
+		borderBottom: `1px solid ${editorTheme.border}`,
 		fontWeight: 600,
 		fontSize: 14,
 	},
 	badge: {
 		padding: 7,
-		background: '#8050FF',
+		background: editorTheme.accent,
 		borderRadius: 6,
 		fontSize: 11,
-		color: '#F2F3F7',
+		color: editorTheme.text,
 	},
 	content: {
 		flex: 1,
@@ -80,7 +89,7 @@ const styles: Record<string, CSSProperties> = {
 		justifyContent: 'space-between',
 		margin: '24px 4px 10px',
 		letterSpacing: '0.06em',
-		color: '#8B98AA',
+		color: editorTheme.muted,
 		fontSize: 11,
 		fontWeight: 700,
 		textTransform: 'uppercase',
@@ -102,8 +111,8 @@ const styles: Record<string, CSSProperties> = {
 		minWidth: 0,
 	},
 	active: {
-		background: '#30255F',
-		color: '#F2F3F7',
+		background: editorTheme.active,
+		color: editorTheme.text,
 	},
 	iconButton: {
 		display: 'flex',
@@ -122,10 +131,10 @@ const styles: Record<string, CSSProperties> = {
 		width: '100%',
 		minWidth: 0,
 		padding: '9px 10px',
-		background: '#192029',
+		background: editorTheme.surface,
 		border: '1px solid #3B4758',
 		borderRadius: 6,
-		color: '#F2F3F7',
+		color: editorTheme.text,
 		fontSize: 12,
 		boxSizing: 'border-box',
 	},
@@ -136,7 +145,7 @@ const styles: Record<string, CSSProperties> = {
 		minWidth: 0,
 		gap: 8,
 		padding: 14,
-		borderTop: '1px solid #242D39',
+		borderTop: `1px solid ${editorTheme.border}`,
 		fontSize: 12,
 	},
 };
@@ -146,8 +155,11 @@ export function Sidebar({
 	title,
 	username,
 	isConnected,
+	isVisible = true,
+	onToggle,
 	onCurrentDocumentRenamed,
 }: SidebarProps) {
+	const { accessToken } = useAuth();
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -181,11 +193,10 @@ export function Sidebar({
 
 		async function load() {
 			try {
-				const current = await getDocument(documentId);
-
+				const current = await getDocument(documentId, accessToken);
 				const [docs, userRole] = await Promise.all([
-					listDocuments(current.orgId),
-					getWorkspaceRole(current.orgId),
+					listDocuments(current.orgId, accessToken),
+					getWorkspaceRole(current.orgId, accessToken),
 				]);
 
 				if (!active) return;
@@ -209,7 +220,7 @@ export function Sidebar({
 		return () => {
 			active = false;
 		};
-	}, [documentId]);
+	}, [documentId, accessToken]);
 
 	function openDocument(id: string) {
 		if (id === documentId) return;
@@ -230,7 +241,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const created = await createDocument(workspaceId, name);
+			const created = await createDocument(workspaceId, name, accessToken);
 			setCreating(false);
 			setNewTitle('');
 			openDocument(created.id);
@@ -254,7 +265,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const updated = await renameDocument(document.id, name);
+			const updated = await renameDocument(document.id, name, accessToken);
 
 			setDocuments((previous) =>
 				previous.map((item) =>
@@ -285,8 +296,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			await deleteDocument(document.id);
-
+			await deleteDocument(document.id, accessToken);
 			const remaining = documents.filter(
 				(item) => item.id !== document.id
 			);
@@ -312,11 +322,21 @@ export function Sidebar({
 	);
 
 	return (
-		<aside style={styles.sidebar}>
+		<aside id="docflow-document-sidebar" aria-label="Document navigation"
+			style={{ ...styles.sidebar, display: isVisible ? 'flex' : 'none' }}>
 			{/* Header */}
 			<div style={styles.header}>
-				<span style={styles.badge}>DF</span>
-				<span>DocFlow</span>
+				<div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+					<span style={styles.badge}>DF</span>
+					<span>DocFlow</span>
+				</div>
+				{onToggle && (
+					<button type="button" className="docflow-panel-toggle" style={panelToggleStyle}
+						onClick={onToggle} aria-label="Hide document sidebar" title="Hide document sidebar"
+						aria-expanded={isVisible} aria-controls="docflow-document-sidebar">
+						<PanelLeftClose size={18} />
+					</button>
+				)}
 			</div>
 
 			<div style={styles.content}>
@@ -341,11 +361,11 @@ export function Sidebar({
 					gap: 8,
 					marginTop: 14,
 					padding: '0 8px',
-					border: '1px solid #2B3543',
+					border: `1px solid ${editorTheme.border}`,
 					borderRadius: 6,
-					background: '#192029',
+					background: editorTheme.surface,
 				}}>
-					<Search size={15} color="#8B98AA" />
+					<Search size={15} color={editorTheme.muted} />
 					<input
 						type="search"
 						placeholder="Quick Find"
@@ -371,11 +391,6 @@ export function Sidebar({
 							aria-label="New document"
 							title="New document"
 							onClick={() => {
-								console.log('ADD CLICKED', {
-									role,
-									workspaceId,
-									busy,
-								});
 								setCreating(true);
 							}}
 						>
@@ -438,7 +453,7 @@ export function Sidebar({
 				)}
 
 				{!loading && visibleDocuments.length === 0 && !error && (
-					<p style={{ fontSize: 12, color: '#8B98AA' }}>
+					<p style={{ fontSize: 12, color: editorTheme.muted }}>
 						No documents found.
 					</p>
 				)}
@@ -561,7 +576,7 @@ export function Sidebar({
 			<div style={styles.footer}>
 				<div style={{ minWidth: 0, overflow: 'hidden' }}>
 					<strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{username}</strong>
-					<div style={{ color: '#8B98AA', fontSize: 11 }}>
+					<div style={{ color: editorTheme.muted, fontSize: 11 }}>
 						{role ?? 'Workspace member'}
 					</div>
 				</div>

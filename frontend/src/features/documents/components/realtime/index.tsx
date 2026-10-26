@@ -5,37 +5,31 @@
 //need some changes after person4 finish authentication and authorization
 
 import React, { useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
 import { useLiveEditorSocket } from '../hooks/useLiveEditorSocket';
 import { Sidebar } from '../LiveEditor/components/Sidebar';
 import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
+import { editorTheme } from '../utils/editorTheme';
+import { useAuth } from '../../../../context/AuthContext';
 
 export default function LiveEditor() {
-	const { socket, isConnected } = useSocket();
+	const {
+		socket,
+		isConnected,
+		connectionError,
+		authRequired,
+	} = useSocket();
 
-	// 1. Get the document ID from the route path
+	const { user, logout } = useAuth();
+	const navigate = useNavigate();
 	const { documentId } = useParams<{ documentId: string }>();
 
-	// 2. Get the user from the query parameters (e.g., ?user=shaco)
-	const [searchParams] = useSearchParams();
-	const urlUser = searchParams.get('user');
 
-	// 3. Keep the random ID fallback for when you don't type a custom name
-	const [randomSessionId] = useState(() => {
-		let id = sessionStorage.getItem('temp_user_id');
-		if (!id) {
-			id = `temp-user-${Math.random().toString(36).substring(2, 9)}`;
-			sessionStorage.setItem('temp_user_id', id);
-		}
-		return id;
-	});
-
-	// 4. If ?user= exists, use it. Otherwise, use the random session ID.
-	const activeDocumentId = documentId || 'doc-test-123';
-	const activeUserId = urlUser ? `user-${urlUser.toLowerCase()}` : randomSessionId;
-	const activeUsername = urlUser ? urlUser.toUpperCase() : `User-${randomSessionId.substring(10)}`;
+	const activeDocumentId = documentId ?? '';
+	const activeUserId = user?.id ?? '';
+	const activeUsername = user?.name ?? '';
 
 	// Define the title state BEFORE passing it to the hook
 	const [title, setTitle] = useState<string>('Untitled');
@@ -43,6 +37,7 @@ export default function LiveEditor() {
 	const {
 		canEdit,
 		documentText,
+		saveStatus,
 		activeUsers,
 		aiResponse,
 		isAiStreaming,
@@ -54,7 +49,7 @@ export default function LiveEditor() {
 		lockedBy,
 		remoteCursors,
 		sendCursorPosition,
-		updateDocumentTitle, // <-- Extracted network emitter
+		updateDocumentTitle,
 	} = useLiveEditorSocket({
 		socket,
 		isConnected,
@@ -74,14 +69,14 @@ export default function LiveEditor() {
 
 	// Sidebar visibility and hover states
 	const [isAiSidebarVisible, setIsAiSidebarVisible] = useState<boolean>(true);
-	const [isHoveringEdge, setIsHoveringEdge] = useState<boolean>(false);
+	const [isDocumentSidebarVisible, setIsDocumentSidebarVisible] = useState<boolean>(true);
 
 	const containerStyle: React.CSSProperties = {
 		display: 'flex',
-		height: '100vh',
+		height: '100dvh',
 		width: '100vw',
-		backgroundColor: '#0D1117',
-		color: '#F2F3F7',
+		backgroundColor: editorTheme.background,
+		color: editorTheme.text,
 		fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 		overflow: 'hidden',
 		position: 'relative',
@@ -91,17 +86,55 @@ export default function LiveEditor() {
     html, body, #root {
       margin: 0 !important;
       padding: 0 !important;
-      background-color: #0D1117 !important;
+      background-color: ${editorTheme.background} !important;
       overflow: hidden !important;
       height: 100% !important;
       width: 100% !important;
     }
+    .docflow-editor button:focus-visible {
+      outline: 2px solid ${editorTheme.accent}; outline-offset: 3px;
+    }
+    .docflow-editor .docflow-panel-toggle:hover {
+      background: ${editorTheme.surface} !important;
+      color: ${editorTheme.text} !important;
+    }
   `;
 
 	return (
-		<div style={containerStyle}>
+		<div className="docflow-editor" style={containerStyle}>
 			<style dangerouslySetInnerHTML={{ __html: globalResetCss }} />
+			{connectionError && (
+				<div
+					role="alert"
+					style={{
+						position: 'fixed',
+						top: 16,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						zIndex: 2000,
+						padding: '12px 16px',
+						background: '#2a1a1a',
+						border: '1px solid #9c3a64',
+						borderRadius: 8,
+						color: '#F2F3F7',
+					}}
+				>
+					<span>{connectionError}</span>
 
+					{authRequired && (
+						<button
+							type="button"
+							style={{ marginLeft: 12 }}
+							onClick={() => {
+								logout();
+								navigate('/login', { replace: true });
+							}}
+						>
+							Sign in
+						</button>
+					)}
+				</div>
+			)}
 			{systemAlert && (
 				<div
 					style={{
@@ -113,7 +146,7 @@ export default function LiveEditor() {
 						borderRadius: '8px',
 						backgroundColor: systemAlert.type === 'error' ? '#2a1a1a' : '#1a2a1a',
 						border: `1px solid ${systemAlert.type === 'error' ? '#9c3a64' : '#2a6d41'}`,
-						color: '#F2F3F7',
+						color: editorTheme.text,
 						fontSize: '12px',
 						boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
 					}}
@@ -126,6 +159,8 @@ export default function LiveEditor() {
 			)}
 
 			<Sidebar
+				isVisible={isDocumentSidebarVisible}
+				onToggle={() => setIsDocumentSidebarVisible(visible => !visible)}
 				documentId={activeDocumentId}
 				title={title}
 				username={activeUsername}
@@ -134,12 +169,17 @@ export default function LiveEditor() {
 			/>
 
 			<EditorCanvas
+				isDocumentSidebarVisible={isDocumentSidebarVisible}
+				isAiSidebarVisible={isAiSidebarVisible}
+				onToggleDocumentSidebar={() => setIsDocumentSidebarVisible(visible => !visible)}
+				onToggleAiSidebar={() => setIsAiSidebarVisible(visible => !visible)}
 				canEdit={canEdit}
 				lockedBy={lockedBy}
 				remoteCursors={remoteCursors}
 				sendCursorPosition={sendCursorPosition}
 				title={title}
-				setTitle={handleTitleChange} // <-- Use combined handler
+				setTitle={handleTitleChange}
+				saveStatus={saveStatus}
 				content={documentText}
 				onChange={handleEditorChange}
 				activeUsers={activeUsers}
@@ -150,53 +190,16 @@ export default function LiveEditor() {
 			/>
 
 			{/* Edge Hover Zone & Toggle Button */}
-			<div
-				onMouseEnter={() => setIsHoveringEdge(true)}
-				onMouseLeave={() => setIsHoveringEdge(false)}
-				onClick={() => setIsAiSidebarVisible(!isAiSidebarVisible)}
-				style={{
-					position: 'fixed',
-					top: 0,
-					right: isAiSidebarVisible ? '320px' : '0px',
-					width: '16px',
-					height: '100vh',
-					zIndex: 50,
-					display: 'flex',
-					alignItems: 'center',
-					justifyContent: 'center',
-					cursor: 'pointer',
-				}}
-			>
-				<div
-					style={{
-						width: '16px',
-						height: '48px',
-						backgroundColor: '#192029',
-						border: '1px solid #242D39',
-						borderRight: 'none',
-						borderRadius: '4px 0 0 4px',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						color: '#F2F3F7',
-						fontSize: '9px',
-						opacity: isHoveringEdge ? 1 : 0,
-						transition: 'opacity 0.2s',
-						boxShadow: '-2px 0 5px rgba(0,0,0,0.1)',
-					}}
-				>
-					{isAiSidebarVisible ? '▶' : '◀'}
-				</div>
-			</div>
+			{/* Replaced by accessible controls in the panel headers. */}
 
-			{isAiSidebarVisible && (
-				<AiAssistant
-					aiResponse={aiResponse}
-					isAiStreaming={isAiStreaming}
-					onSendPrompt={sendAiPrompt}
-					isConnected={isConnected}
-				/>
-			)}
+			<AiAssistant
+				isVisible={isAiSidebarVisible}
+				onToggle={() => setIsAiSidebarVisible(visible => !visible)}
+				aiResponse={aiResponse}
+				isAiStreaming={isAiStreaming}
+				onSendPrompt={sendAiPrompt}
+				isConnected={isConnected}
+			/>
 		</div>
 	);
 }

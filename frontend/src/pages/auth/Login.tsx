@@ -1,5 +1,9 @@
 import { FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+
+// [START]  iaskour imports : i added useSearchParams to get the token from the url
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+/// [END]  iaskour imports
+
 import { useAuth } from "../../context/AuthContext";
 import { API_BASE_URL } from "../../features/workspace/config/api";
 
@@ -10,13 +14,31 @@ export default function Login() {
     useAuth();
   const navigate = useNavigate();
 
-  useEffect(
-    function () {
-      if (isAuthenticated) navigate("/workspace", { replace: true });
-    },
-    [isAuthenticated, navigate],
-  );
+  /// [START]  iaskour code : i added useSearchParams to get the token from the url
+  const [searchParams] = useSearchParams();
 
+  const requestedPath = searchParams.get("next");
+
+  const destination =
+    requestedPath &&
+    /^\/workspace\/invitations\/[0-9a-f-]{36}\/accept$/i.test(requestedPath)
+      ? requestedPath
+      : "/workspace";
+  /// [END]  iaskour code
+
+  ///[START]  iaskour code : i added useEffect to redirect the user to the requested path after login
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate(destination, { replace: true });
+    }
+  }, [isAuthenticated, navigate, destination]);
+  // useEffect(
+  //   function () {
+  //     if (isAuthenticated) navigate("/workspace", { replace: true });
+  //   },
+  //   [isAuthenticated, navigate],
+  // );
+ ///[END]  iaskour code
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 

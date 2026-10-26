@@ -1,687 +1,287 @@
-# ft_transcendence — Full-Stack Memory Refresh Sheet
+# DocFlow — Full-Stack Memory Sheet
 
-A compact study sheet for **Frontend, Backend, Database, responsibility boundaries, and full project flow**.
+Quick revision for Person 1 · 25 October 2026
 
----
+**Reference:** `malaamir` at `14cd50d3`, plus the delivered
+`person1-reliability-fixes-compatible.patch`. Reliability entries assume that
+patch is applied. Local builds/regression tests passed; live validation on the
+user's environment is still pending. This sheet does not certify teammates'
+unfinished features.
 
-# 1. FRONTEND — React / Browser
+## 1. The layers
 
-> **Frontend = what the user sees and interacts with.**
+| Layer | Question it answers | Project examples |
+|---|---|---|
+| Frontend | What does the user see and do? | React components, textarea, panels, alerts |
+| Transport | How does data travel? | `fetch`, Socket.IO events, NGINX proxy |
+| Backend | Who is allowed to perform which action? | JWT guard, DTOs, gateway, permissions |
+| Data access | How do services query stored data? | Prisma Client |
+| Database | What survives a successful commit and restart? | PostgreSQL tables and transactions |
+| Moderation | Should this AI prompt be rejected by the policy? | Local toxic-bert service |
+| Generation | What text does the AI return? | Gemini streaming |
 
-Main stack:
+The browser does not connect directly to PostgreSQL or receive the Gemini key.
+Hiding a button does not enforce server permission.
 
-```text
-React + TypeScript + Vite
+## 2. React terms you use
+
+| Term | Meaning in this project |
+|---|---|
+| Component | Function describing UI: `EditorCanvas`, `Sidebar`, `AiAssistant` |
+| JSX / TSX | Markup-like syntax inside JavaScript/TypeScript |
+| Props | Data and callbacks passed from parent to child |
+| Controlled input | The textarea value comes from React state |
+| `useState` | Visible state; its setter schedules an update |
+| `useReducer` | Applies actions to auth state in `AuthContext` |
+| Context | Makes that auth state available to descendant components |
+| `useRef` | Mutable value that survives renders without triggering one |
+| `useEffect` | Connects React to sockets/listeners/timers and cleans them up |
+| Custom hook | Reusable logic: `useSocket`, `useLiveEditorSocket` |
+| Router | Maps URLs to pages; reads `documentId` from the URL |
+
+`setDocumentText(newText)` does not change the current render's variable in
+place. Send the event's `newText` when emitting an immediate edit.
+
+The auth token and user live in React memory. Reloading loses them. They are
+not restored from browser storage in this design. Each separately opened tab
+needs its own signed-in application state.
+
+## 3. Frontend files to remember
+
+Paths start at `frontend/src/`.
+
+| File | Job |
+|---|---|
+| `context/AuthContext.tsx` | In-memory user/token and login/logout actions |
+| `App.tsx` | Login/register, workspaces and `/document/:documentId` routes |
+| `pages/ProtectedRoute.tsx` | Frontend route gate; backend still checks access |
+| `features/documents/components/realtime/index.tsx` | Composes the editor page |
+| `features/documents/components/hooks/useSocket.ts` | Owns connection for the current login session |
+| `features/documents/components/hooks/useLiveEditorSocket.ts` | Room, document, AI and save-status state |
+| `features/documents/components/LiveEditor/components/EditorCanvas.tsx` | Textarea, title, cursors, actions and save label |
+| `features/documents/components/LiveEditor/components/Sidebar.tsx` | Document navigation and HTTP CRUD |
+| `features/documents/components/ai/PromptBox.tsx` | AI prompt form |
+| `features/documents/components/ai/StreamView.tsx` | AI response text |
+| `features/documents/components/api/documents.api.ts` | Authenticated HTTP document helpers |
+| `features/documents/components/utils/editorTheme.ts` | Shared editor/panel styling |
+
+Panels are hidden while mounted, preserving drafts. The editor is plain text,
+not a rich-text document model. Presence is deduplicated by authenticated account,
+not by a mock URL user or `sessionStorage` identity.
+
+## 4. NestJS terms you use
+
+| Term | Job | Example |
+|---|---|---|
+| Module | Organizes provider dependencies | `DocumentModule` |
+| Controller | HTTP route handler | `DocumentController` |
+| Gateway | Socket.IO event handler | `DocumentGateway` |
+| Service | Reusable application operations | `DocumentService`, `PermissionsService` |
+| Dependency injection | Nest supplies constructor dependencies | Shared `PrismaService` |
+| Guard | Checks whether execution is allowed | `WsJwtAuthGuard` |
+| DTO + pipe | Runtime payload validation/transformation | `AiPromptDto`, `ValidationPipe` |
+| Decorator | Adds metadata Nest uses for registration | `@SubscribeMessage('doc:edit')` |
+| `async` / `await` | Waits for asynchronous completion | Permissions, database and provider I/O |
+| Interceptor | Wraps handler execution when registered | The old moderation skeleton is not active |
+
+An `await` lets other work run. A socket may leave or expire before the awaited
+permission lookup returns. Recheck its session before accepting the write.
+
+## 5. Authentication versus permission
+
+| Check | Question |
+|---|---|
+| JWT verification | Was this token accepted by the configured JWT strategy? |
+| User lookup | Does the referenced account exist? |
+| Membership | Does that account belong to this workspace? |
+| Role | Can it perform this operation? |
+| Room/session | Is this socket currently registered for this document? |
+| Expiry recheck | Is the authenticated session still valid now? |
+
+Login uses the teammate's auth service and Argon2id password verification.
+The configured JWT lifetime is 15 minutes. HTTP sends a bearer header; browser
+Socket.IO sends `auth.token`.
+
+The gateway installs connection middleware that calls
+`WsJwtAuthGuard.authenticate()`. The guard reuses Passport's existing JWT strategy,
+loads the database user and records `{ id, name, expiresAt }` in
+`client.data.user`. The class guard checks subsequent events. An expiry timer
+also removes an idle expired connection.
+
+**A class-level gateway guard alone does not authenticate the initial handshake.**
+
+| Action | ADMIN | EDITOR | VIEWER |
+|---|:---:|:---:|:---:|
+| Read / join | Yes | Yes | Yes |
+| Create / edit / rename | Yes | Yes | No |
+| Delete | Yes | No | No |
+| Sidebar AI | Yes | Yes | Yes |
+| Inline AI | Yes | Yes | No |
+
+Non-members are denied. Client `userId`, `username` and `mode` are not proof of
+identity or permission. The server decides which authenticated account acts.
+
+## 6. Event and broadcast reference
+
+| Event | Direction | Meaning |
+|---|---|---|
+| `doc:join` | Browser → server | Request initial state and authorized room access |
+| `doc:leave` | Browser → server | Clean up the current server-tracked room |
+| `doc:edit` | Browser → server | Full document lines |
+| `doc:sync` | Server → browser | Initial state or another socket's edit |
+| `doc:rename` | Both | Title request / persisted title notification |
+| `room:presence` | Server → browser | Active accounts |
+| `cursor:move` / `cursor:sync` | Out / back | Line/character caret data |
+| `doc:typing` | Both | Advisory typing feedback |
+| `ai:prompt` | Browser → server | Prompt, mode, request ID and document |
+| `ai:stream_chunk` | Server → browser | Request-tagged text and completion flag |
+| `system:error` | Server → browser | Operation errors, expiry or removed access |
+| `doc:save_status` | Server → browser | Patch: pending/saving/saved/error |
+
+| Call | Recipients |
+|---|---|
+| `client.emit(...)` | That socket only |
+| `client.to(documentId).emit(...)` | Other sockets in that room |
+| `server.to(documentId).emit(...)` | All sockets in that room |
+
+A Socket.IO room is a subscription group. It is not a database table or a security
+policy by itself. The room name is the document ID in the default namespace.
+
+## 7. Joining and editing
+
+Joining loads the document and checks read/edit permissions before room admission.
+`pendingContents` and join snapshots prevent an initial sync from restoring old
+database text while a newer accepted edit is waiting to save. `joinAttempts`
+invalidates obsolete asynchronous joins.
+
+Typing updates local state and sends a full snapshot immediately. The gateway
+validates the event, checks the session and permissions, rechecks after the await,
+stores accepted text, broadcasts and resets a two-second save timer.
+
+**Policy: the last full snapshot accepted by the gateway wins.** It may overwrite
+another user's change. Save queues preserve database write order; they do not
+merge text. `changes.from`/`to` are not applied as text operations. There is no
+server-side pessimistic document lock, OT or CRDT.
+
+The typing/read-only UI is advisory. It cannot stop a custom client from sending
+events; server checks remain necessary.
+
+## 8. PostgreSQL and Prisma
+
+| Concept | Project example |
+|---|---|
+| Table / model | `User`, `Organization`, `Document` |
+| Row | One document |
+| Column | `title`, `content`, `orgId` |
+| Primary key | `id` |
+| Foreign key | `Document.authorId`, `Document.orgId` |
+| Join table | `Membership`: user, workspace, role |
+| Unique constraint | One membership per `(userId, orgId)` |
+| Enum | `ADMIN`, `EDITOR`, `VIEWER` |
+| Transaction | Document text update + revision insert together |
+| Migration | Versioned database schema change |
+| Generate | Rebuild Prisma Client and its types |
+| Seed | Insert development fixtures; separate from real login identity |
+
+The workspace model is named `Organization`. `DocumentRevision.content` stores
+a snapshot. The schema also includes invitations, messages and account 2FA fields;
+their presence does not prove every related UI/feature is implemented.
+
+### Saves after the reliability patch
+
+| Mechanism | Setting / behavior |
+|---|---|
+| Initial save | Two seconds after the last accepted edit |
+| Retry delays | 1 s, 2 s, 4 s after failed attempts |
+| Attempt limit | Initial attempt plus three automatic retries |
+| UI status | Pending, saving, saved or persistent unsaved warning |
+| Recovery after exhaustion | Keep a copy; edit again to retry latest content |
+| Graceful shutdown | Attempt to flush pending documents within 8 s |
+| Prisma disconnect | Later `onApplicationShutdown` phase |
+
+An in-memory buffer is not a durable queue or database WAL. A forced kill or
+database outage can still lose uncommitted text. A broadcast is not a save receipt.
+
+## 9. Moderation and Gemini
+
+| Item | Current behavior |
+|---|---|
+| SDK | `GoogleGenAI` from `@google/genai` |
+| Prompt limit | 20,000 characters; not a token count |
+| Active request limit | One per authenticated user in this backend process |
+| Cooldown | Five seconds per user, shared across tabs/reconnects |
+| Request deadline | 60 seconds for the overall request |
+| Moderation timeout | Five seconds |
+| Classifier | `Xenova/toxic-bert` via Transformers.js |
+| Execution | CPU, q8 quantized weights |
+| Blocking | Highest category score strictly `> 0.8` |
+| Failure policy | Fail closed: no Gemini request when moderation fails |
+| Configured Gemini model | `gemini-3.6-flash`; live availability remains to be checked |
+
+Both sidebar and inline prompts are moderated. Normal document edits, generated
+output and Person 2's chat are not automatically moderated by this path.
+`ModerationInterceptor` is an unused skeleton, not the implemented mechanism.
+
+`requestId` matches chunks/errors to the active request. It does not authenticate
+the user. Leaving, disconnecting, expiry, access removal and shutdown cancel
+the request. Provider-side computation/billing cancellation is not guaranteed.
+
+Sidebar chunks update `aiResponse`. Inline chunks update a temporary preview;
+completion commits it through one normal `doc:edit`. Failure discards the preview
+and reveals the latest underlying document. Completed replacements still follow
+last-write-wins and can overwrite intervening edits.
+
+## 10. Removed access and useful errors
+
+With the patch, successful `WorkspaceService.removeMember()` notifies the gateway.
+All affected tabs leave document rooms, active AI is cancelled, pending joins are
+invalidated and the UI receives `ACCESS_REVOKED`. This hook does not automatically
+cover direct SQL changes or a distributed deployment.
+
+| Signal | First thing to inspect |
+|---|---|
+| `connect_error` with `AUTH_REQUIRED` | Token, expiry, configured secret and account existence |
+| `AUTH_EXPIRED` | Sign in again; expired sockets are disconnected |
+| `UNAUTHORIZED` | Membership, role and current document session |
+| `ACCESS_REVOKED` | Workspace membership was removed through the integrated path |
+| `AI_REQUEST_IN_PROGRESS` | Another tab/request owns the account's active slot |
+| `RATE_LIMIT_EXCEEDED` | Five-second user cooldown |
+| `MODERATION_BLOCKED` | Prompt classifier exceeded the threshold |
+| `AI_STREAM_ERROR` | Provider or request deadline failure |
+| Save-status `error` | Database write failed; text may exist only in memory |
+
+Nest socket DTO failures use its WebSocket exception path; not every failure is
+automatically converted to the custom `system:error` shape.
+
+## 11. Safe daily checks
+
+```bash
+docker compose ps
+docker compose logs --tail=80 backend
+docker compose exec backend npm run build
+docker compose exec frontend npm run build
 ```
 
-| Responsibility / Question | Concept / Tool | Quick meaning | In ft_transcendence |
-|---|---|---|---|
-| What pieces make up the UI? | **Components** | Reusable functions that return UI | `LiveEditor`, `Sidebar`, `EditorCanvas`, `AiAssistant` |
-| How do I describe UI? | **JSX / TSX** | HTML-like syntax inside TS/JS | `<EditorCanvas />`, `<div>`, `<textarea>` |
-| Parent sends data to child? | **Props** | Values/functions passed to components | `title={title}` |
-| Component remembers something? | **`useState`** | State between renders | `title`, `documentText`, `isConnected` |
-| Why doesn't state change immediately? | **State snapshot** | Current render keeps current values | `setTitle()` affects next render |
-| User action runs code? | **Event handlers** | Functions for browser events | `onClick`, `onChange`, `onSelect` |
-| React controls an input? | **Controlled input** | Input value comes from state | `<textarea value={content}>` |
-| How does React update the page? | **Render → Commit** | Calculate UI, then update DOM | `setState → render → commit` |
-| Two children need same state? | **Lift state up** | Put state in common parent | `title` in `LiveEditor` |
-| Show UI sometimes? | **Conditional rendering** | Render based on condition | `{isAiSidebarVisible && <AiAssistant />}` |
-| Render an array? | **`.map()`** | Turn array items into JSX | `activeUsers.map(...)` |
-| Identify list items? | **`key`** | Stable identity across renders | `key={user.userId}` |
-| Connect React to external system? | **`useEffect`** | Sync with sockets/APIs/timers | Socket.IO listeners |
-| When should effect rerun? | **Dependencies** | Values effect depends on | `[socket, documentId]` |
-| Remove listeners/timers? | **Cleanup** | Runs before rerun/unmount | `socket.off(...)` |
-| Store value without rerender? | **`useRef`** | Persistent mutable value | timers, AI accumulator |
-| Access actual DOM element? | **DOM ref** | Ref to browser element | `textareaRef.current` |
-| Reuse React logic? | **Custom Hook** | Reusable state/effect logic | `useSocket`, `useLiveEditorSocket` |
-| URL chooses a page? | **React Router** | Maps URLs to components | `/document/:documentId` |
-| Read URL parameters? | **`useParams`** | Reads dynamic route value | `documentId` |
-| Share auth/global state? | **Context** | Share data deeply | future `AuthContext` |
-| Normal backend request? | **Fetch / Axios** | Sends HTTP request | CRUD |
-| Realtime communication? | **Socket.IO Client** | Persistent event connection | edits, cursors, presence, AI |
-| Browser-side temporary storage? | **sessionStorage/localStorage** | Key/value browser storage | temp user ID |
-| Frontend config? | **Vite env vars** | Browser-visible configuration | `VITE_BACKEND_URL` |
-| What represents the page? | **DOM** | Browser element tree | `<div>`, `<input>`, `<textarea>` |
-
-## Frontend mental model
-
-```text
-State / Props
-     ↓
-React Component
-     ↓
-JSX
-     ↓
-Render
-     ↓
-Commit
-     ↓
-DOM
-     ↓
-User sees UI
-     ↓
-click / type / network event
-     ↓
-Event handler
-     ↓
-setState()
-     └──────────────→ repeat
-```
-
-## Important patterns
-
-### Props: parent → child
-
-```text
-LiveEditor
-    │ title="My Document"
-    ▼
-EditorCanvas
-```
-
-### Function props: child reports an action
-
-```text
-LiveEditor
-    │ onChange={handleEditorChange}
-    ▼
-EditorCanvas
-    │ user types
-    ▼
-onChange(newText)
-```
-
-### State
-
-```tsx
-const [title, setTitle] = useState('Untitled');
-```
-
-```text
-title      = current value
-setTitle() = request next state
-```
-
-### Controlled input
-
-```tsx
-<textarea
-  value={content}
-  onChange={(e) => onChange(e.target.value)}
-/>
-```
-
-### Effect
-
-```tsx
-useEffect(() => {
-  socket.on('doc:sync', handler);
-
-  return () => {
-    socket.off('doc:sync', handler);
-  };
-}, [socket]);
-```
-
-Use effects mainly when React must synchronize with something **external**.
-
----
-
-# 2. BACKEND — NestJS / Node.js
-
-> **Backend = what the application is allowed to do and how it behaves.**
-
-Main stack:
-
-```text
-NestJS + TypeScript + Node.js
-```
-
-| Responsibility / Question | Concept / Tool | Quick meaning | In ft_transcendence |
-|---|---|---|---|
-| What starts the backend? | **`main.ts`** | Application entry point | `NestFactory.create(AppModule)` |
-| What groups features? | **Module** | Groups controllers/providers | `DocumentModule`, `WorkspaceModule` |
-| Root module? | **`AppModule`** | Connects feature modules | imports project modules |
-| Who receives HTTP requests? | **Controller** | REST API endpoints | `WorkspaceController` |
-| How are HTTP routes defined? | **Decorators** | Route metadata | `@Get()`, `@Post()`, `@Patch()` |
-| Read URL parameters? | **`@Param()`** | Reads route values | document/workspace ID |
-| Read JSON body? | **`@Body()`** | Reads request body | name, role, content |
-| Where does business logic live? | **Service** | Application logic | `WorkspaceService`, `DocumentService` |
-| How does a class get a service? | **Dependency Injection** | Nest injects dependencies | constructor injection |
-| What makes provider injectable? | **`@Injectable()`** | Registers provider | services/guards |
-| Who receives realtime events? | **WebSocket Gateway** | Socket.IO server handler | `DocumentGateway` |
-| Handle socket event? | **`@SubscribeMessage()`** | Maps event to method | `doc:join`, `doc:edit` |
-| Access client socket? | **`@ConnectedSocket()`** | Current socket connection | editor client |
-| Read socket payload? | **`@MessageBody()`** | Event data | edit payload |
-| Send event? | **`emit()`** | Sends Socket.IO event | `client.emit('doc:sync')` |
-| Send to room/others? | **Rooms / broadcast** | Group and broadcast sockets | document room |
-| Protect route? | **Guard** | Allows/rejects access | `AdminGuard`, `MemberGuard` |
-| Role permissions? | **RBAC** | Role-based authorization | Admin / Editor / Viewer |
-| Validate incoming data? | **DTO + validation** | Defines accepted shape | API payloads |
-| Return structured errors? | **Nest exceptions** | HTTP-friendly errors | `NotFoundException` |
-| Access database? | **PrismaService** | Prisma wrapper/client | injected into services |
-| Call Gemini? | **AiService** | External AI integration | Gemini API |
-| Why `async/await`? | **Async I/O** | Wait for DB/network without blocking | Prisma, AI |
-| Where are secrets/config? | **Environment variables** | Config outside source | `DATABASE_URL`, `GEMINI_API_KEY` |
-| Why CORS? | **CORS** | Allows frontend origin to call backend | `5173 → 3000` |
-| What runs server JS? | **Node.js** | Server JS runtime | backend container |
-| Reduce frequent writes? | **Debouncing** | Wait before saving latest value | document saves |
-| Limit request frequency? | **Rate limiting** | Prevent spam/abuse | AI cooldown |
-| Backend architecture? | **Modular monolith** | One app split into modules | documents/workspace/auth/chat |
-
-## REST request flow
-
-```text
-Frontend HTTP request
-        ↓
-Controller
-        ↓
-Guard / Validation
-        ↓
-Service
-        ↓
-PrismaService
-        ↓
-PostgreSQL
-        ↓
-Service result
-        ↓
-Controller response
-        ↓
-Frontend
-```
-
-## Realtime flow
-
-```text
-React Socket.IO client
-        ↓
-Socket event
-        ↓
-Gateway
-        ↓
-authorization / validation
-        ↓
-Service
-        ↓
-Prisma / AI
-        ↓
-Gateway
-        ↓
-emit / broadcast
-        ↓
-React clients
-```
-
-## NestJS mental model
-
-```text
-Module
-├── Controller  → HTTP
-├── Gateway     → Socket.IO
-├── Service     → business logic
-├── Guard       → authorization
-└── Providers   → dependencies
-```
-
----
-
-# 3. DATABASE — PostgreSQL + Prisma
-
-> **Database = what information must permanently exist and how it is related.**
-
-Main stack:
-
-```text
-PostgreSQL + Prisma
-```
-
-| Responsibility / Question | Concept / Tool | Quick meaning | In ft_transcendence |
-|---|---|---|---|
-| Which DB? | **PostgreSQL** | Relational SQL database | Docker `database` service |
-| Collection of records? | **Table** | Similar records grouped together | `User`, `Document`, `Organization` |
-| One stored object? | **Row / Record** | One table entry | one document |
-| One property? | **Column** | Field in a record | `title`, `email`, `content` |
-| Unique record identity? | **Primary key** | Unique identifier | `id` |
-| Reference another table? | **Foreign key** | Stores another record ID | `userId`, `orgId` |
-| One parent, many children? | **One-to-many** | Relationship type | User → Documents |
-| Many users in many workspaces? | **Join table** | Many-to-many relation | `Membership` |
-| Restrict possible values? | **Enum** | Fixed allowed values | `ADMIN`, `EDITOR`, `VIEWER` |
-| Prevent duplicate relation? | **Unique constraint** | Reject duplicates | `@@unique([userId, orgId])` |
-| Protect relationships? | **Constraints** | DB-enforced rules | FK, unique |
-| Delete dependent rows? | **Cascade delete** | Deletes children with parent | relations |
-| Query DB from TypeScript? | **Prisma ORM** | Type-safe DB client | `prisma.document.findUnique()` |
-| Define DB structure? | **`schema.prisma`** | Models/relations/enums | project schema |
-| What maps to a table? | **Prisma model** | Model definition | `model Document` |
-| Generate TS client/types? | **`prisma generate`** | Generates Prisma Client | `Role`, model types |
-| Apply schema changes? | **Migration** | Versioned DB schema change | workspace RBAC migration |
-| Apply existing migrations? | **`prisma migrate deploy`** | Runs migrations | deployment/container |
-| Create dev migration? | **`prisma migrate dev`** | Creates + applies migration | development |
-| Insert starter/test data? | **Seed** | Initial development data | `user-p1`, `doc-test-123` |
-| Read one row? | **`findUnique()`** | Query by unique key | document ID |
-| Read many rows? | **`findMany()`** | Query collection | members |
-| Create? | **`create()`** | INSERT equivalent | invitation/workspace |
-| Update? | **`update()`** | UPDATE equivalent | title/content |
-| Delete? | **`delete()`** | DELETE equivalent | workspace/document |
-| Create or update? | **`upsert()`** | Update if exists, otherwise create | seeds/memberships |
-| Multiple operations as one unit? | **Transaction** | All succeed or all fail | workspace + admin membership |
-| Why transactions? | **Atomicity** | Prevent partial state | no workspace without owner |
-| DB connection config? | **`DATABASE_URL`** | PostgreSQL connection string | backend env |
-| Why hostname `database`? | **Docker networking** | Compose service name is hostname | backend → DB |
-| Keep data after restart? | **Volume / bind mount** | Persistent DB storage | `pgdata` |
-| Faster lookups? | **Indexes** | Speed queries | IDs/unique fields |
-| Who accesses PostgreSQL directly? | **Backend only** | Browser never connects directly | React → NestJS → Prisma → DB |
-
-## Relationship example
-
-```text
-User
- │
- │ one
- ▼
-many Documents
- │
- │ one
- ▼
-many DocumentRevisions
-```
-
-Workspace relationship:
-
-```text
-User
-  │
-  ▼
-Membership
-  ▲
-  │
-Organization
-```
-
-`Membership` answers:
-
-```text
-Which user?
-Which workspace?
-What role?
-```
-
-## Prisma mental model
-
-```text
-TypeScript Service
-      ↓
-Prisma Client
-      ↓
-SQL
-      ↓
-PostgreSQL
-      ↓
-Stored data
-```
-
----
-
-# 4. WHO IS RESPONSIBLE FOR WHAT?
-
-| Responsibility | Frontend | Backend | Database |
-|---|---:|---:|---:|
-| Display UI | ✅ | ❌ | ❌ |
-| Handle clicks/typing | ✅ | ❌ | ❌ |
-| Temporary UI state | ✅ | ❌ | ❌ |
-| Browser routing | ✅ | ❌ | ❌ |
-| Send REST request | ✅ | Receives it | ❌ |
-| Socket.IO | Client | Server | ❌ |
-| Business logic | Limited | ✅ | ❌ |
-| Authentication UI | ✅ | ✅ verifies | Stores user data |
-| Authorization / RBAC | Can hide/disable UI | **Must enforce** | Stores roles |
-| Validation | UX checks | **Authoritative validation** | Constraints |
-| AI prompt UI | ✅ | Calls Gemini | ❌ |
-| Database queries | ❌ | ✅ via Prisma | Executes |
-| Permanent storage | ❌ | Controls persistence | ✅ |
-| Realtime presence | Displays | Manages/broadcasts | Usually not needed |
-| Document persistence | Sends edits | Decides when/how to save | Stores content |
-| Secrets/API keys | **Never** | ✅ | DB credentials |
-| SQL | ❌ | Prisma generates queries | Executes |
-| Error display | ✅ | Creates/returns errors | Can reject invalid operations |
-
-## Fast memory trick
-
-```text
-FRONTEND
-"What does the user SEE and DO?"
-
-BACKEND
-"What is the application ALLOWED TO DO?"
-
-DATABASE
-"What must be STORED PERMANENTLY?"
-```
-
-## Security rule
-
-```text
-Frontend may hide/disable an action
-            +
-Backend MUST check permission
-            ↓
-Action allowed or rejected
-```
-
-Never rely on the frontend alone for authorization.
-
----
-
-# 5. COMPLETE PROJECT FLOW
-
-## Full architecture
-
-```text
-                    BROWSER
-                       │
-                       ▼
-              ┌─────────────────┐
-              │      React      │
-              │ Components      │
-              │ Props / State   │
-              │ Hooks / Router  │
-              └────────┬────────┘
-                       │
-              ┌────────┴────────┐
-              │                 │
-          REST / HTTP       Socket.IO
-              │                 │
-              └────────┬────────┘
-                       ▼
-              ┌─────────────────┐
-              │     NestJS      │
-              │ Controllers     │
-              │ Gateways        │
-              │ Guards          │
-              │ Services        │
-              └──────┬────┬─────┘
-                     │    │
-                Prisma    │ Gemini SDK/API
-                     │    │
-                     ▼    ▼
-             ┌──────────┐ ┌──────────┐
-             │PostgreSQL│ │  Gemini  │
-             └──────────┘ └──────────┘
-```
-
-## Normal REST flow
-
-```text
-User opens document
-       ↓
-React
-       ↓
-Axios / fetch
-       ↓
-GET /documents/:id
-       ↓
-NestJS Controller
-       ↓
-DocumentService
-       ↓
-Prisma
-       ↓
-PostgreSQL
-       ↓
-Document data
-       ↓
-NestJS response
-       ↓
-React receives JSON
-       ↓
-setState(document)
-       ↓
-render
-       ↓
-document appears
-```
-
-## Realtime document edit flow
-
-```text
-User types
-   ↓
-<textarea onChange>
-   ↓
-handleEditorChange(newText)
-   ↓
-   ├── setDocumentText(newText)
-   │        ↓
-   │     React render
-   │        ↓
-   │     local UI updates
-   │
-   └── socket.emit("doc:edit")
-            ↓
-      DocumentGateway
-            ↓
-      broadcast to room
-            ↓
-      other clients receive edit
-            ↓
-      setDocumentText(...)
-            ↓
-      React renders
-```
-
-Persistence:
-
-```text
-doc:edit
-   ↓
-backend debounce
-   ↓
-DocumentService
-   ↓
-Prisma
-   ↓
-PostgreSQL
-```
-
-## User joins a collaborative document
-
-```text
-React page opens
-      ↓
-useSocket connects
-      ↓
-useLiveEditorSocket effect
-      ↓
-socket.emit("doc:join")
-      ↓
-DocumentGateway
-      ↓
-join Socket.IO room
-      ↓
-load document
-      ↓
-client.emit("doc:sync")
-      ↓
-React receives sync
-      ↓
-setDocumentText(...)
-setTitle(...)
-      ↓
-render
-```
-
-## Presence flow
-
-```text
-User joins room
-     ↓
-Gateway updates presence
-     ↓
-Gateway broadcasts room:presence
-     ↓
-React clients receive users
-     ↓
-setActiveUsers(...)
-     ↓
-avatars/UI update
-```
-
-## AI flow
-
-```text
-User selects text
-      ↓
-React event
-      ↓
-send AI prompt
-      ↓
-socket.emit("ai:prompt")
-      ↓
-DocumentGateway
-      ↓
-AiService
-      ↓
-Gemini
-      ↓
-streamed chunks
-      ↓
-Gateway emits chunks
-      ↓
-React receives chunks
-      ↓
-setAiResponse(prev => prev + chunk)
-      ↓
-UI updates progressively
-```
-
----
-
-# FINAL MEMORY MAP
-
-```text
-React
-  │
-  │ REST / Socket.IO
-  ▼
-NestJS
-  │
-  ├──────────────► Gemini
-  │
-  │ Prisma
-  ▼
-PostgreSQL
-```
-
-## Layer responsibilities
-
-```text
-React
-→ UI
-→ user interaction
-→ temporary state
-→ send requests/events
-→ display results
-
-NestJS
-→ API
-→ realtime gateway
-→ business logic
-→ authorization
-→ validation
-→ AI integration
-→ database coordination
-
-Prisma
-→ TypeScript ↔ database bridge
-→ queries
-→ generated database types
-→ migrations
-
-PostgreSQL
-→ permanent data
-→ relations
-→ constraints
-→ transactions
-```
-
-## Communication
-
-```text
-React ↔ NestJS
-REST / HTTP
-Socket.IO
-
-NestJS ↔ PostgreSQL
-Prisma
-
-NestJS ↔ Gemini
-Gemini SDK / HTTPS
-```
-
-## One-sentence architecture description
-
-> **ft_transcendence uses a React + TypeScript frontend with a NestJS modular backend, Socket.IO for realtime collaboration, Prisma for database access, PostgreSQL for persistent storage, and Gemini for AI features.**
-
-## Three questions to identify the layer
-
-```text
-1. Is this displaying or reacting to the user?
-   → FRONTEND
-
-2. Is this deciding what the application should do?
-   → BACKEND
-
-3. Is this defining, querying, or storing permanent data?
-   → DATABASE
-```
-
----
-
-# 30-SECOND REFRESH
-
-```text
-FRONTEND
-React
-Components → UI pieces
-Props → parent sends data
-State → component memory
-Events → user actions
-Effects → external synchronization
-Refs → persistent non-rendering values
-Router → URL → page
-Axios/fetch → REST
-Socket.IO client → realtime
-
-BACKEND
-NestJS
-Module → groups feature
-Controller → HTTP
-Gateway → Socket.IO
-Service → business logic
-Guard → authorization
-DTO → validation
-PrismaService → database access
-AiService → Gemini
-
-DATABASE
-PostgreSQL + Prisma
-Model/Table → stored entity
-Row → one record
-Column → one field
-Primary key → unique ID
-Foreign key → relation
-Migration → schema change
-Seed → initial/test data
-Transaction → all succeed or all fail
-
-FLOW
-React
-  ↓ HTTP / Socket.IO
-NestJS
-  ↓ Prisma
-PostgreSQL
-
-NestJS
-  ↓ Gemini SDK
-Gemini
-```
+Generating a Prisma Client, applying migrations and seeding are different tasks.
+Do not use resets or seeds as a routine fix for authentication or permission bugs.
+
+For final validation: two accounts/tabs, invalid/expired JWTs, viewer restrictions,
+member removal, reconnects, live persistence/outage recovery, real Gemini and
+representative moderation examples. Passing builds and mocked tests is evidence
+for code behavior, not proof that all live dependencies work.
+
+## 12. Questions to answer without reading code
+
+1. Where does the server get the document user's identity?
+2. Why are handshake middleware and event guards both present?
+3. Why must permissions/session state be checked after an `await`?
+4. Which event updates collaborators, and which operation commits PostgreSQL?
+5. What is lost under last-write-wins when two full snapshots collide?
+6. What happens if moderation is unavailable?
+7. Why do AI chunks contain a request ID?
+8. What happens to a failed inline preview?
+9. Which state disappears when a process or browser reloads?
+10. What does the eight-second shutdown deadline fail to guarantee?
+
+Read the blueprint for the architecture reference and the end-to-end guide for
+the worked execution paths. Their reference version is the same as this sheet.
