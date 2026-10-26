@@ -16,6 +16,7 @@ import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
     AuthModule,
   ],
   controllers: [DocumentController],
+  exports: [DocumentGateway],
   providers: [
     DocumentGateway,
     DocumentService,

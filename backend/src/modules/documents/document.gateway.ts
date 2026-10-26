@@ -20,7 +20,7 @@ import { DocumentTypingDto } from './dto/document-typing.dto';
 // Runtime validation rules for AI prompt requests.
 import { AiPromptDto } from './dto/ai-prompt.dto';
 import { PermissionsService } from '../permissions/permissions.service';
-import { UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { OnModuleDestroy, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsException, OnGatewayInit } from '@nestjs/websockets';
 import { ModerationService } from '../ai/moderation.service'
 import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
@@ -29,8 +29,8 @@ import {
 	ClientToServerEvents,
 	ServerToClientEvents,
 	DocumentEditPayload,
-	AIPromptPayload,
-	CursorMovePayload,
+	SystemErrorPayload,
+	DocumentSaveStatusPayload,
 } from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
@@ -38,6 +38,23 @@ import { AiService } from '../ai/ai.service';
 
 type DocumentSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
+
+type PendingDocumentSave = {
+	content: string;
+	failures?: number;
+	save?: Promise<void>;
+};
+
+type JoinSnapshot = { content: string | undefined };
+
+type ActiveAiRequest = {
+	client: DocumentSocket;
+	userId: string;
+	documentId: string;
+	requestId: string;
+	controller: AbortController;
+	timer?: NodeJS.Timeout;
+};
 
 // Validate incoming Socket.IO payloads before handlers execute.
 // Invalid DTOs produce a built-in WebSocket exception.
@@ -62,14 +79,24 @@ type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 	},
 })
 export class DocumentGateway
-	implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit {
+	implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, OnModuleDestroy {
 	@WebSocketServer()
 	server: DocumentServer;
 
+	private stopping = false;
 	private expiryTimers = new Map<string, NodeJS.Timeout>();
 	private aiRateLimitMap = new Map<string, number>();
+	private activeAiRequests = new Map<string, ActiveAiRequest>();
+	private socketAiRequests = new WeakMap<DocumentSocket, ActiveAiRequest>();
 	// 1. Add map to track pending database writes per document
 	private pendingSaves = new Map<string, NodeJS.Timeout>();
+	// Keep accepted text available while its database write is pending.
+	private pendingContents = new Map<string, PendingDocumentSave>();
+	private saveQueues = new Map<string, Promise<void>>();
+	// A join must retain edits accepted while its database/permission checks run.
+	private joiningDocuments = new Map<string, Set<JoinSnapshot>>();
+	// Only the newest join attempt for a connected socket may complete.
+	private joinAttempts = new WeakMap<DocumentSocket, symbol>();
 
 	constructor(
 		private readonly documentService: DocumentService,
@@ -95,6 +122,7 @@ export class DocumentGateway
 		});
 	}
 	handleConnection(client: DocumentSocket) {
+		if (this.stopping) { client.disconnect(true); return; }
 		const user = client.data.user;
 
 		if (!user) {
@@ -129,14 +157,15 @@ export class DocumentGateway
 	}
 
 	handleDisconnect(client: DocumentSocket) {
+		this.cancelSocketAiRequest(client);
+		this.joinAttempts.delete(client);
 		clearTimeout(this.expiryTimers.get(client.id));
 		this.expiryTimers.delete(client.id);
 		console.log(`Client disconnected: ${client.id}`);
 
-		// Clean up the rate limit map memory leak
-		this.aiRateLimitMap.delete(client.id);
 
 		const leftRoom = this.documentService.removeClient(client.id);
+		delete client.data.documentWorkspaceId;
 		if (leftRoom) {
 			client.leave(leftRoom);
 			this.broadcastPresence(leftRoom);
@@ -148,12 +177,26 @@ export class DocumentGateway
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: JoinDocumentDto,
 	) {
+		if (this.stopping) return;
 		const { documentId } = payload;
+		const joinAttempt = Symbol('doc:join');
+		this.cancelSocketAiRequest(client);
+		this.joinAttempts.set(client, joinAttempt);
 
 		const {
 			id: userId,
 			name: username,
 		} = this.wsJwtAuthGuard.assertAuthenticated(client);
+
+		const snapshot: JoinSnapshot = {
+			content: this.pendingContents.get(documentId)?.content,
+		};
+		let joins = this.joiningDocuments.get(documentId);
+		if (!joins) {
+			joins = new Set<JoinSnapshot>();
+			this.joiningDocuments.set(documentId, joins);
+		}
+		joins.add(snapshot);
 
 		try {
 			// 1. Make sure the document actually exists.
@@ -170,6 +213,13 @@ export class DocumentGateway
 					userId,
 					documentId,
 				);
+			// Database lookups may finish after a leave, disconnect, or newer join.
+			if (this.stopping || !client.connected || this.joinAttempts.get(client) !== joinAttempt) {
+				return;
+			}
+			// The token may have expired while the permission checks were running.
+			this.wsJwtAuthGuard.assertAuthenticated(client);
+
 			if (!canRead) {
 				client.emit('system:error', {
 					code: 'UNAUTHORIZED',
@@ -193,6 +243,7 @@ export class DocumentGateway
 
 			// 4. Join the validated document.
 			client.join(documentId);
+			client.data.documentWorkspaceId = currentDoc.orgId;
 
 			this.documentService.addClientToRoom(
 				documentId,
@@ -219,10 +270,19 @@ export class DocumentGateway
 						line: 0,
 						ch: 0,
 					},
-					text: currentDoc.content.split('\n'),
+					text: (snapshot.content ?? currentDoc.content).split('\n'),
 				},
 			});
+			const pending = this.pendingContents.get(documentId);
+			client.emit('doc:save_status', {
+				documentId,
+				status: pending ? (pending.failures ? 'error' : 'pending') : 'saved',
+				message: pending?.failures ? 'Changes are not saved yet. Keep a copy until saving succeeds.' : undefined,
+			});
 		} catch (error: unknown) {
+			if (this.stopping || !client.connected || this.joinAttempts.get(client) !== joinAttempt) {
+				return;
+			}
 			const message =
 				error instanceof Error
 					? error.message
@@ -233,6 +293,14 @@ export class DocumentGateway
 				message,
 				timestamp: new Date().toISOString(),
 			});
+		} finally {
+			if (this.joinAttempts.get(client) === joinAttempt) {
+				this.joinAttempts.delete(client);
+			}
+			joins.delete(snapshot);
+			if (joins.size === 0) {
+				this.joiningDocuments.delete(documentId);
+			}
 		}
 	}
 	@SubscribeMessage('cursor:move')
@@ -305,8 +373,11 @@ export class DocumentGateway
 
 	@SubscribeMessage('doc:leave')
 	handleLeave(@ConnectedSocket() client: DocumentSocket) {
+		this.cancelSocketAiRequest(client);
+		this.joinAttempts.delete(client);
 		// Authoritative cleanup: clean up whatever room the server registered for this client
 		const leftRoom = this.documentService.removeClient(client.id);
+		delete client.data.documentWorkspaceId;
 
 		if (leftRoom) {
 			client.leave(leftRoom);
@@ -344,6 +415,9 @@ export class DocumentGateway
 			documentId,
 		);
 
+		// Permission lookups may finish after leaving, rejoining, expiry or shutdown.
+		if (!this.isCurrentDocumentSession(client, session)) return;
+
 		if (!canEdit) {
 			client.emit('system:error', {
 				code: 'UNAUTHORIZED',
@@ -360,32 +434,84 @@ export class DocumentGateway
 			userId: session.userId,
 		};
 
+		// Remember the accepted content before broadcasting it.
+		const content = changes.text.join('\n');
+		this.pendingContents.set(documentId, { content });
+		this.emitSaveStatus(documentId, 'pending');
+		for (const snapshot of this.joiningDocuments.get(documentId) ?? []) {
+			snapshot.content = content;
+		}
+
 		// 5. Broadcast immediately to the other users in the room
 		client.to(documentId).emit('doc:sync', safePayload);
 
 		// 6. Save to PostgreSQL after 2 seconds of inactivity
-		if (changes?.text) {
-			if (this.pendingSaves.has(documentId)) {
-				clearTimeout(this.pendingSaves.get(documentId));
+		if (changes?.text) this.scheduleSave(documentId, 2000);
+	}
+
+	private scheduleSave(documentId: string, delay: number) {
+		clearTimeout(this.pendingSaves.get(documentId));
+		if (this.stopping) return;
+		const timer = setTimeout(() => {
+			void this.flushPendingSave(documentId).catch((error: unknown) => {
+				console.error(`[DB Save Error] Failed to persist document ${documentId}:`, error);
+			});
+		}, delay);
+		this.pendingSaves.set(documentId, timer);
+	}
+
+	private emitSaveStatus(documentId: string, status: DocumentSaveStatusPayload['status'], message?: string) {
+		this.server?.to(documentId).emit('doc:save_status', { documentId, status, message });
+	}
+
+	private async flushPendingSave(documentId: string): Promise<void> {
+		clearTimeout(this.pendingSaves.get(documentId));
+		this.pendingSaves.delete(documentId);
+
+		const pending = this.pendingContents.get(documentId);
+		if (!pending) return;
+		if (pending.save) {
+			await pending.save;
+			return;
+		}
+
+		// Serialize writes so a slow older save cannot overwrite a newer save.
+		const previous = this.saveQueues.get(documentId) ?? Promise.resolve();
+		const save = previous.catch(() => undefined).then(async () => {
+			await this.documentService.updateDocumentText(documentId, pending.content);
+		});
+		pending.save = save;
+		if (this.pendingContents.get(documentId) === pending) this.emitSaveStatus(documentId, 'saving');
+		this.saveQueues.set(documentId, save);
+
+		try {
+			await save;
+			// Never remove content that was replaced by an edit during this save.
+			if (this.pendingContents.get(documentId) === pending) {
+				this.pendingContents.delete(documentId);
+				this.emitSaveStatus(documentId, 'saved');
 			}
-
-			const timeoutId = setTimeout(async () => {
-				try {
-					await this.documentService.updateDocumentText(
-						documentId,
-						changes.text.join('\n'),
-					);
-				} catch (error: unknown) {
-					console.error(
-						`[DB Save Error] Failed to persist document ${documentId}:`,
-						error,
-					);
-				} finally {
-					this.pendingSaves.delete(documentId);
-				}
-			}, 2000);
-
-			this.pendingSaves.set(documentId, timeoutId);
+		} catch (error: unknown) {
+			pending.save = undefined;
+			// A deleted document no longer needs an unsaved-content entry.
+			if (typeof error === 'object' && error !== null
+				&& 'code' in error && error.code === 'P2025'
+				&& this.pendingContents.get(documentId) === pending) {
+				this.pendingContents.delete(documentId);
+				this.emitSaveStatus(documentId, 'error', 'This document was deleted. Changes could not be saved.');
+			} else if (this.pendingContents.get(documentId) === pending) {
+				pending.failures = (pending.failures ?? 0) + 1;
+				const retry = pending.failures <= 3 && !this.stopping;
+				this.emitSaveStatus(documentId, 'error', retry
+					? 'Changes are not saved. Retrying automatically; keep this page open.'
+					: 'Changes are not saved. Keep a copy; edit again to retry.');
+				if (retry) this.scheduleSave(documentId, 1000 * 2 ** (pending.failures - 1));
+			}
+			throw error;
+		} finally {
+			if (this.saveQueues.get(documentId) === save) {
+				this.saveQueues.delete(documentId);
+			}
 		}
 	}
 	@SubscribeMessage('doc:rename')
@@ -422,6 +548,9 @@ export class DocumentGateway
 				documentId,
 			);
 
+		// Permission lookups may finish after leaving, rejoining, expiry or shutdown.
+		if (!this.isCurrentDocumentSession(client, session)) return;
+
 		if (!canEdit) {
 			client.emit('system:error', {
 				code: 'UNAUTHORIZED',
@@ -441,9 +570,7 @@ export class DocumentGateway
 			);
 
 			// Broadcast only after persistence succeeds.
-			client
-				.to(documentId)
-				.emit('doc:rename', title);
+			this.broadcastDocumentRename(documentId, title);
 		} catch (error: unknown) {
 			const message =
 				error instanceof Error
@@ -463,113 +590,200 @@ export class DocumentGateway
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: AiPromptDto,
 	) {
-		const { documentId, prompt } = payload;
+		if (this.stopping) return;
+		const { documentId, prompt, requestId } = payload;
+		const replyError = (code: SystemErrorPayload['code'], message: string) => {
+			if (client.connected) client.emit('system:error', {
+				code, message, documentId, requestId,
+				timestamp: new Date().toISOString(),
+			});
+		};
 
 		// 1. Get the server-side session for this socket
 		const session = this.documentService.getClientSession(client.id);
+		const user = this.wsJwtAuthGuard.assertAuthenticated(client);
 
 		// 2. Make sure the socket is actually registered in this document
-		if (
-			!session ||
-			session.documentId !== documentId ||
-			!client.rooms.has(documentId)
-		) {
-			client.emit('system:error', {
-				code: 'UNAUTHORIZED',
-				message: 'Socket is not registered in this document.',
-				timestamp: new Date().toISOString(),
-			});
+		if (!client.connected || !session || session.userId !== user.id
+			|| session.documentId !== documentId || !client.rooms.has(documentId)) {
+			replyError('UNAUTHORIZED', 'Socket is not registered in this document.');
 			return;
 		}
 
-		// 3. Check whether this user is allowed to access the document
-		const canRead = await this.permissionsService.canReadDocument(
-			session.userId,
-			documentId,
-		);
-
-		if (!canRead) {
-			client.emit('system:error', {
-				code: 'UNAUTHORIZED',
-				message: 'You do not have permission to use AI for this document.',
-				timestamp: new Date().toISOString(),
-			});
+		// Reserve the user before awaiting permissions so simultaneous tabs cannot race.
+		if (this.activeAiRequests.has(user.id)) {
+			replyError('AI_REQUEST_IN_PROGRESS', 'An AI request is already running for your account.');
 			return;
 		}
+		const job: ActiveAiRequest = {
+			client, userId: user.id, documentId, requestId,
+			controller: new AbortController(),
+		};
+		this.activeAiRequests.set(user.id, job);
+		this.socketAiRequests.set(client, job);
+		job.timer = setTimeout(() => {
+			if (this.activeAiRequests.get(user.id) !== job) return;
+			this.cancelSocketAiRequest(client);
+			replyError('AI_STREAM_ERROR', 'AI request timed out. Please try again.');
+		}, 60000);
+		job.timer.unref();
 
-		// 4. Rate limiting check
-		// One AI request every 5 seconds per socket
-		const now = Date.now();
-		const lastRequestTime = this.aiRateLimitMap.get(client.id) || 0;
-
-		if (now - lastRequestTime < 5000) {
-			client.emit('system:error', {
-				code: 'RATE_LIMIT_EXCEEDED',
-				message: 'Please wait 5 seconds before sending another AI request.',
-				timestamp: new Date().toISOString(),
-			});
-			return;
-		}
-
-		// Only start the cooldown after authorization passed
-		this.aiRateLimitMap.set(client.id, now);
-		// 5. Moderate all AI prompts before sending them to Gemini.
+		let stage: 'permissions' | 'moderation' | 'stream' = 'permissions';
 		try {
-			const result = await this.moderationService.check(prompt);
+			// 3. Check whether this user is allowed to access the document
+			const canRead = await this.permissionsService.canReadDocument(user.id, documentId);
+			if (!this.isActiveAiRequest(job)) return;
+			if (!canRead) {
+				replyError('UNAUTHORIZED', 'You do not have permission to use AI for this document.');
+				return;
+			}
+			if (payload.mode === 'inline') {
+				const canEdit = await this.permissionsService.canEditDocument(user.id, documentId);
+				if (!this.isActiveAiRequest(job)) return;
+				if (!canEdit) {
+					replyError('UNAUTHORIZED', 'You do not have permission to apply inline AI.');
+					return;
+				}
+			}
 
-			console.log(
-				`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`
-			);
+			// 4. Rate limiting check
+		// One AI request every 5 seconds per socket
+		// The cooldown is now keyed by authenticated user, across sockets.
+			const now = Date.now();
+			const userId = user.id;
+			const lastRequestTime = this.aiRateLimitMap.get(userId);
+			if (lastRequestTime !== undefined && now - lastRequestTime < 5000) {
+				replyError('RATE_LIMIT_EXCEEDED', 'Please wait 5 seconds before sending another AI request.');
+				return;
+			}
+			// Only start the cooldown after authorization passed
+			this.aiRateLimitMap.set(userId, now);
+			// Remove expired entries without allowing reconnects to reset the cooldown.
+			const cooldownTimer = setTimeout(() => {
+				if (this.aiRateLimitMap.get(userId) === now) this.aiRateLimitMap.delete(userId);
+			}, 5000);
+			cooldownTimer.unref();
 
+			// 5. Moderate all AI prompts before sending them to Gemini.
+			stage = 'moderation';
+			const result = await this.moderationService.check(prompt, job.controller.signal);
+			if (!this.isActiveAiRequest(job)) return;
+			console.log(`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`);
 			if (result.blocked) {
-				client.emit('system:error', {
-					code: 'MODERATION_BLOCKED',
-					message: 'Your prompt was blocked by AI content moderation.',
-					timestamp: new Date().toISOString(),
-				});
-
+				replyError('MODERATION_BLOCKED', 'Your prompt was blocked by AI content moderation.');
 				// Stop here. Do not send the prompt to Gemini.
 				return;
 			}
-		} catch (error) {
-			console.error('[Moderation] Service error:', error);
 
-			client.emit('system:error', {
-				code: 'SYSTEM_ERROR',
-				message: 'AI moderation is temporarily unavailable.',
-				timestamp: new Date().toISOString(),
-			});
-
-			// Fail closed: do not send an unchecked prompt to Gemini.
-			return;
-		}
-
-		// 6. Execute the Gemini stream.
-		try {
-			await this.aiService.streamAiResponse(
-				prompt,
-				(chunkText: string, isComplete: boolean) => {
-					client.emit('ai:stream_chunk', {
-						documentId,
-						chunk: chunkText,
-						isComplete,
-					});
-				},
-			);
+			// 6. Execute the Gemini stream.
+			stage = 'stream';
+			await this.aiService.streamAiResponse(prompt, (chunkText, isComplete) => {
+				if (!this.isActiveAiRequest(job)) return;
+				client.emit('ai:stream_chunk', {
+					documentId, requestId, chunk: chunkText, isComplete,
+				});
+			}, job.controller.signal);
 		} catch (error: unknown) {
-			const message =
-				error instanceof Error
-					? error.message
-					: 'Error executing AI prompt stream.';
-
-			client.emit('system:error', {
-				code: 'AI_STREAM_ERROR',
-				message,
-				timestamp: new Date().toISOString(),
-			});
+			if (!this.isActiveAiRequest(job)) return;
+			if (stage === 'moderation') {
+				console.error('[Moderation] Service error:', error);
+				replyError('SYSTEM_ERROR', 'AI moderation is temporarily unavailable.');
+				// Fail closed: do not send an unchecked prompt to Gemini.
+			} else {
+				const message = error instanceof Error ? error.message : 'Error executing AI prompt stream.';
+				replyError(stage === 'stream' ? 'AI_STREAM_ERROR' : 'SYSTEM_ERROR', message);
+			}
+		} finally {
+			this.releaseAiRequest(job);
 		}
 	}
 
+	private isActiveAiRequest(job: ActiveAiRequest): boolean {
+		const session = this.documentService.getClientSession(job.client.id);
+		return !this.stopping && this.activeAiRequests.get(job.userId) === job
+			&& !job.controller.signal.aborted && job.client.connected
+			&& session?.userId === job.userId && session.documentId === job.documentId
+			&& job.client.rooms.has(job.documentId)
+			&& job.client.data.user?.expiresAt > Date.now();
+	}
+
+	private releaseAiRequest(job: ActiveAiRequest) {
+		clearTimeout(job.timer);
+		if (this.activeAiRequests.get(job.userId) === job) this.activeAiRequests.delete(job.userId);
+		if (this.socketAiRequests.get(job.client) === job) this.socketAiRequests.delete(job.client);
+	}
+
+	private cancelSocketAiRequest(client: DocumentSocket) {
+		const job = this.socketAiRequests.get(client);
+		if (!job) return;
+		this.releaseAiRequest(job);
+		job.controller.abort();
+	}
+
+	private isCurrentDocumentSession(
+		client: DocumentSocket,
+		session: NonNullable<ReturnType<DocumentService['getClientSession']>>,
+	): boolean {
+		if (this.stopping || !client.connected
+			|| this.documentService.getClientSession(client.id) !== session
+			|| !client.rooms.has(session.documentId)) return false;
+		const user = this.wsJwtAuthGuard.assertAuthenticated(client);
+		return user.id === session.userId;
+	}
+
+	// WorkspaceService calls this immediately after a successful membership removal.
+	revokeWorkspaceAccess(orgId: string, userId: string) {
+		const changedRooms = new Set<string>();
+		for (const client of this.server.sockets.sockets.values()) {
+			if (client.data.user?.id !== userId) continue;
+			// Also invalidate joins whose earlier membership lookup is still in flight.
+			this.joinAttempts.delete(client);
+			if (client.data.documentWorkspaceId !== orgId) continue;
+			this.cancelSocketAiRequest(client);
+			const documentId = this.documentService.removeClient(client.id);
+			delete client.data.documentWorkspaceId;
+			if (!documentId) continue;
+			client.leave(documentId);
+			changedRooms.add(documentId);
+			client.emit('system:error', {
+				code: 'ACCESS_REVOKED', documentId,
+				message: 'Your access to this workspace was removed.',
+			});
+		}
+		for (const documentId of changedRooms) this.broadcastPresence(documentId);
+	}
+
+	async onModuleDestroy() {
+		this.stopping = true;
+		for (const job of [...this.activeAiRequests.values()]) this.cancelSocketAiRequest(job.client);
+		for (const timer of this.expiryTimers.values()) clearTimeout(timer);
+		this.expiryTimers.clear();
+		for (const timer of this.pendingSaves.values()) clearTimeout(timer);
+		this.pendingSaves.clear();
+
+		// Flush before Prisma's onApplicationShutdown disconnects the database.
+		const end = Date.now() + 8000;
+		const drain = Promise.all([...this.pendingContents.keys()].map(async documentId => {
+			for (let attempt = 0; attempt < 4 && Date.now() < end && this.pendingContents.has(documentId); attempt++) {
+				try { await this.flushPendingSave(documentId); }
+				catch (error: unknown) { console.error(`[Shutdown Save Error] ${documentId}:`, error); }
+			}
+		}));
+		let deadline: NodeJS.Timeout | undefined;
+		try {
+			await Promise.race([drain, new Promise<void>(resolve => {
+				deadline = setTimeout(resolve, 8000);
+			})]);
+		} finally { clearTimeout(deadline); }
+		if (this.pendingContents.size) {
+			console.error('[Shutdown Save Error] Unsaved documents remain:', [...this.pendingContents.keys()]);
+		}
+	}
+
+	// HTTP and socket renames notify every editor viewing this document.
+	broadcastDocumentRename(documentId: string, title: string) {
+		this.server.to(documentId).emit('doc:rename', title);
+	}
 	private broadcastPresence(documentId: string) {
 		const activeUsers = this.documentService.getRoomPresences(documentId);
 

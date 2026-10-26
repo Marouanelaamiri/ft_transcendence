@@ -1,3 +1,4 @@
+import { editorTheme } from '../utils/editorTheme';
 import React from 'react';
 
 interface StreamViewProps {
@@ -20,8 +21,8 @@ export default function StreamView({
 
     aiCard: {
       padding: '16px',
-      backgroundColor: '#192029',
-      border: '1px solid #2B3543',
+      backgroundColor: editorTheme.surface,
+      border: `1px solid ${editorTheme.border}`,
       borderRadius: '12px',
       fontSize: '13px',
       lineHeight: '1.75',
@@ -37,13 +38,13 @@ export default function StreamView({
     emptyTitle: {
       fontSize: '14px',
       fontWeight: 600,
-      color: '#F2F3F7',
+      color: editorTheme.text,
       marginBottom: '8px',
     },
 
     emptySubtitle: {
       fontSize: '12px',
-      color: '#8B98AA',
+      color: editorTheme.muted,
       lineHeight: '1.5',
     },
   };
