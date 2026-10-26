@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react';
 
-// Shared colors keep both sidebars and the editor visually consistent.
 export const editorTheme = {
   background: '#15191e',
   surface: '#1c222a',
