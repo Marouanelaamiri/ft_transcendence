@@ -7,11 +7,14 @@ import {
 import { Role, InvitationStatus } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { randomUUID } from "crypto";
+import { DocumentGateway } from "../documents/document.gateway";
 
 @Injectable()
 export class WorkspaceService {
-  constructor(private readonly prisma: PrismaService) {}
-
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly documentGateway: DocumentGateway,
+  ) {}
   async getWorkspaces(userId: string) {
     const workspaces = await this.prisma.organization.findMany({
       where: {
@@ -230,6 +233,9 @@ export class WorkspaceService {
     if (result.count === 0) {
       throw new NotFoundException("Member not found in this workspace");
     }
+
+    // Stop existing document subscriptions only after the database removal succeeds.
+    this.documentGateway.revokeWorkspaceAccess(orgId, userId);
 
     return {
       message: "Member removed successfully",
