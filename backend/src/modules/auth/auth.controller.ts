@@ -18,6 +18,7 @@ import type { Request } from "express";
 @Controller("auth")
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
   @Post("register")
   @HttpCode(HttpStatus.CREATED)
   register(@Body() dto: RegisterDto) {
