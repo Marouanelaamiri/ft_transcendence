@@ -20,47 +20,61 @@ enum InvitationStatus {
   EXPIRED
 }
 
+// Actvity enum
+enum ActivityType {
+  WORKSPACE_CREATED
+  MEMBER_INVITED
+  MEMBER_REMOVED
+  MEMBER_ROLE_CHANGED
+  DOCUMENT_CREATED
+  DOCUMENT_RENAMED
+  DOCUMENT_EDITED
+}
+
 // Core account record
 model User {
-  id                String       @id @default(uuid())
-  name              String       //aykassim add name to register page
-  email             String       @unique
-  passwordHash      String
-  twoFactorSecret   String?
-  twoFactorEnabled  Boolean      @default(false)
-  avatarUrl         String?
-  documents         Document[]    // Links to Person 1's Document model
-  messages          Message[]     // Links to Person 1's Message model
-  memberships       Membership[] 
+  id               String       @id @default(uuid())
+  name             String //aykassim add name to register page
+  email            String       @unique
+  passwordHash     String
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean      @default(false)
+  avatarUrl        String?
+  documents        Document[] // Links to Person 1's Document model
+  messages         Message[] // Links to Person 1's Message model
+  memberships      Membership[]
+  activities       Activity[]   @relation("ActivityActor")
 }
 
 // Isolated workspaces/teamspaces
 model Organization {
-  id          String       @id @default(uuid())
-  name        String
-  icon        String       @default("folder")
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @default(now()) @updatedAt
+  id        String   @id @default(uuid())
+  name      String
+  icon      String   @default("folder")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
-  documents   Document[]   // Links to Person 1's Document model
-  messages    Message[]    // Links to Person 1's Message model
+  documents   Document[] // Links to Person 1's Document model
+  messages    Message[] // Links to Person 1's Message model
   memberships Membership[]
   invitations Invitation[]
+  activities  Activity[]
 }
 
 // Workspace text data managed by Person 1's Real-Time Gateway
 model Document {
-  id          String       @id @default(uuid())
-  title       String
-  content     String
-  updatedAt   DateTime     @updatedAt
-  authorId    String
-  author      User         @relation(fields: [authorId], references: [id])
-  orgId       String
+  id           String       @id @default(uuid())
+  title        String
+  content      String
+  updatedAt    DateTime     @updatedAt
+  authorId     String
+  author       User         @relation(fields: [authorId], references: [id])
+  orgId        String
   organization Organization @relation(fields: [orgId], references: [id])
-  
+
   // Link to revisions
-  revisions    DocumentRevision[]
+  revisions  DocumentRevision[]
+  activities Activity[]
 }
 
 // --- NEW: Document history tracking ---
@@ -74,25 +88,25 @@ model DocumentRevision {
 
 // Real-time chat history managed by Person 1's Socket Hub
 model Message {
-  id          String       @id @default(uuid())
-  content     String
-  createdAt   DateTime     @default(now())
-  senderId    String
-  sender      User         @relation(fields: [senderId], references: [id])
-  orgId       String
+  id           String       @id @default(uuid())
+  content      String
+  createdAt    DateTime     @default(now())
+  senderId     String
+  sender       User         @relation(fields: [senderId], references: [id])
+  orgId        String
   organization Organization @relation(fields: [orgId], references: [id])
 }
 
 // Join table linking User and Organization to enforce Role-Based Access Control (RBAC)
 model Membership {
-  id          String       @id @default(uuid())
-  role        Role         @default(VIEWER)
-  createdAt   DateTime     @default(now())
+  id        String   @id @default(uuid())
+  role      Role     @default(VIEWER)
+  createdAt DateTime @default(now())
 
-  userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  orgId       String
+  orgId        String
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
 
   // A user can only have one membership per organization.
@@ -100,10 +114,10 @@ model Membership {
 }
 
 model Invitation {
-  id        String           @id @default(uuid())
-  email     String
-  role      Role             @default(VIEWER)
-  status    InvitationStatus @default(PENDING)
+  id     String           @id @default(uuid())
+  email  String
+  role   Role             @default(VIEWER)
+  status InvitationStatus @default(PENDING)
 
   token     String   @unique
   expiresAt DateTime
@@ -111,4 +125,25 @@ model Invitation {
 
   orgId        String
   organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+}
+
+model Activity {
+  id        String       @id @default(uuid())
+  type      ActivityType
+  createdAt DateTime     @default(now())
+
+  actorId String
+  actor   User   @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  orgId        String?
+  organization Organization? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+
+  documentId String?
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  metadata Json?
+
+  @@index([orgId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([type, createdAt])
 }
