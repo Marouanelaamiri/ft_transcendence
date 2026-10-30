@@ -15,6 +15,8 @@ import WorkspaceDetails from "./features/workspace/pages/WorkspaceDetails";
 import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 // [END]
 import LiveEditor from "./features/documents/components/realtime";
+import AuthLayout from "./pages/auth/AuthLayout";
+import RegisterSuccess from "./pages/auth/RegisterSuccess";
 
 const routes = createBrowserRouter([
   {
@@ -22,12 +24,21 @@ const routes = createBrowserRouter([
     element: <Navigate to="/login" replace />,
   },
   {
-    path: "/login",
-    element: <Login />,
-  },
-  {
-    path: "/register",
-    element: <Register />,
+    element: <AuthLayout />,
+    children: [
+      {
+        path: "/login",
+        element: <Login />,
+      },
+      {
+        path: "/register",
+        element: <Register />,
+      },
+      {
+        path: "/register/success",
+        element: <RegisterSuccess />,
+      },
+    ],
   },
   {
     path: "/workspace/invitations/:token/accept",
