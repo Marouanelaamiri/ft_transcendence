@@ -7,11 +7,13 @@ export default function Register() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const { isAuthenticated } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConf, setShowPasswordConf] = useState(false);
   const navigate = useNavigate();
 
   useEffect(
     function () {
-      if (isAuthenticated) navigate("/dashbord", { replace: true });
+      if (isAuthenticated) navigate("/workspace", { replace: true });
     },
     [isAuthenticated, navigate],
   );
@@ -63,7 +65,7 @@ export default function Register() {
         throw new Error(data.message || "Registration failed");
       }
 
-      setSuccess("Account created successfully!");
+      navigate("/register/success", { replace: true });
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
@@ -74,112 +76,150 @@ export default function Register() {
   }
 
   return (
-    <main className="flex items-center justify-center min-h-screen bg-slate-400 px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="max-w-md space-y-5 rounded-md bg-white p-8 shadow-lg"
-      >
-        <div className="text-center">
-          <h1 className="text-slate-900 text-3xl font-bold">
-            Create your account
-          </h1>
-          <p className="text-slate-500 mt-4 text-sm">
-            Start using DocFlow today
-          </p>
-        </div>
-        <div>
-          <label
-            htmlFor="name"
-            className="text-slate-700 mb-3 font-medium block"
-          >
-            Name
-          </label>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex w-full max-w-md flex-col"
+    >
+      {/* Header */}
+      <div className="mb-8">
+        <h2 className="text-3xl font-bold tracking-tight text-[#F2F3F7] md:text-4xl">
+          Create your account.
+        </h2>
+
+        <p className="mt-3 text-sm leading-6 text-[#ABB7C9]">
+          Start using DocFlow today.
+        </p>
+      </div>
+
+      {/* Name */}
+      <div className="mb-5 flex flex-col gap-2">
+        <label htmlFor="name" className="text-sm font-medium text-[#F2F3F7]">
+          Full name
+        </label>
+
+        <input
+          type="text"
+          name="name"
+          id="name"
+          placeholder="Your name"
+          autoComplete="name"
+          className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
+        />
+      </div>
+
+      {/* Email */}
+      <div className="mb-5 flex flex-col gap-2">
+        <label htmlFor="email" className="text-sm font-medium text-[#F2F3F7]">
+          Email address
+        </label>
+
+        <input
+          type="email"
+          name="email"
+          id="email"
+          placeholder="you@example.com"
+          autoComplete="email"
+          className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
+        />
+      </div>
+
+      {/* Password */}
+      <div className="mb-6 flex flex-col gap-2">
+        <label
+          htmlFor="password"
+          className="text-sm font-medium text-[#F2F3F7]"
+        >
+          Password
+        </label>
+
+        <div className="relative">
           <input
-            type="text"
-            name="name"
-            id="name"
-            placeholder="Your name"
-            required
-            className="w-full rounded-lg border-slate-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-slate-700"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="email"
-            className="text-slate-700 mb-3 font-medium block"
-          >
-            Email
-          </label>
-          <input
-            type="email"
-            name="email"
-            id="email"
-            placeholder="you@example.com"
-            required
-            className="w-full rounded-lg border-slate-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-slate-700"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="password"
-            className="text-slate-700 mb-3 font-medium block"
-          >
-            Password
-          </label>
-          <input
-            type="password"
+            type={showPassword ? "text" : "password"}
             name="password"
             id="password"
-            placeholder="Create a password"
-            minLength={8}
-            required
-            className="w-full rounded-lg border-slate-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-slate-700"
+            placeholder="Enter your password"
+            autoComplete="current-password"
+            className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-16 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
           />
-        </div>
-        <div>
-          <label
-            htmlFor="passwordConf"
-            className="text-slate-700 mb-3 font-medium block"
+
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-[#ABB7C9] transition hover:text-white"
           >
-            Confirm Password
-          </label>
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        </div>
+      </div>
+
+      {/* Confirm password */}
+      <div className="mb-6 flex flex-col gap-2">
+        <label
+          htmlFor="passwordConf"
+          className="text-sm font-medium text-[#F2F3F7]"
+        >
+          Confirm password
+        </label>
+
+        <div className="relative">
           <input
-            type="password"
+            type={showPasswordConf ? "text" : "password"}
             name="passwordConf"
             id="passwordConf"
             placeholder="Confirm your password"
-            minLength={8}
-            required
-            className="w-full rounded-lg border-slate-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-slate-700"
+            autoComplete="new-password"
+            className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-16 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
           />
-        </div>
-        {error && (
-          <p role="alert" className="text-sm text-red-600">
-            {error}
-          </p>
-        )}
 
-        {success && (
-          <p role="status" className="text-sm text-green-600">
-            {success}
-          </p>
-        )}
-        <button
-          type="submit"
-          className="w-full rounded-lg bg-indigo-600 py-3 font-semibold text-white transition hover:bg-indigo-700"
-        >
-          Create Account
-        </button>
-        <p className=" text-center text-slate-600">
-          Already have an account.
-          <Link
-            to="/login"
-            className="font-medium mx-5 text-indigo-600 hover:underline"
+          <button
+            type="button"
+            onClick={() => setShowPasswordConf((prev) => !prev)}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-sm text-[#ABB7C9] transition hover:text-white"
           >
-            Sign in
-          </Link>
+            {showPasswordConf ? "Hide" : "Show"}
+          </button>
+        </div>
+      </div>
+
+      {/* Error message */}
+      {error && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+        >
+          {error}
         </p>
-      </form>
-    </main>
+      )}
+
+      {/* Success message */}
+      {success && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400"
+        >
+          {success}
+        </p>
+      )}
+
+      {/* Submit button */}
+      <button
+        type="submit"
+        className="mt-2 flex w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-900/20 transition duration-200 hover:bg-[linear-gradient(135deg,#9168ff,#7048ff)] hover:shadow-purple-900/30"
+      >
+        Create account
+      </button>
+
+      {/* Login link */}
+      <p className="mt-8 text-center text-sm text-[#ABB7C9]">
+        Already have an account?{" "}
+        <Link
+          to="/login"
+          className="font-semibold text-[#B99DFF] transition hover:text-[#A88AFF] hover:underline"
+        >
+          Sign in
+        </Link>
+      </p>
+    </form>
   );
 }

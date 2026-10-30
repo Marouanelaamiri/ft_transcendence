@@ -8,7 +8,6 @@ import { UsersModule } from "./modules/users/users.module";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard } from "@nestjs/throttler";
-import { ActivityModule } from './modules/activity/activity.module';
 
 @Module({
   imports: [
@@ -25,7 +24,6 @@ import { ActivityModule } from './modules/activity/activity.module';
     WorkspaceModule,
     AuthModule,
     UsersModule,
-    ActivityModule,
   ],
   controllers: [],
   providers: [
