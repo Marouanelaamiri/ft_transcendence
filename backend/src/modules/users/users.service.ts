@@ -1,7 +1,12 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
 import { UpdateUserDto } from "./dto/updateUser.dto";
 import { Prisma } from "@prisma/client";
+import { fileTypeFromBuffer } from "file-type";
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -47,5 +52,71 @@ export class UsersService {
 
       throw error;
     }
+  }
+
+  async uploadAvatar(userId: string, file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException("Please upload an image.");
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    const fileType = await fileTypeFromBuffer(file.buffer);
+
+    if (
+      !fileType ||
+      !allowedTypes.includes(fileType.mime) ||
+      file.mimetype !== fileType.mime
+    ) {
+      throw new BadRequestException(
+        "Only valid JPEG, PNG and WebP images are allowed.",
+      );
+    }
+
+    return this.prisma.userAvatar.upsert({
+      where: { userId },
+      create: {
+        userId,
+        data: file.buffer,
+        mimeType: file.mimetype,
+        size: file.size,
+      },
+      update: {
+        data: file.buffer,
+        mimeType: file.mimetype,
+        size: file.size,
+      },
+      select: {
+        id: true,
+        mimeType: true,
+        size: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async getAvatar(userId: string) {
+    const avatar = await this.prisma.userAvatar.findUnique({
+      where: { userId },
+    });
+
+    if (!avatar) {
+      throw new NotFoundException("Avatar not found.");
+    }
+
+    return avatar;
+  }
+
+  async deleteAvatar(userId: string) {
+    const avatar = await this.prisma.userAvatar.findUnique({
+      where: { userId },
+    });
+
+    if (!avatar) {
+      throw new NotFoundException("Avatar not found.");
+    }
+
+    await this.prisma.userAvatar.delete({ where: { userId } });
+
+    return { message: "Avatar deleted successfully." };
   }
 }
