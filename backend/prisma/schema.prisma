@@ -40,10 +40,22 @@ model User {
   twoFactorSecret  String?
   twoFactorEnabled Boolean      @default(false)
   avatarUrl        String?
+  avatar           UserAvatar?
   documents        Document[] // Links to Person 1's Document model
   messages         Message[] // Links to Person 1's Message model
   memberships      Membership[]
   activities       Activity[]   @relation("ActivityActor")
+}
+
+model UserAvatar {
+  id        String   @id @default(uuid())
+  data      Bytes
+  mimeType  String
+  size      Int
+  updatedAt DateTime @updatedAt
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // Isolated workspaces/teamspaces

@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { API_BASE_URL } from "../../features/workspace/config/api";
+import { useAuth } from "../../../context/AuthContext";
+import { API_BASE_URL } from "../../workspace/config/api";
 
 export default function Register() {
   const [error, setError] = useState("");

@@ -4,8 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 /// [END]  iaskour imports
 
-import { useAuth } from "../../context/AuthContext";
-import { API_BASE_URL } from "../../features/workspace/config/api";
+import { useAuth } from "../../../context/AuthContext";
+import { API_BASE_URL } from "../../workspace/config/api";
 
 export default function Login() {
   const [error, setError] = useState("");

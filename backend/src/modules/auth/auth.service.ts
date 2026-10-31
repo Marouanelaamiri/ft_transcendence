@@ -45,6 +45,7 @@ export class AuthService {
         name: true,
         email: true,
         avatarUrl: true,
+        twoFactorEnabled: true,
       },
     });
   }
@@ -100,6 +101,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         avatarUrl: user.avatarUrl,
+        twoFactorEnabled: user.twoFactorEnabled,
       },
     };
   }
@@ -112,6 +114,7 @@ export class AuthService {
         name: true,
         email: true,
         avatarUrl: true,
+        twoFactorEnabled: true,
       },
     });
   }
@@ -243,5 +246,40 @@ export class AuthService {
     return {
       message: "Two-factor authentication disabled successfully.",
     };
+  }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found.");
+    }
+
+    const passwordMatches = await argon2.verify(
+      user.passwordHash,
+      currentPassword,
+    );
+
+    if (!passwordMatches) {
+      throw new UnauthorizedException("Current password is incorrect.");
+    }
+
+    const newHash = await argon2.hash(newPassword, {
+      type: argon2.argon2id,
+    });
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: newHash },
+    });
+
+    return { message: "Password updated successfully." };
   }
 }
