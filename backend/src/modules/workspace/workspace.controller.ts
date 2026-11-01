@@ -115,8 +115,12 @@ export class WorkspaceController {
   //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Delete(":id/members/:userId")
-  removeMember(@Param("id") id: string, @Param("userId") userId: string) {
-    return this.workspaceService.removeMember(id, userId);
+  removeMember(
+    @Param("id") id: string, 
+    @Param("userId") userId: string,
+    @Req() req: AuthenticatedRequest
+  ) {
+    return this.workspaceService.removeMember(id, userId, req.user.userId);
   }
 
   //   @UseGuards(AdminGuard)
@@ -126,15 +130,20 @@ export class WorkspaceController {
     @Param("id") id: string,
     @Param("userId") userId: string,
     @Body() body: ChangeMemberRoleDto,
+    @Req() req: AuthenticatedRequest
   ) {
-    return this.workspaceService.changeMemberRole(id, userId, body.role);
+    return this.workspaceService.changeMemberRole(id, userId, body.role, req.user.userId);
   }
 
   //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Post(":id/invitations")
-  inviteMember(@Param("id") id: string, @Body() body: InviteMemberDto) {
-    return this.workspaceService.inviteMember(id, body.email, body.role);
+  inviteMember(
+    @Param("id") id: string, 
+    @Body() body: InviteMemberDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.workspaceService.inviteMember(id, body.email, body.role, req.user.userId);
   }
 
   @Get("invitations/:token/preview")

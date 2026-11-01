@@ -6,7 +6,14 @@ import {
 import { PrismaService } from "prisma/prisma.service";
 import { UpdateUserDto } from "./dto/updateUser.dto";
 import { Prisma } from "@prisma/client";
-import { fileTypeFromBuffer } from "file-type";
+
+/// [start] iaskour 
+/// from this 
+// import { fileTypeFromBuffer } from "file-type";
+/// to this :
+import { fromBuffer } from "file-type";
+/// [end]
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -60,7 +67,12 @@ export class UsersService {
     }
 
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    const fileType = await fileTypeFromBuffer(file.buffer);
+
+    /// [start] iaskour
+    /// from this 
+    // const fileType = await fileTypeFromBuffer(file.buffer);
+    /// to this :
+    const fileType = await fromBuffer(file.buffer);
 
     if (
       !fileType ||
