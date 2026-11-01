@@ -18,6 +18,9 @@ import LiveEditor from "./features/documents/components/realtime";
 import AuthLayout from "./features/auth/layouts/AuthLayout";
 import RegisterSuccess from "./features/auth/pages/RegisterSuccess";
 import ProfileSettings from "./features/account/pages/ProfileSettings";
+import ForgotPassword from "./features/auth/pages/ForgotPassword";
+import ResetPassword from "./features/auth/pages/ResetPassword";
+import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
 
 const routes = createBrowserRouter([
   {
@@ -38,6 +41,18 @@ const routes = createBrowserRouter([
       {
         path: "/register/success",
         element: <RegisterSuccess />,
+      },
+      {
+        path: "/forgot-password",
+        element: <ForgotPassword />,
+      },
+      {
+        path: "/reset-password",
+        element: <ResetPassword />,
+      },
+      {
+        path: "/two-factor-login",
+        element: <TwoFactorLogin />,
       },
     ],
   },

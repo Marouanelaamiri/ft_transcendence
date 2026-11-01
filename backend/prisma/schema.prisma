@@ -41,10 +41,23 @@ model User {
   twoFactorEnabled Boolean      @default(false)
   avatarUrl        String?
   avatar           UserAvatar?
+  passwordResetTokens PasswordResetToken[]
   documents        Document[] // Links to Person 1's Document model
   messages         Message[] // Links to Person 1's Message model
   memberships      Membership[]
   activities       Activity[]   @relation("ActivityActor")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model UserAvatar {
