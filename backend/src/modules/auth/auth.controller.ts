@@ -10,11 +10,16 @@ import {
 } from "@nestjs/common";
 
 import { AuthService } from "./auth.service";
+
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
+import { ChangePasswordDto } from "./dto/changePassword.dto";
+import { VerifyTwoFactorDto } from "./dto/verifyTwoFactor.dto";
+import { ForgotPasswordDto } from "./dto/forgotPassword.dto";
+import { ResetPasswordDto } from "./dto/resetPassword.dto";
+
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import type { Request } from "express";
-import { VerifyTwoFactorDto } from "./dto/verifyTwoFactor.dto";
 import { Throttle } from "@nestjs/throttler";
 
 @Controller("auth")
@@ -64,5 +69,32 @@ export class AuthController {
   disableTwoFactor(@Req() req: Request, @Body() dto: VerifyTwoFactorDto) {
     const user = req.user as { userId: string };
     return this.authService.disableTwoFactor(user.userId, dto.code);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("change-password")
+  changePassword(@Req() req: Request, @Body() dto: ChangePasswordDto) {
+    const user = req.user as { userId: string };
+
+    return this.authService.changePassword(
+      user.userId,
+      dto.currentPassword,
+      dto.newPassword,
+    );
+  }
+
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post("forgot-password")
+  @HttpCode(HttpStatus.OK)
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(dto.email);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("reset-password")
+  @HttpCode(HttpStatus.OK)
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.authService.resetPassword(dto.token, dto.newPassword);
   }
 }

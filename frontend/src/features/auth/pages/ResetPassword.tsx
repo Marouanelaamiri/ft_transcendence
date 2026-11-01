@@ -1,22 +1,20 @@
-import { FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { API_BASE_URL } from "../../features/workspace/config/api";
+import { FormEvent, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { resetPassword } from "../services/authService";
 
-export default function Register() {
+export default function ResetPassword() {
+  const [searchParams] = useSearchParams();
+
+  const token = searchParams.get("token");
+
+  const [password, setPassword] = useState("");
+  const [passwordConf, setPasswordConf] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const { isAuthenticated } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConf, setShowPasswordConf] = useState(false);
-  const navigate = useNavigate();
-
-  useEffect(
-    function () {
-      if (isAuthenticated) navigate("/workspace", { replace: true });
-    },
-    [isAuthenticated, navigate],
-  );
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,54 +22,41 @@ export default function Register() {
     setError("");
     setSuccess("");
 
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get("name");
-    const email = formData.get("email");
-    const password = formData.get("password");
-    const passwordConf = formData.get("passwordConf");
+    if (!token) {
+      setError("Invalid or missing reset link.");
+      return;
+    }
 
-    if (
-      typeof name !== "string" ||
-      typeof email !== "string" ||
-      typeof password !== "string" ||
-      typeof passwordConf !== "string"
-    ) {
+    if (!password || !passwordConf) {
       setError("Please fill in all fields.");
       return;
     }
 
-    if (!name.trim() || !email.trim() || !password || !passwordConf) {
-      setError("Please fill in all fields.");
-      return;
-    }
     if (password.length < 8) {
       setError("Password must contain at least 8 characters.");
       return;
     }
+
     if (password !== passwordConf) {
       setError("Passwords do not match.");
       return;
     }
 
+    setIsLoading(true);
+
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Registration failed");
-      }
-
-      navigate("/register/success", { replace: true });
+      const data = await resetPassword(token, password);
+      setSuccess(data.message);
+      setPassword("");
+      setPasswordConf("");
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("Something went wrong");
+        setError("Something went wrong. Please try again.");
       }
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -81,56 +66,31 @@ export default function Register() {
       noValidate
       className="flex w-full max-w-md flex-col"
     >
-      {/* Header */}
-      <div className="mb-8">
+      <div className="mb-10">
         <h2 className="text-3xl font-bold tracking-tight text-[#F2F3F7] md:text-4xl">
-          Create your account.
+          Create a new password.
         </h2>
 
         <p className="mt-3 text-sm leading-6 text-[#ABB7C9]">
-          Start using DocFlow today.
+          Choose a strong password to secure your DocFlow account.
         </p>
       </div>
 
-      {/* Name */}
-      <div className="mb-5 flex flex-col gap-2">
-        <label htmlFor="name" className="text-sm font-medium text-[#F2F3F7]">
-          Full name
-        </label>
+      {!token && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+        >
+          Invalid or missing reset link. Please request a new one.
+        </p>
+      )}
 
-        <input
-          type="text"
-          name="name"
-          id="name"
-          placeholder="Your name"
-          autoComplete="name"
-          className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
-        />
-      </div>
-
-      {/* Email */}
-      <div className="mb-5 flex flex-col gap-2">
-        <label htmlFor="email" className="text-sm font-medium text-[#F2F3F7]">
-          Email address
-        </label>
-
-        <input
-          type="email"
-          name="email"
-          id="email"
-          placeholder="you@example.com"
-          autoComplete="email"
-          className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
-        />
-      </div>
-
-      {/* Password */}
       <div className="mb-6 flex flex-col gap-2">
         <label
           htmlFor="password"
           className="text-sm font-medium text-[#F2F3F7]"
         >
-          Password
+          New password
         </label>
 
         <div className="relative">
@@ -138,8 +98,10 @@ export default function Register() {
             type={showPassword ? "text" : "password"}
             name="password"
             id="password"
-            placeholder="Enter your password"
-            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your new password"
+            autoComplete="new-password"
             className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-16 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
           />
 
@@ -153,13 +115,12 @@ export default function Register() {
         </div>
       </div>
 
-      {/* Confirm password */}
       <div className="mb-6 flex flex-col gap-2">
         <label
           htmlFor="passwordConf"
           className="text-sm font-medium text-[#F2F3F7]"
         >
-          Confirm password
+          Confirm new password
         </label>
 
         <div className="relative">
@@ -167,7 +128,9 @@ export default function Register() {
             type={showPasswordConf ? "text" : "password"}
             name="passwordConf"
             id="passwordConf"
-            placeholder="Confirm your password"
+            value={passwordConf}
+            onChange={(e) => setPasswordConf(e.target.value)}
+            placeholder="Confirm your new password"
             autoComplete="new-password"
             className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-16 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
           />
@@ -182,7 +145,6 @@ export default function Register() {
         </div>
       </div>
 
-      {/* Error message */}
       {error && (
         <p
           role="alert"
@@ -192,7 +154,6 @@ export default function Register() {
         </p>
       )}
 
-      {/* Success message */}
       {success && (
         <p
           role="status"
@@ -202,22 +163,21 @@ export default function Register() {
         </p>
       )}
 
-      {/* Submit button */}
       <button
         type="submit"
-        className="mt-2 flex w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-900/20 transition duration-200 hover:bg-[linear-gradient(135deg,#9168ff,#7048ff)] hover:shadow-purple-900/30"
+        disabled={isLoading || !token || !!success}
+        className="mt-2 flex w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-900/20 transition duration-200 hover:bg-[linear-gradient(135deg,#9168ff,#7048ff)] hover:shadow-purple-900/30 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Create account
+        {isLoading ? "Resetting password..." : "Reset password"}
       </button>
 
-      {/* Login link */}
       <p className="mt-8 text-center text-sm text-[#ABB7C9]">
-        Already have an account?{" "}
+        Remember your password?{" "}
         <Link
           to="/login"
           className="font-semibold text-[#B99DFF] transition hover:text-[#A88AFF] hover:underline"
         >
-          Sign in
+          Back to sign in
         </Link>
       </p>
     </form>
