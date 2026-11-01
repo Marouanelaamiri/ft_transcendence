@@ -104,7 +104,7 @@ export default function WorkspaceMembers({members, currentUserId, currentUserRol
             </label>
             {/* MEMBERS TABLE */}
             <div className="df-members-table-container">
-                <table className="df-members-table ">
+                <table className="df-members-table df-workspace-members-table">
                     <thead>
                         <tr>
                             <th>Member</th>
@@ -122,7 +122,7 @@ export default function WorkspaceMembers({members, currentUserId, currentUserRol
                                 <tr key={member.id}>
                                     <td>
                                         <div className="df-member-info">
-                                             <div className="df-member-avatat">
+                                             <div className="df-member-avatar">
                                                 {initials}
                                              </div>
                                              <div className="df-member-details">

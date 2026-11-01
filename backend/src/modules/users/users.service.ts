@@ -7,6 +7,7 @@ import { PrismaService } from "prisma/prisma.service";
 import { UpdateUserDto } from "./dto/updateUser.dto";
 import { Prisma } from "@prisma/client";
 import { fileTypeFromBuffer } from "file-type";
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
