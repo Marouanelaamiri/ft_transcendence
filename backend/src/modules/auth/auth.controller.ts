@@ -10,20 +10,28 @@ import {
 } from "@nestjs/common";
 
 import { AuthService } from "./auth.service";
+
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
+import { ChangePasswordDto } from "./dto/changePassword.dto";
+import { VerifyTwoFactorDto } from "./dto/verifyTwoFactor.dto";
+
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import type { Request } from "express";
+import { Throttle } from "@nestjs/throttler";
 
 @Controller("auth")
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("register")
   @HttpCode(HttpStatus.CREATED)
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("login")
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto) {
@@ -33,6 +41,44 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get("me")
   getMe(@Req() req: Request) {
-    return req.user;
+    const user = req.user as { userId: string };
+    return this.authService.getMe(user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("2fa/setup")
+  enableTwoFactor(@Req() req: Request) {
+    const user = req.user as { userId: string };
+    return this.authService.enableTwoFactor(user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("2fa/verify")
+  verifyTwoFactor(@Req() req: Request, @Body() dto: VerifyTwoFactorDto) {
+    const user = req.user as { userId: string };
+    return this.authService.verifyTwoFactor(user.userId, dto.code);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("2fa/disable")
+  disableTwoFactor(@Req() req: Request, @Body() dto: VerifyTwoFactorDto) {
+    const user = req.user as { userId: string };
+    return this.authService.disableTwoFactor(user.userId, dto.code);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("change-password")
+  changePassword(@Req() req: Request, @Body() dto: ChangePasswordDto) {
+    const user = req.user as { userId: string };
+
+    return this.authService.changePassword(
+      user.userId,
+      dto.currentPassword,
+      dto.newPassword,
+    );
   }
 }
