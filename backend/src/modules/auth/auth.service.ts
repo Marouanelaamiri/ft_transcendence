@@ -10,14 +10,18 @@ import * as argon2 from "argon2";
 import { LoginDto } from "./dto/login.dto";
 import { JwtService } from "@nestjs/jwt";
 
+import { MailService } from "../mail/mail.service";
+
 import { generateSecret, generateURI, verify } from "otplib";
 import * as QRCode from "qrcode";
+import { createHash, randomBytes } from "crypto";
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private mailService: MailService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -45,6 +49,7 @@ export class AuthService {
         name: true,
         email: true,
         avatarUrl: true,
+        twoFactorEnabled: true,
       },
     });
   }
@@ -100,6 +105,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         avatarUrl: user.avatarUrl,
+        twoFactorEnabled: user.twoFactorEnabled,
       },
     };
   }
@@ -112,6 +118,7 @@ export class AuthService {
         name: true,
         email: true,
         avatarUrl: true,
+        twoFactorEnabled: true,
       },
     });
   }
@@ -242,6 +249,108 @@ export class AuthService {
 
     return {
       message: "Two-factor authentication disabled successfully.",
+    };
+  }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found.");
+    }
+
+    const passwordMatches = await argon2.verify(
+      user.passwordHash,
+      currentPassword,
+    );
+
+    if (!passwordMatches) {
+      throw new UnauthorizedException("Current password is incorrect.");
+    }
+
+    const newHash = await argon2.hash(newPassword, {
+      type: argon2.argon2id,
+    });
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: newHash },
+    });
+
+    return { message: "Password updated successfully." };
+  }
+
+  async forgotPassword(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) {
+      return {
+        message: "If the account exists, a reset link will be generated.",
+      };
+    }
+
+    const token = randomBytes(32).toString("hex");
+
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
+    await this.prisma.passwordResetToken.deleteMany({
+      where: { userId: user.id },
+    });
+
+    await this.prisma.passwordResetToken.create({
+      data: {
+        tokenHash,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      },
+    });
+
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+
+    // console.log("Password reset link:", resetLink);
+    await this.mailService.sendPasswordResetEmail(user.email, resetLink);
+    
+    return {
+      message: "If the account exists, a reset link will be generated.",
+    };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
+    const resetToken = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+    });
+
+    if (!resetToken || resetToken.expiresAt < new Date()) {
+      throw new UnauthorizedException("Invalid or expired reset link.");
+    }
+
+    const newHash = await argon2.hash(newPassword, {
+      type: argon2.argon2id,
+    });
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: resetToken.userId },
+        data: { passwordHash: newHash },
+      }),
+      this.prisma.passwordResetToken.deleteMany({
+        where: { userId: resetToken.userId },
+      }),
+    ]);
+
+    return {
+      message: "Password reset successfully.",
     };
   }
 }

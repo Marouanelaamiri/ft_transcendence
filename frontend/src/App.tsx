@@ -5,8 +5,8 @@ import {
   RouterProvider,
 } from "react-router-dom";
 
-import Register from "./pages/auth/Register";
-import Login from "./pages/auth/Login";
+import Register from "./features/auth/pages/Register";
+import Login from "./features/auth/pages/Login";
 import ProtectedRoute from "./pages/ProtectedRoute";
 
 // [START]  iaskour imports
@@ -15,8 +15,12 @@ import WorkspaceDetails from "./features/workspace/pages/WorkspaceDetails";
 import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 // [END]
 import LiveEditor from "./features/documents/components/realtime";
-import AuthLayout from "./pages/auth/AuthLayout";
-import RegisterSuccess from "./pages/auth/RegisterSuccess";
+import AuthLayout from "./features/auth/layouts/AuthLayout";
+import RegisterSuccess from "./features/auth/pages/RegisterSuccess";
+import ProfileSettings from "./features/account/pages/ProfileSettings";
+import ForgotPassword from "./features/auth/pages/ForgotPassword";
+import ResetPassword from "./features/auth/pages/ResetPassword";
+import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
 
 const routes = createBrowserRouter([
   {
@@ -38,6 +42,18 @@ const routes = createBrowserRouter([
         path: "/register/success",
         element: <RegisterSuccess />,
       },
+      {
+        path: "/forgot-password",
+        element: <ForgotPassword />,
+      },
+      {
+        path: "/reset-password",
+        element: <ResetPassword />,
+      },
+      {
+        path: "/two-factor-login",
+        element: <TwoFactorLogin />,
+      },
     ],
   },
   {
@@ -54,6 +70,10 @@ const routes = createBrowserRouter([
       {
         path: "/workspace/:id",
         element: <WorkspaceDetails />,
+      },
+      {
+        path: "/account/settings/profile",
+        element: <ProfileSettings />,
       },
       // [START] added by malaamir for live editor
       {

@@ -4,7 +4,7 @@ import {
   BadRequestException,
   ForbiddenException,
 } from "@nestjs/common";
-import { Role, InvitationStatus } from "@prisma/client";
+import { Role, InvitationStatus, ActivityType } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { randomUUID } from "crypto";
 import { DocumentGateway } from "../documents/document.gateway";
@@ -26,10 +26,10 @@ export class WorkspaceService {
       },
       include: {
         _count: {
-            select: {
-                memberships: true,
-                documents: true,
-            }
+          select: {
+            memberships: true,
+            documents: true,
+          },
         },
         memberships: {
           orderBy: { createdAt: "asc" },
@@ -37,43 +37,41 @@ export class WorkspaceService {
             userId: true,
             role: true,
             user: {
-                select: {
-                    name: true,
-                },
+              select: {
+                name: true,
+              },
             },
           },
         },
       },
     });
     return workspaces.map((workspace) => {
-        const currentMember = workspace.memberships.find((membership) => membership.userId === userId);
-        const memberInitials = workspace.memberships
-            .slice(0, 3)
-            .map((member)=>{
-                const words = member.user.name.trim().split(/\s+/).filter(Boolean);
-                if (words.length === 0){
-                    return "?";
-                }
-                if (words.length === 1){
-                    return words[0][0].slice(0, 2).toUpperCase();
-                }
-                
-                return (
-                    words[0][0] + words[words.length - 1][0]
-                ).toUpperCase();
-            });
-        return {
-            id: workspace.id,
-            name: workspace.name,
-            icon: workspace.icon,
-            createdAt: workspace.createdAt,
-            updatedAt: workspace.updatedAt,
-            role: currentMember?.role,
+      const currentMember = workspace.memberships.find(
+        (membership) => membership.userId === userId,
+      );
+      const memberInitials = workspace.memberships.slice(0, 3).map((member) => {
+        const words = member.user.name.trim().split(/\s+/).filter(Boolean);
+        if (words.length === 0) {
+          return "?";
+        }
+        if (words.length === 1) {
+          return words[0][0].slice(0, 2).toUpperCase();
+        }
 
-            membersCount: workspace._count.memberships,
-            documentsCount: workspace._count.documents,
-            memberInitials,
-        };
+        return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+      });
+      return {
+        id: workspace.id,
+        name: workspace.name,
+        icon: workspace.icon,
+        createdAt: workspace.createdAt,
+        updatedAt: workspace.updatedAt,
+        role: currentMember?.role,
+
+        membersCount: workspace._count.memberships,
+        documentsCount: workspace._count.documents,
+        memberInitials,
+      };
     });
   }
 
@@ -84,42 +82,42 @@ export class WorkspaceService {
       },
       include: {
         _count: {
-            select: {
-                memberships: true,
-                documents: true,
-            },
+          select: {
+            memberships: true,
+            documents: true,
+          },
         },
         memberships: {
-            orderBy: { createdAt: "asc" },
-            take: 3,
-            select: {
-                user: {
-                    select: {name: true},
-                },
+          orderBy: { createdAt: "asc" },
+          take: 3,
+          select: {
+            user: {
+              select: { name: true },
             },
-        }
-      }
+          },
+        },
+      },
     });
 
     if (!workspace) {
       throw new NotFoundException("Workspace not found");
     }
 
-    const memberInitials = workspace.memberships.map((member)=>{
-        const words = member.user.name.trim().split(/\s+/).filter(Boolean);
-        if (words.length > 1){
-            return (words[0][0] + words[words.length - 1][0]).toUpperCase();
-        }
-        return words[0][0].slice(0, 2).toUpperCase();
+    const memberInitials = workspace.memberships.map((member) => {
+      const words = member.user.name.trim().split(/\s+/).filter(Boolean);
+      if (words.length > 1) {
+        return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+      }
+      return words[0][0].slice(0, 2).toUpperCase();
     });
 
     const { memberships, _count, ...workspaceData } = workspace;
     return {
-        ...workspaceData,
-        membersCount: _count.memberships,
-        documentsCount: _count.documents,
-        memberInitials,
-    }
+      ...workspaceData,
+      membersCount: _count.memberships,
+      documentsCount: _count.documents,
+      memberInitials,
+    };
   }
 
   async createWorkspace(
@@ -141,6 +139,19 @@ export class WorkspaceService {
           role: Role.ADMIN,
         },
       });
+
+      /// record workspace creation ctivity
+      await tx.activity.create({
+        data: {
+          type: ActivityType.WORKSPACE_CREATED,
+          actorId: userId,
+          orgId: workspace.id,
+          metadata: {
+            workspaceName: workspace.name,
+          },
+        },
+      });
+
       return {
         ...workspace,
         role: Role.ADMIN,
@@ -160,23 +171,23 @@ export class WorkspaceService {
   async deleteWorkspace(id: string) {
     await this.getWorkspace(id);
 
-    return this.prisma.$transaction(async (tx)=> {
-        //  Delete all memberships associated with the workspace
-        await tx.message.deleteMany({
-            where: {
-                orgId: id,
-            },
-        });
-        await  tx.document.deleteMany({
-            where: {
-                orgId: id,
-            },
-        });
-        return  tx.organization.delete({
-            where: {
-                id,
-            },
-        });
+    return this.prisma.$transaction(async (tx) => {
+      //  Delete all memberships associated with the workspace
+      await tx.message.deleteMany({
+        where: {
+          orgId: id,
+        },
+      });
+      await tx.document.deleteMany({
+        where: {
+          orgId: id,
+        },
+      });
+      return tx.organization.delete({
+        where: {
+          id,
+        },
+      });
     });
   }
 
@@ -197,7 +208,7 @@ export class WorkspaceService {
     });
   }
 
-  async removeMember(orgId: string, userId: string) {
+  async removeMember(orgId: string, userId: string, actorId: string) {
     const membership = await this.prisma.membership.findUnique({
       where: {
         userId_orgId: {
@@ -223,16 +234,29 @@ export class WorkspaceService {
       }
     }
 
-    const result = await this.prisma.membership.deleteMany({
-      where: {
-        orgId,
-        userId,
-      },
-    });
+    await this.prisma.$transaction(async (tx)=> {
+        const result = await this.prisma.membership.deleteMany({
+        where: {
+            orgId,
+            userId,
+        },
+        });
 
-    if (result.count === 0) {
-      throw new NotFoundException("Member not found in this workspace");
-    }
+        if (result.count === 0) {
+        throw new NotFoundException("Member not found in this workspace");
+        }
+        await tx.activity.create({
+            data: {
+                type: ActivityType.MEMBER_REMOVED,
+                actorId,
+                orgId,
+                metadata: {
+                    targetUserId: userId,
+                    previousRole: membership.role,
+                },
+            },
+        });
+    });
 
     // Stop existing document subscriptions only after the database removal succeeds.
     this.documentGateway.revokeWorkspaceAccess(orgId, userId);
@@ -242,7 +266,7 @@ export class WorkspaceService {
     };
   }
 
-  async changeMemberRole(orgId: string, userId: string, role: Role) {
+  async changeMemberRole(orgId: string, userId: string, role: Role, actorId: string) {
     const membership = await this.prisma.membership.findUnique({
       where: {
         userId_orgId: {
@@ -255,6 +279,11 @@ export class WorkspaceService {
     if (!membership) {
       throw new NotFoundException("Member not found in this workspace");
     }
+    
+    // am adding this check just to not add a new activity if nothing change
+    if (membership.role === role) {
+        return membership; // No change needed
+    }
 
     if (membership.role === Role.ADMIN && role !== Role.ADMIN) {
       const adminCount = await this.prisma.membership.count({
@@ -265,26 +294,47 @@ export class WorkspaceService {
       });
       if (adminCount === 1) {
         throw new BadRequestException(
-          "Workspace must have ata least one admin",
+          "Workspace must have at least one admin",
         );
       }
     }
 
-    return this.prisma.membership.update({
-      where: {
-        userId_orgId: {
-          userId,
-          orgId,
+    return this.prisma.$transaction(async (tx)=> {
+        const updatedMember = await  this.prisma.membership.update({
+        where: {
+            userId_orgId: {
+            userId,
+            orgId,
+            },
         },
-      },
-      data: {
-        role,
-      },
-    });
+        data: {
+            role,
+        },
+        });
+
+        await tx.activity.create({
+            data: {
+                type: ActivityType.MEMBER_ROLE_CHANGED,
+                actorId,
+                orgId,
+                metadata: {
+                    targetUserId: userId,
+                    previousRole: membership.role,
+                    newRole: role,
+                },
+            },
+        });
+        return updatedMember;
+    })
   }
 
   // for invitation and all other staff
-  async inviteMember(orgId: string, email: string, role: Role) {
+  async inviteMember(
+    orgId: string,
+    email: string,
+    role: Role,
+    actorId: string,
+  ) {
     const user = await this.prisma.user.findUnique({
       where: {
         email,
@@ -326,39 +376,59 @@ export class WorkspaceService {
       );
     }
     console.log({ orgId, email, role });
-    const invitation = await this.prisma.invitation.create({
-      data: {
-        email,
-        role,
-        orgId,
-        token: randomUUID(),
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const invitation = await this.prisma.invitation.create({
+        data: {
+          email,
+          role,
+          orgId,
+          token: randomUUID(),
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
+      await tx.activity.create({
+        data: {
+          type: ActivityType.MEMBER_INVITED,
+          actorId,
+          orgId,
+          metadata: {
+            targetUserId: user.id,
+            role,
+          },
+        },
+      });
+      return invitation;
     });
-
-    return invitation;
   }
 
-  private async verifyInvitationRecipient(userId: string, invitationEmail: string){
+  private async verifyInvitationRecipient(
+    userId: string,
+    invitationEmail: string,
+  ) {
     const user = await this.prisma.user.findUnique({
-        where: {id: userId},
-        select: {
-            id: true,
-            email: true,
-        },
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+      },
     });
-    if (!user || user.email.trim().toLowerCase() !== invitationEmail.trim().toLowerCase()) {
-        throw new ForbiddenException("You are not authorized to accept this invitation");
+    if (
+      !user ||
+      user.email.trim().toLowerCase() !== invitationEmail.trim().toLowerCase()
+    ) {
+      throw new ForbiddenException(
+        "You are not authorized to accept this invitation",
+      );
     }
     return user;
   }
 
   async checkInvitationRecipient(token: string, userId: string) {
     const invitation = await this.prisma.invitation.findUnique({
-        where: { token },
+      where: { token },
     });
     if (!invitation) {
-        throw new NotFoundException("Invitation not found");
+      throw new NotFoundException("Invitation not found");
     }
 
     await this.verifyInvitationRecipient(userId, invitation.email);
@@ -396,20 +466,20 @@ export class WorkspaceService {
       throw new BadRequestException("Inviation has expired");
     }
     return this.prisma.$transaction(async (tx) => {
-    const claimed = await tx.invitation.updateMany({
+      const claimed = await tx.invitation.updateMany({
         where: {
-            id: invitation.id,
-            status: InvitationStatus.PENDING,
-            expiresAt: { gt: new Date() },
+          id: invitation.id,
+          status: InvitationStatus.PENDING,
+          expiresAt: { gt: new Date() },
         },
         data: {
-            status: InvitationStatus.ACCEPTED,
-        }
-    });
+          status: InvitationStatus.ACCEPTED,
+        },
+      });
 
-    if (claimed.count !== 1) {
+      if (claimed.count !== 1) {
         throw new BadRequestException("Invitation is no longer available");
-    }
+      }
 
       const membership = await tx.membership.upsert({
         where: {
@@ -430,11 +500,11 @@ export class WorkspaceService {
       return {
         membership,
         invitation: {
-            ...invitation,
-            status: InvitationStatus.ACCEPTED,
+          ...invitation,
+          status: InvitationStatus.ACCEPTED,
         },
       };
-  });
+    });
   }
 
   async declineInvitation(token: string, userId: string) {

@@ -4,10 +4,12 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 /// [END]  iaskour imports
 
-import { useAuth } from "../../context/AuthContext";
-import { API_BASE_URL } from "../../features/workspace/config/api";
+import { useAuth } from "../../../context/AuthContext";
+import { loginUser } from "../services/authService";
 
 export default function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -48,19 +50,11 @@ export default function Login() {
     setError("");
     setSuccess("");
 
-    const formData = new FormData(e.currentTarget);
-    const email = formData.get("email");
-    const password = formData.get("password");
-
-    if (typeof email !== "string" || typeof password !== "string") {
-      setError("Please fill in all fields.");
-      return;
-    }
-
     if (!email.trim() || !password) {
       setError("Please fill in all fields.");
       return;
     }
+
     if (password.length < 8) {
       setError("Password must contain at least 8 characters.");
       return;
@@ -69,22 +63,22 @@ export default function Login() {
     startAuth();
 
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Login failed");
-      }
-
+      const data = await loginUser(email.trim(), password);
       loginSuccess(data.user, data.access_token);
     } catch (err) {
       authFailure();
+
       if (err instanceof Error) {
+        if (err.message === "Two-factor authentication code is required.") {
+          navigate("/two-factor-login", {
+            state: {
+              email: email.trim(),
+              password,
+            },
+          });
+          return;
+        }
+
         setError(err.message);
       } else {
         setError("Something went wrong");
@@ -115,6 +109,8 @@ export default function Login() {
           type="email"
           name="email"
           id="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
           autoComplete="email"
           className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
@@ -134,11 +130,12 @@ export default function Login() {
             type={showPassword ? "text" : "password"}
             name="password"
             id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
             autoComplete="current-password"
             className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-16 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
           />
-
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
