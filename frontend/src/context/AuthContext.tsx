@@ -3,14 +3,19 @@ import {
   useContext,
   useEffect,
   useReducer,
+  useState,
   type ReactNode,
 } from "react";
+
 import { API_BASE_URL } from "../features/workspace/config/api";
+import { getMyAvatar } from "../features/account/services/accountService";
 
 type User = {
   id: string;
   name: string;
   email: string;
+  avatarUrl: string | null;
+  twoFactorEnabled: boolean;
 };
 
 type AuthState = {
@@ -23,15 +28,19 @@ type AuthState = {
 type AuthAction =
   | { type: "auth/start" }
   | { type: "auth/success"; payload: { user: User; accessToken: string } }
+  | { type: "auth/update-user"; payload: User }
+  | { type: "auth/unavailable" }
   | { type: "logout" }
-  | { type: "auth/failure" }
-  | { type: "auth/unavailable" };
+  | { type: "auth/failure" };
 
 type AuthContextValue = AuthState & {
   startAuth: () => void;
   loginSuccess: (user: User, accessToken: string) => void;
   logout: () => void;
   authFailure: () => void;
+  updateUser: (user: User) => void;
+  avatarImageUrl: string | null;
+  setAvatarImageUrl: (url: string | null) => void;
 };
 
 type AuthProviderProps = {
@@ -83,6 +92,11 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
       };
     case "auth/unavailable":
       return { ...state, isLoading: false };
+    case "auth/update-user":
+      return {
+        ...state,
+        user: action.payload,
+      };
     case "logout":
     case "auth/failure":
       return {
@@ -99,6 +113,7 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
 
 function AuthProvider({ children }: AuthProviderProps) {
   const [state, dispatch] = useReducer(reducer, initialState, getInitialState);
+  const [avatarImageUrl, setAvatarImageUrl] = useState<string | null>(null);
 
   useEffect(function () {
     async function checkUserAuth() {
@@ -146,6 +161,38 @@ function AuthProvider({ children }: AuthProviderProps) {
     checkUserAuth();
   }, []);
 
+  useEffect(
+    function () {
+      if (!state.accessToken) {
+        setAvatarImageUrl(null);
+        return;
+      }
+
+      getMyAvatar(state.accessToken)
+        .then((blob) => {
+          setAvatarImageUrl(URL.createObjectURL(blob));
+        })
+        .catch(() => {
+          setAvatarImageUrl(null);
+        });
+    },
+    [state.accessToken],
+  );
+
+  function updateUser(user: User) {
+    if (!state.accessToken) return;
+
+    localStorage.setItem(
+      "auth",
+      JSON.stringify({
+        user,
+        accessToken: state.accessToken,
+      }),
+    );
+
+    dispatch({ type: "auth/update-user", payload: user });
+  }
+
   function startAuth() {
     dispatch({ type: "auth/start" });
   }
@@ -157,11 +204,13 @@ function AuthProvider({ children }: AuthProviderProps) {
 
   function logout() {
     localStorage.removeItem("auth");
+    setAvatarImageUrl(null);
     dispatch({ type: "logout" });
   }
 
   function authFailure() {
     localStorage.removeItem("auth");
+    setAvatarImageUrl(null);
     dispatch({ type: "auth/failure" });
   }
 
@@ -173,6 +222,9 @@ function AuthProvider({ children }: AuthProviderProps) {
         loginSuccess,
         logout,
         authFailure,
+        updateUser,
+        avatarImageUrl,
+        setAvatarImageUrl,
       }}
     >
       {children}
