@@ -24,6 +24,7 @@ import { OnModuleDestroy, UseGuards, UsePipes, ValidationPipe } from '@nestjs/co
 import { WsException, OnGatewayInit } from '@nestjs/websockets';
 import { ModerationService } from '../ai/moderation.service'
 import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
+import { randomUUID } from 'node:crypto';
 
 import {
 	ClientToServerEvents,
@@ -41,6 +42,8 @@ type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
 type PendingDocumentSave = {
 	content: string;
+	actorId: string;
+	activityId: string;
 	failures?: number;
 	save?: Promise<void>;
 };
@@ -436,7 +439,11 @@ export class DocumentGateway
 
 		// Remember the accepted content before broadcasting it.
 		const content = changes.text.join('\n');
-		this.pendingContents.set(documentId, { content });
+		this.pendingContents.set(documentId, {
+			content,
+			actorId: session.userId,
+			activityId: randomUUID(),
+		});
 		this.emitSaveStatus(documentId, 'pending');
 		for (const snapshot of this.joiningDocuments.get(documentId) ?? []) {
 			snapshot.content = content;
@@ -478,7 +485,12 @@ export class DocumentGateway
 		// Serialize writes so a slow older save cannot overwrite a newer save.
 		const previous = this.saveQueues.get(documentId) ?? Promise.resolve();
 		const save = previous.catch(() => undefined).then(async () => {
-			await this.documentService.updateDocumentText(documentId, pending.content);
+			await this.documentService.updateDocumentText(
+				documentId,
+				pending.content,
+				pending.actorId,
+				pending.activityId,
+			);
 		});
 		pending.save = save;
 		if (this.pendingContents.get(documentId) === pending) this.emitSaveStatus(documentId, 'saving');
@@ -647,8 +659,8 @@ export class DocumentGateway
 			}
 
 			// 4. Rate limiting check
-		// One AI request every 5 seconds per socket
-		// The cooldown is now keyed by authenticated user, across sockets.
+			// One AI request every 5 seconds per socket
+			// The cooldown is now keyed by authenticated user, across sockets.
 			const now = Date.now();
 			const userId = user.id;
 			const lastRequestTime = this.aiRateLimitMap.get(userId);

@@ -118,13 +118,13 @@ export class DocumentController {
 		const document = await this.documentService.updateDocumentTitle(
 			documentId,
 			body.title.trim(),
+			userId,
 		);
 
-		// Notify open editors only after the title has been saved successfully.
-		this.documentGateway.broadcastDocumentRename(
-			documentId,
-			document.title,
-		);
+		// Broadcast only after persistence succeeds.
+		this.broadcastDocumentRename(documentId, document.title);
+
+
 
 		return document;
 	}
