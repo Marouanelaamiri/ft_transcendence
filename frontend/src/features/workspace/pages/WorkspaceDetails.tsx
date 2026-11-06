@@ -9,7 +9,6 @@ import WorkspaceMembers from "../components/WorkspaceMembers";
 import WorkspaceInvitations from "../components/WorkspaceInvitations";
 import WorkspaceSettings from "../components/WorkspaceSettings";
 
-import DashboardLayout from "../components/DashboardLayout";
 import { WorkspaceIconGraphic } from "../components/WorkspaceIcon";
 
 // import { CURRENT_USER_ID } from "../config/currentUser";
@@ -410,7 +409,6 @@ export default function WorkspaceDetails() {
   }
 
   return (
-    <DashboardLayout>
       <div className="workspace-details-page">
         <Link to="/workspace" className="df-details-back">
           <ArrowLeft size={17} />
@@ -754,6 +752,5 @@ export default function WorkspaceDetails() {
           )}
         </div>
       </div>
-    </DashboardLayout>
   );
 }

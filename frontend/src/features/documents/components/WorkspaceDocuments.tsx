@@ -89,9 +89,8 @@ export default function WorkspaceDocuments({
   }, [workspaceId, accessToken]);
 
   function openDocument(documentId: string) {
-    // Temporary development user until JWT is ready.
-    // navigate(`/document/${documentId}?user=1`);
-    navigate(`/document/${documentId}`);
+
+    navigate(`/workspace/document/${documentId}`);
   }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {

@@ -207,8 +207,9 @@ export default function WorkspaceDashboard() {
   });
 
   return (
-    <DashboardLayout>
-      {/* PAGE HEADER */}
+    <div>
+
+     {/* PAGE HEADER */}
       <div className="df-workspaces-heading">
         <div>
           <h1>My Workspaces</h1>
@@ -469,6 +470,7 @@ export default function WorkspaceDashboard() {
           </div>
         </form>
       </dialog>
-    </DashboardLayout>
+
+    </div>
   );
 }

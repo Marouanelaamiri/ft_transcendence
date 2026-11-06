@@ -118,6 +118,7 @@ export class DocumentController {
 		const document = await this.documentService.updateDocumentTitle(
 			documentId,
 			body.title.trim(),
+			userId,
 		);
 
 		// Notify open editors only after the title has been saved successfully.
