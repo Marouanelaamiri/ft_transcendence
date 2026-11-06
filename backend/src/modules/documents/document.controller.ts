@@ -121,10 +121,11 @@ export class DocumentController {
 			userId,
 		);
 
-		// Broadcast only after persistence succeeds.
-		this.broadcastDocumentRename(documentId, document.title);
-
-
+		// Notify open editors only after the title has been saved successfully.
+		this.documentGateway.broadcastDocumentRename(
+			documentId,
+			document.title,
+		);
 
 		return document;
 	}

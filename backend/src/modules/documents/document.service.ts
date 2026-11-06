@@ -166,7 +166,7 @@ export class DocumentService {
 				select: { id: true },
 			});
 
-			if (recorded) return;
+			if (recorded) return; 
 
 			const document = await tx.document.update({
 				where: { id: documentId },

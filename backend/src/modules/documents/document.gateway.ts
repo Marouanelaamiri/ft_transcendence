@@ -576,13 +576,15 @@ export class DocumentGateway
 
 		try {
 			// Save first.
-			await this.documentService.updateDocumentTitle(
+			// Save first.
+			const document = await this.documentService.updateDocumentTitle(
 				documentId,
 				title,
+				session.userId,
 			);
 
 			// Broadcast only after persistence succeeds.
-			this.broadcastDocumentRename(documentId, title);
+			this.broadcastDocumentRename(documentId, document.title);
 		} catch (error: unknown) {
 			const message =
 				error instanceof Error
