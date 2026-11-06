@@ -80,12 +80,10 @@ const routes = createBrowserRouter([
             path: "/account/settings/profile",
             element: <ProfileSettings />,
           },
-          // [START] added by malaamir for live editor
           {
             path: "workspace/document/:documentId",
             element: <LiveEditor />,
           },
-          // [END] end of my changes
         ],
       },
     ],
