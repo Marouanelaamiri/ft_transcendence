@@ -1,9 +1,13 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
-import { API_BASE_URL } from "../../workspace/config/api";
+import { registerUser } from "../services/authService";
 
 export default function Register() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConf, setPasswordConf] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const { isAuthenticated } = useAuth();
@@ -24,47 +28,23 @@ export default function Register() {
     setError("");
     setSuccess("");
 
-    const formData = new FormData(e.currentTarget);
-    const name = formData.get("name");
-    const email = formData.get("email");
-    const password = formData.get("password");
-    const passwordConf = formData.get("passwordConf");
-
-    if (
-      typeof name !== "string" ||
-      typeof email !== "string" ||
-      typeof password !== "string" ||
-      typeof passwordConf !== "string"
-    ) {
-      setError("Please fill in all fields.");
-      return;
-    }
-
     if (!name.trim() || !email.trim() || !password || !passwordConf) {
       setError("Please fill in all fields.");
       return;
     }
+
     if (password.length < 8) {
       setError("Password must contain at least 8 characters.");
       return;
     }
+
     if (password !== passwordConf) {
       setError("Passwords do not match.");
       return;
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      });
-
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Registration failed");
-      }
-
+      await registerUser(name.trim(), email.trim(), password);
       navigate("/register/success", { replace: true });
     } catch (err) {
       if (err instanceof Error) {
@@ -97,11 +77,12 @@ export default function Register() {
         <label htmlFor="name" className="text-sm font-medium text-[#F2F3F7]">
           Full name
         </label>
-
         <input
           type="text"
           name="name"
           id="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
           placeholder="Your name"
           autoComplete="name"
           className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
@@ -118,6 +99,8 @@ export default function Register() {
           type="email"
           name="email"
           id="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
           autoComplete="email"
           className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
@@ -138,8 +121,10 @@ export default function Register() {
             type={showPassword ? "text" : "password"}
             name="password"
             id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
-            autoComplete="current-password"
+            autoComplete="new-password"
             className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-16 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
           />
 
@@ -167,8 +152,10 @@ export default function Register() {
             type={showPasswordConf ? "text" : "password"}
             name="passwordConf"
             id="passwordConf"
+            value={passwordConf}
+            onChange={(e) => setPasswordConf(e.target.value)}
             placeholder="Confirm your password"
-            autoComplete="new-password"
+            autoComplete="confirm-password"
             className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-16 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
           />
 
