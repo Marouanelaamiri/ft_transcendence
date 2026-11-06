@@ -410,7 +410,6 @@ export default function WorkspaceDetails() {
   }
 
   return (
-    <DashboardLayout>
       <div className="workspace-details-page">
         <Link to="/workspace" className="df-details-back">
           <ArrowLeft size={17} />
@@ -754,6 +753,5 @@ export default function WorkspaceDetails() {
           )}
         </div>
       </div>
-    </DashboardLayout>
   );
 }
