@@ -77,7 +77,7 @@ const routes = createBrowserRouter([
       },
       // [START] added by malaamir for live editor
       {
-        path: "/document/:documentId",
+        path: "/workspace/document/:documentId",
         element: <LiveEditor />,
       },
       // [END] end of my changes
