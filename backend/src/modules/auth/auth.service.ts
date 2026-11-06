@@ -318,7 +318,7 @@ export class AuthService {
 
     // console.log("Password reset link:", resetLink);
     await this.mailService.sendPasswordResetEmail(user.email, resetLink);
-    
+
     return {
       message: "If the account exists, a reset link will be generated.",
     };
