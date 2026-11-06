@@ -1,14 +1,11 @@
-import type { ReactNode } from "react";
 import { useState } from "react";
 import "./DashboardLayout.css";
 import Sidebar from "./Sidebar";
 import DashboardTopbar from "./DashboardTopbar";
+import { Outlet } from "react-router";
 
-type props = {
-    children: ReactNode;
-};
 
-export default function DashboardLayout({ children }: props) {
+export default function DashboardLayout() {
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     return (
         <div className={`dashboard-layout ${isSidebarOpen ? "mobile-sidebar-open" : ""}`}>
@@ -24,7 +21,7 @@ export default function DashboardLayout({ children }: props) {
                 />
 
                 <main className="dashboard-content">
-                 {children}
+                 <Outlet />
                 </main>
             </div>
         </div>

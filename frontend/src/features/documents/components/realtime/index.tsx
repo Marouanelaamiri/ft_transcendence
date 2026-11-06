@@ -185,7 +185,7 @@ export default function LiveEditor() {
 					{systemAlert.message}
 				</div>
 			)}
-			<AppSidebar title="DocFlow" />
+			{/* <AppSidebar title="DocFlow" /> */}
 
 			<Sidebar
 				isVisible={isDocumentSidebarVisible}
