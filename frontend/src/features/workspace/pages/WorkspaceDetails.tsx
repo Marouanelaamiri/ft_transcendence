@@ -9,7 +9,6 @@ import WorkspaceMembers from "../components/WorkspaceMembers";
 import WorkspaceInvitations from "../components/WorkspaceInvitations";
 import WorkspaceSettings from "../components/WorkspaceSettings";
 
-import DashboardLayout from "../components/DashboardLayout";
 import { WorkspaceIconGraphic } from "../components/WorkspaceIcon";
 
 // import { CURRENT_USER_ID } from "../config/currentUser";

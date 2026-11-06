@@ -23,8 +23,12 @@ function csvToCell(value: string): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-export async function exportDocument(documentId: string, format: ExportFormat) {
-  const doc = await getDocument(documentId);
+export async function exportDocument(
+  documentId: string,
+  format: ExportFormat,
+  accessToken: string,
+) {
+  const doc = await getDocument(documentId, accessToken);
   const name =
     doc.title
       .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")

@@ -14,11 +14,13 @@ export default function SecuritySettings() {
   const navigate = useNavigate();
 
   const isTwoFactorEnabled = user?.twoFactorEnabled ?? false;
+  
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [isTwoFactorLoading, setIsTwoFactorLoading] = useState(false);
   const [twoFactorError, setTwoFactorError] = useState("");
   const [twoFactorSuccess, setTwoFactorSuccess] = useState("");
+
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
