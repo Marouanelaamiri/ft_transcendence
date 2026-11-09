@@ -17,7 +17,7 @@ import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 import LiveEditor from "./features/documents/components/realtime";
 import AuthLayout from "./features/auth/layouts/AuthLayout";
 import RegisterSuccess from "./features/auth/pages/RegisterSuccess";
-import ProfileSettings from "./features/account/pages/ProfileSettings";
+import ProfileSettings from "./features/user/pages/ProfileSettings";
 
 import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import ResetPassword from "./features/auth/pages/ResetPassword";
