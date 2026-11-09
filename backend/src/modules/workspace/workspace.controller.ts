@@ -23,6 +23,7 @@ import { UpdateWorkspaceDto } from "./dto/update-workspace.dto";
 //[START] aykassim
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { Request } from "express";
+
 interface AuthenticatedRequest extends Request {
   user: {
     userId: string;

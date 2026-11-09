@@ -17,10 +17,12 @@ import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 import LiveEditor from "./features/documents/components/realtime";
 import AuthLayout from "./features/auth/layouts/AuthLayout";
 import RegisterSuccess from "./features/auth/pages/RegisterSuccess";
-import ProfileSettings from "./features/account/pages/ProfileSettings";
+import ProfileSettings from "./features/user/pages/ProfileSettings";
+
 import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import ResetPassword from "./features/auth/pages/ResetPassword";
 import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
+import DashboardLayout from "./features/workspace/components/DashboardLayout";
 
 const routes = createBrowserRouter([
   {
@@ -64,23 +66,26 @@ const routes = createBrowserRouter([
     element: <ProtectedRoute />,
     children: [
       {
-        path: "/workspace",
-        element: <WorkspaceDashboard />,
+        element: <DashboardLayout />,
+        children: [
+          {
+            path: "/workspace",
+            element: <WorkspaceDashboard />,
+          },
+          {
+            path: "/workspace/:id",
+            element: <WorkspaceDetails />,
+          },
+          {
+            path: "/account/settings/profile",
+            element: <ProfileSettings />,
+          },
+          {
+            path: "workspace/document/:documentId",
+            element: <LiveEditor />,
+          },
+        ],
       },
-      {
-        path: "/workspace/:id",
-        element: <WorkspaceDetails />,
-      },
-      {
-        path: "/account/settings/profile",
-        element: <ProfileSettings />,
-      },
-      // [START] added by malaamir for live editor
-      {
-        path: "/document/:documentId",
-        element: <LiveEditor />,
-      },
-      // [END] end of my changes
     ],
   },
 ]);
