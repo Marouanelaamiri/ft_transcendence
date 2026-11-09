@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 
 export default function AuthLayout() {
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#0D1117] p-4 sm:p-6">
       <div className="grid min-h-[600px] w-full max-w-6xl grid-cols-1 gap-2 overflow-hidden rounded-3xl border border-[#26303D] bg-[#11171E] md:grid-cols-[45%_55%]">

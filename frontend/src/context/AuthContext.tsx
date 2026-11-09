@@ -8,7 +8,7 @@ import {
 } from "react";
 
 import { API_BASE_URL } from "../features/workspace/config/api";
-import { getMyAvatar } from "../features/account/services/accountService";
+import { getMyAvatar } from "../features/user/services/userService";
 
 type User = {
   id: string;
