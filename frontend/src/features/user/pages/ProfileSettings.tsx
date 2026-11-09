@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { UserRound, ShieldCheck } from "lucide-react";
+import { UserRound, ShieldCheck, ActivityIcon } from "lucide-react";
 import ProfileForm from "../components/ProfileForm";
 import SecuritySettings from "../components/SecuritySettings";
+import ActivityForm from "../components/ActivityForm";
 
-type SettingsTab = "profile" | "security";
+type SettingsTab = "profile" | "security" | "activity";
 
 export default function ProfileSettings() {
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
@@ -51,11 +52,27 @@ export default function ProfileSettings() {
             <ShieldCheck size={17} />
             Security
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("activity")}
+            className={`flex items-center gap-2 border-b-2 px-1 pb-4 text-sm font-medium transition ${
+              activeTab === "activity"
+                ? "border-[#A88AFF] text-[#A88AFF]"
+                : "border-transparent text-[#ABB7C9] hover:text-white"
+            }`}
+          >
+            <ActivityIcon size={17} />
+            Activity
+          </button>
         </div>
 
         {/* TAB CONTENT */}
         <div className="mt-8">
-          {activeTab === "profile" ? <ProfileForm /> : <SecuritySettings />}
+          {activeTab === "profile" && <ProfileForm />}
+
+          {activeTab === "security" && <SecuritySettings />}
+
+          {activeTab === "activity" && <ActivityForm />}
         </div>
       </div>
     </div>
