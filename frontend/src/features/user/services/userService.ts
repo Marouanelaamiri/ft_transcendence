@@ -162,3 +162,34 @@ export async function disableTwoFactor(accessToken: string, code: string) {
 
   return result;
 }
+
+export async function getActivities(accessToken: string) {
+  const response = await fetch(`${API_BASE_URL}/activity/me`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    const error = await response.text();
+    console.error(response.status, error);
+
+    throw new Error("Failed to fetch activities.");
+  }
+
+  return response.json();
+}
+
+export async function getActiveTime(accessToken: string) {
+  const response = await fetch(`${API_BASE_URL}/activity-session/me`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch active time.");
+  }
+
+  return response.json();
+}

@@ -12,8 +12,7 @@ import {
   uploadMyAvatar,
   getMyAvatar,
   deleteMyAvatar,
-} from "../services/accountService";
-
+} from "../services/userService";
 
 export default function ProfileForm() {
   const { user, accessToken, updateUser, avatarImageUrl, setAvatarImageUrl } =

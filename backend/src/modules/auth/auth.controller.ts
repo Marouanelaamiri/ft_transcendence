@@ -20,9 +20,10 @@ import { ResetPasswordDto } from "./dto/resetPassword.dto";
 
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import type { Request } from "express";
-import { Throttle } from "@nestjs/throttler";
+import { SkipThrottle, Throttle, ThrottlerGuard } from "@nestjs/throttler";
 
 @Controller("auth")
+@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
@@ -40,6 +41,7 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
+  @SkipThrottle()
   @UseGuards(JwtAuthGuard)
   @Get("me")
   getMe(@Req() req: Request) {

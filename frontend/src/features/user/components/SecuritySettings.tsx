@@ -7,14 +7,14 @@ import {
   setupTwoFactor,
   verifyTwoFactor,
   disableTwoFactor,
-} from "../services/accountService";
+} from "../services/userService";
 
 export default function SecuritySettings() {
   const { logout, accessToken, user, updateUser } = useAuth();
   const navigate = useNavigate();
 
   const isTwoFactorEnabled = user?.twoFactorEnabled ?? false;
-  
+
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [isTwoFactorLoading, setIsTwoFactorLoading] = useState(false);

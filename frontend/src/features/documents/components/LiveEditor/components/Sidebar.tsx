@@ -326,10 +326,7 @@ export function Sidebar({
 			style={{ ...styles.sidebar, display: isVisible ? 'flex' : 'none' }}>
 			{/* Header */}
 			<div style={styles.header}>
-				<div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-					<span style={styles.badge}>DF</span>
-					<span>DocFlow</span>
-				</div>
+				<span>Documents</span>
 				{onToggle && (
 					<button type="button" className="docflow-panel-toggle" style={panelToggleStyle}
 						onClick={onToggle} aria-label="Hide document sidebar" title="Hide document sidebar"
@@ -570,24 +567,6 @@ export function Sidebar({
 						</div>
 					);
 				})}
-			</div>
-
-			{/* User and Connection Status */}
-			<div style={styles.footer}>
-				<div style={{ minWidth: 0, overflow: 'hidden' }}>
-					<strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{username}</strong>
-					<div style={{ color: editorTheme.muted, fontSize: 11 }}>
-						{role ?? 'Workspace member'}
-					</div>
-				</div>
-
-				<span style={{
-					fontSize: 11,
-					flexShrink: 0,
-					color: isConnected ? '#8cddb5' : '#ff777c',
-				}}>
-					{isConnected ? 'Online' : 'Offline'}
-				</span>
 			</div>
 		</aside>
 	);
