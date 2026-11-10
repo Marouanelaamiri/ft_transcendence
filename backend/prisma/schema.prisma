@@ -111,16 +111,6 @@ model DocumentRevision {
   createdAt  DateTime @default(now())
 }
 
-// Real-time chat history managed by Person 1's Socket Hub
-model Message {
-  id           String       @id @default(uuid())
-  content      String
-  createdAt    DateTime     @default(now())
-  senderId     String
-  sender       User         @relation(fields: [senderId], references: [id])
-  orgId        String
-  organization Organization @relation(fields: [orgId], references: [id])
-}
 
 // Join table linking User and Organization to enforce Role-Based Access Control (RBAC)
 model Membership {
@@ -171,4 +161,18 @@ model Activity {
   @@index([orgId, createdAt])
   @@index([actorId, createdAt])
   @@index([type, createdAt])
+}
+
+
+
+
+// Real-time chat history managed by Person 1's Socket Hub
+model Message {
+  id           String       @id @default(uuid())
+  content      String
+  createdAt    DateTime     @default(now())
+  senderId     String
+  sender       User         @relation(fields: [senderId], references: [id])
+  orgId        String
+  organization Organization @relation(fields: [orgId], references: [id])
 }

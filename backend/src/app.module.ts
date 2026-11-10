@@ -5,6 +5,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { ConfigModule } from "@nestjs/config";
 import { UsersModule } from "./modules/users/users.module";
 import { ActivityModule } from "./modules/activity/activity.module";
+import { FriendsModule } from './modules/friends/friends.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { ActivityModule } from "./modules/activity/activity.module";
     AuthModule,
     UsersModule,
     ActivityModule,
+    FriendsModule,
   ],
   controllers: [],
   providers: [],
