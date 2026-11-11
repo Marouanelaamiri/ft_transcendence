@@ -71,8 +71,8 @@ model UserAvatar {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// Isolated workspaces/teamspaces
-model Organization {
+
+model Workspace {
   id        String   @id @default(uuid())
   name      String
   icon      String   @default("folder")
@@ -86,7 +86,6 @@ model Organization {
   activities  Activity[]
 }
 
-// Workspace text data managed by Person 1's Real-Time Gateway
 model Document {
   id           String       @id @default(uuid())
   title        String
@@ -94,8 +93,12 @@ model Document {
   updatedAt    DateTime     @updatedAt
   authorId     String
   author       User         @relation(fields: [authorId], references: [id])
+
+  // [start] iaskour i change my model name to Workspace : now change from organization to workspace  
+  // change the  orgId to workspaceID and organizatoin to workspace
   orgId        String
-  organization Organization @relation(fields: [orgId], references: [id])
+  organization Workspace @relation(fields: [orgId], references: [id])
+  // [end]
 
   // Link to revisions
   revisions  DocumentRevision[]
@@ -118,11 +121,10 @@ model Message {
   createdAt    DateTime     @default(now())
   senderId     String
   sender       User         @relation(fields: [senderId], references: [id])
-  orgId        String
-  organization Organization @relation(fields: [orgId], references: [id])
+  workspaceId        String
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
 }
 
-// Join table linking User and Organization to enforce Role-Based Access Control (RBAC)
 model Membership {
   id        String   @id @default(uuid())
   role      Role     @default(VIEWER)
@@ -131,11 +133,10 @@ model Membership {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  orgId        String
-  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  workspaceId        String
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
-  // A user can only have one membership per organization.
-  @@unique([userId, orgId])
+  @@unique([userId, workspaceId])
 }
 
 model Invitation {
@@ -148,8 +149,8 @@ model Invitation {
   expiresAt DateTime
   createdAt DateTime @default(now())
 
-  orgId        String
-  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  workspaceId        String
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 }
 
 model Activity {
@@ -161,7 +162,7 @@ model Activity {
   actor   User   @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
 
   orgId        String?
-  organization Organization? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  organization Workspace? @relation(fields: [orgId], references: [id], onDelete: SetNull)
 
   documentId String?
   document   Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
