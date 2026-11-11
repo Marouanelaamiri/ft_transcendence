@@ -16,7 +16,7 @@ export class WorkspaceService {
     private readonly documentGateway: DocumentGateway,
   ) {}
   async getWorkspaces(userId: string) {
-    const workspaces = await this.prisma.organization.findMany({
+    const workspaces = await this.prisma.workspace.findMany({
       where: {
         memberships: {
           some: {
@@ -76,7 +76,7 @@ export class WorkspaceService {
   }
 
   async getWorkspace(id: string) {
-    const workspace = await this.prisma.organization.findUnique({
+    const workspace = await this.prisma.workspace.findUnique({
       where: {
         id,
       },
@@ -126,7 +126,7 @@ export class WorkspaceService {
     userId: string,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const workspace = await tx.organization.create({
+      const workspace = await tx.workspace.create({
         data: {
           name,
           icon: icon ?? "folder",
@@ -135,7 +135,7 @@ export class WorkspaceService {
       await tx.membership.create({
         data: {
           userId,
-          orgId: workspace.id,
+          workspaceId: workspace.id,
           role: Role.ADMIN,
         },
       });
@@ -145,7 +145,7 @@ export class WorkspaceService {
         data: {
           type: ActivityType.WORKSPACE_CREATED,
           actorId: userId,
-          orgId: workspace.id,
+          workspaceId: workspace.id,
           metadata: {
             workspaceName: workspace.name,
           },
@@ -162,7 +162,7 @@ export class WorkspaceService {
   async updateWorkspace(id: string, name: string) {
     await this.getWorkspace(id);
 
-    return this.prisma.organization.update({
+    return this.prisma.workspace.update({
       where: { id },
       data: { name },
     });
@@ -175,15 +175,15 @@ export class WorkspaceService {
       //  Delete all memberships associated with the workspace
       await tx.message.deleteMany({
         where: {
-          orgId: id,
+          workspaceId: id,
         },
       });
       await tx.document.deleteMany({
         where: {
-          orgId: id,
+          workspaceId: id,
         },
       });
-      return tx.organization.delete({
+      return tx.workspace.delete({
         where: {
           id,
         },
@@ -191,10 +191,10 @@ export class WorkspaceService {
     });
   }
 
-  async getMemebers(orgId: string) {
+  async getMemebers(workspaceId: string) {
     return this.prisma.membership.findMany({
       where: {
-        orgId,
+        workspaceId,
       },
       include: {
         user: {
@@ -208,12 +208,12 @@ export class WorkspaceService {
     });
   }
 
-  async removeMember(orgId: string, userId: string, actorId: string) {
+  async removeMember(workspaceId: string, userId: string, actorId: string) {
     const membership = await this.prisma.membership.findUnique({
       where: {
-        userId_orgId: {
+        userId_workspaceId: {
           userId,
-          orgId,
+          workspaceId,
         },
       },
     });
@@ -225,7 +225,7 @@ export class WorkspaceService {
     if (membership.role === Role.ADMIN) {
       const adminCount = await this.prisma.membership.count({
         where: {
-          orgId,
+          workspaceId,
           role: Role.ADMIN,
         },
       });
@@ -237,7 +237,7 @@ export class WorkspaceService {
     await this.prisma.$transaction(async (tx)=> {
         const result = await this.prisma.membership.deleteMany({
         where: {
-            orgId,
+            workspaceId,
             userId,
         },
         });
@@ -249,7 +249,7 @@ export class WorkspaceService {
             data: {
                 type: ActivityType.MEMBER_REMOVED,
                 actorId,
-                orgId,
+                workspaceId,
                 metadata: {
                     targetUserId: userId,
                     previousRole: membership.role,
@@ -259,19 +259,19 @@ export class WorkspaceService {
     });
 
     // Stop existing document subscriptions only after the database removal succeeds.
-    this.documentGateway.revokeWorkspaceAccess(orgId, userId);
+    this.documentGateway.revokeWorkspaceAccess(workspaceId, userId);
 
     return {
       message: "Member removed successfully",
     };
   }
 
-  async changeMemberRole(orgId: string, userId: string, role: Role, actorId: string) {
+  async changeMemberRole(workspaceId: string, userId: string, role: Role, actorId: string) {
     const membership = await this.prisma.membership.findUnique({
       where: {
-        userId_orgId: {
+        userId_workspaceId: {
           userId,
-          orgId,
+          workspaceId,
         },
       },
     });
@@ -288,7 +288,7 @@ export class WorkspaceService {
     if (membership.role === Role.ADMIN && role !== Role.ADMIN) {
       const adminCount = await this.prisma.membership.count({
         where: {
-          orgId,
+          workspaceId,
           role: Role.ADMIN,
         },
       });
@@ -302,9 +302,9 @@ export class WorkspaceService {
     return this.prisma.$transaction(async (tx)=> {
         const updatedMember = await  this.prisma.membership.update({
         where: {
-            userId_orgId: {
+            userId_workspaceId: {
             userId,
-            orgId,
+            workspaceId,
             },
         },
         data: {
@@ -316,7 +316,7 @@ export class WorkspaceService {
             data: {
                 type: ActivityType.MEMBER_ROLE_CHANGED,
                 actorId,
-                orgId,
+                workspaceId,
                 metadata: {
                     targetUserId: userId,
                     previousRole: membership.role,
@@ -330,7 +330,7 @@ export class WorkspaceService {
 
   // for invitation and all other staff
   async inviteMember(
-    orgId: string,
+    workspaceId: string,
     email: string,
     role: Role,
     actorId: string,
@@ -347,9 +347,9 @@ export class WorkspaceService {
 
     const existingMembership = await this.prisma.membership.findUnique({
       where: {
-        userId_orgId: {
+        userId_workspaceId: {
           userId: user.id,
-          orgId,
+          workspaceId,
         },
       },
     });
@@ -361,7 +361,7 @@ export class WorkspaceService {
 
     const existingInvitations = await this.prisma.invitation.findFirst({
       where: {
-        orgId,
+        workspaceId,
         email,
         status: InvitationStatus.PENDING,
         expiresAt: {
@@ -375,13 +375,13 @@ export class WorkspaceService {
         "A pending invitation already exists for this user",
       );
     }
-    console.log({ orgId, email, role });
+    console.log({ workspaceId, email, role });
     return this.prisma.$transaction(async (tx) => {
       const invitation = await this.prisma.invitation.create({
         data: {
           email,
           role,
-          orgId,
+          workspaceId,
           token: randomUUID(),
           expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         },
@@ -390,7 +390,7 @@ export class WorkspaceService {
         data: {
           type: ActivityType.MEMBER_INVITED,
           actorId,
-          orgId,
+          workspaceId,
           metadata: {
             targetUserId: user.id,
             role,
@@ -483,9 +483,9 @@ export class WorkspaceService {
 
       const membership = await tx.membership.upsert({
         where: {
-          userId_orgId: {
+          userId_workspaceId: {
             userId,
-            orgId: invitation.orgId,
+            workspaceId: invitation.workspaceId,
           },
         },
         update: {
@@ -493,7 +493,7 @@ export class WorkspaceService {
         },
         create: {
           userId,
-          orgId: invitation.orgId,
+          workspaceId: invitation.workspaceId,
           role: invitation.role,
         },
       });
@@ -558,7 +558,7 @@ export class WorkspaceService {
         status: true,
         role: true,
         expiresAt: true,
-        organization: {
+        workspace: {
           select: {
             name: true,
           },
@@ -575,16 +575,16 @@ export class WorkspaceService {
       throw new BadRequestException("Invitation has expired");
     }
     return {
-      workspaceName: invitation.organization.name,
+      workspaceName: invitation.workspace.name,
       role: invitation.role,
       expiresAt: invitation.expiresAt,
     };
   }
 
-  async getPendingInvitations(orgId: string) {
+  async getPendingInvitations(workspaceId: string) {
     await this.prisma.invitation.updateMany({
       where: {
-        orgId,
+        workspaceId,
         status: InvitationStatus.PENDING,
         expiresAt: {
           lt: new Date(),
@@ -597,7 +597,7 @@ export class WorkspaceService {
 
     return await this.prisma.invitation.findMany({
       where: {
-        orgId,
+        workspaceId,
         status: InvitationStatus.PENDING,
         expiresAt: {
           gt: new Date(),
@@ -609,11 +609,11 @@ export class WorkspaceService {
     });
   }
 
-  async cancelInvitation(orgId: string, invitationId: string) {
+  async cancelInvitation(workspaceId: string, invitationId: string) {
     const invitation = await this.prisma.invitation.findFirst({
       where: {
         id: invitationId,
-        orgId,
+        workspaceId,
       },
     });
     if (!invitation) {

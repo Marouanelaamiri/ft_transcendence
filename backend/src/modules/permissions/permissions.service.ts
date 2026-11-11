@@ -13,13 +13,13 @@ export class PermissionsService {
     // this function awnser this question : What role does this user have in this workspace?
     async getUserRole(
         userId: string,
-        orgId: string,
+        workspaceId: string,
     ){
         const membership = await this.prisma.membership.findUnique({
             where: {
-                userId_orgId: {
+                userId_workspaceId: {
                     userId,
-                    orgId,
+                    workspaceId,
                 },
             },
         });
