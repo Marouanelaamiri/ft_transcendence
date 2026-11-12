@@ -30,15 +30,15 @@ Do not rename or remove these event types without coordinating with the Activity
 
 The Activity model will contain:
 
-| Field | Purpose |
-|---|---|
-| `id` | Unique activity identifier |
-| `type` | Event type from `ActivityType` |
-| `actorId` | ID of the user who performed the action |
-| `orgId` | Related workspace ID, nullable |
-| `documentId` | Related document ID, nullable |
-| `metadata` | Optional JSON containing event-specific details |
-| `createdAt` | Time the activity occurred |
+| Field         | Purpose                                         |
+| ------------- | ----------------------------------------------- |
+| `id`          | Unique activity identifier                      |
+| `type`        | Event type from `ActivityType`                  |
+| `actorId`     | ID of the user who performed the action         |
+| `workspaceId` | Related workspace ID, nullable                  |
+| `documentId`  | Related document ID, nullable                   |
+| `metadata`    | Optional JSON containing event-specific details |
+| `createdAt`   | Time the activity occurred                      |
 
 The `Activity` model owns these relations. Other models do not need an `activityId` foreign key for every event.
 
@@ -78,11 +78,11 @@ the acting `User` and the document's `Organization`. Document/workspace deletion
 sets the related Activity foreign key to null; it does not delete those Activity
 rows. Keep the existing schema and agreed deletion policies.
 
-| Event | Operation and success boundary | Actor and entity IDs | Proposed metadata |
-|---|---|---|---|
-| `DOCUMENT_CREATED` | `DocumentController.createDocument()` → `DocumentService.createDocument()`. Record only when creation commits. | Actor: authenticated `req.user.userId`. Document/workspace: saved document `id` and `orgId`. | `{ documentTitle }`, using the stored title. |
-| `DOCUMENT_RENAMED` | HTTP `DocumentController.updateDocument()` or socket `DocumentGateway.handleRename()` → `DocumentService.updateDocumentTitle()`. Use one shared logging path after a successful rename, or the same transaction. | HTTP actor: `req.user.userId`. Socket actor: authenticated server-side document session. Document/workspace: document `id` and `orgId`. | `{ oldTitle, newTitle }`, capturing the previous title consistently with the update and using the stored new title. |
-| `DOCUMENT_EDITED` | Gateway accepts text, debounces saving, then calls `DocumentService.updateDocumentText()`. Record the successfully persisted snapshot, not each keystroke or broadcast. | Actor: user whose accepted full snapshot is actually saved. Document/workspace: document `id` and `orgId`. | Proposed `{ revisionId, contentLength }`; agree on names with the Activity owner first. |
+| Event              | Operation and success boundary                                                                                                                                                                                   | Actor and entity IDs                                                                                                                          | Proposed metadata                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `DOCUMENT_CREATED` | `DocumentController.createDocument()` → `DocumentService.createDocument()`. Record only when creation commits.                                                                                                   | Actor: authenticated `req.user.userId`. Document/workspace: saved document `id` and `workspaceId`.                                            | `{ documentTitle }`, using the stored title.                                                                        |
+| `DOCUMENT_RENAMED` | HTTP `DocumentController.updateDocument()` or socket `DocumentGateway.handleRename()` → `DocumentService.updateDocumentTitle()`. Use one shared logging path after a successful rename, or the same transaction. | HTTP actor: `req.user.userId`. Socket actor: authenticated server-side document session. Document/workspace: document `id` and `workspaceId`. | `{ oldTitle, newTitle }`, capturing the previous title consistently with the update and using the stored new title. |
+| `DOCUMENT_EDITED`  | Gateway accepts text, debounces saving, then calls `DocumentService.updateDocumentText()`. Record the successfully persisted snapshot, not each keystroke or broadcast.                                          | Actor: user whose accepted full snapshot is actually saved. Document/workspace: document `id` and `workspaceId`.                              | Proposed `{ revisionId, contentLength }`; agree on names with the Activity owner first.                             |
 
 **Edit attribution needs preparation.** Current `updateDocumentText(documentId,
 content)` does not receive an actor ID, and the pending save buffer does not
@@ -148,7 +148,6 @@ NestJS guards, gateway broadcasts, member-removal hooks or planned Activity
 logging. Do not create manual Activity rows as proof that application logging
 works. This command does not apply migrations or implement tracking.
 
-
 ### Person 2 — Chat and Social
 
 Owns messages, conversations, friendships, and notifications.
@@ -200,15 +199,15 @@ Authentication and 2FA must remain independent of this integration.
 
 When we begin integration, each event should provide the following information:
 
-| Event | Required context | Suggested metadata |
-|---|---|---|
-| `WORKSPACE_CREATED` | Actor ID, workspace ID | `workspaceName` |
-| `MEMBER_INVITED` | Actor ID, workspace ID | `email`, `role` |
-| `MEMBER_REMOVED` | Actor ID, workspace ID | `removedUserId` |
-| `MEMBER_ROLE_CHANGED` | Actor ID, workspace ID | `targetUserId`, `previousRole`, `newRole` |
-| `DOCUMENT_CREATED` | Actor ID, workspace ID, document ID | `documentTitle` |
-| `DOCUMENT_RENAMED` | Actor ID, workspace ID, document ID | `oldTitle`, `newTitle` |
-| `DOCUMENT_EDITED` | Actor ID, workspace ID, document ID | Optional `revisionNumber` or `summary` |
+| Event                 | Required context                    | Suggested metadata                        |
+| --------------------- | ----------------------------------- | ----------------------------------------- |
+| `WORKSPACE_CREATED`   | Actor ID, workspace ID              | `workspaceName`                           |
+| `MEMBER_INVITED`      | Actor ID, workspace ID              | `email`, `role`                           |
+| `MEMBER_REMOVED`      | Actor ID, workspace ID              | `removedUserId`                           |
+| `MEMBER_ROLE_CHANGED` | Actor ID, workspace ID              | `targetUserId`, `previousRole`, `newRole` |
+| `DOCUMENT_CREATED`    | Actor ID, workspace ID, document ID | `documentTitle`                           |
+| `DOCUMENT_RENAMED`    | Actor ID, workspace ID, document ID | `oldTitle`, `newTitle`                    |
+| `DOCUMENT_EDITED`     | Actor ID, workspace ID, document ID | Optional `revisionNumber` or `summary`    |
 
 The actor must always be the user performing the operation, not the user being invited, removed, or modified.
 
@@ -217,7 +216,7 @@ The actor must always be the user performing the operation, not the user being i
 The Activity model references:
 
 - `User` through `actorId`.
-- `Organization` through nullable `orgId`.
+- `Organization` through nullable `workspaceId`.
 - `Document` through nullable `documentId`.
 
 Use the existing relation names and deletion policies agreed in `schema.prisma`.
@@ -254,4 +253,3 @@ The Activity integration can begin when:
 - [ ] Metadata conventions are agreed upon.
 
 **Expected result:** Each feature continues to own its business logic, while the Activity service provides one consistent place to record and retrieve the seven agreed event types.
-

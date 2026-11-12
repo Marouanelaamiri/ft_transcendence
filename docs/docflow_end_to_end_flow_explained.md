@@ -17,12 +17,12 @@ provides quick definitions.
 
 Before following the events, separate these lifetimes:
 
-| Location | Example | Lifetime |
-|---|---|---|
-| React memory | Signed-in user, token, editor text, AI preview | Current browser application instance |
-| Socket connection | Socket ID, joined rooms, authenticated socket data | Connection/session lifecycle |
-| NestJS process memory | Pending saves, presence, request slots, cooldowns | Current backend process |
-| PostgreSQL | Users, memberships, documents and revisions | Committed data survives ordinary application restarts |
+| Location              | Example                                            | Lifetime                                              |
+| --------------------- | -------------------------------------------------- | ----------------------------------------------------- |
+| React memory          | Signed-in user, token, editor text, AI preview     | Current browser application instance                  |
+| Socket connection     | Socket ID, joined rooms, authenticated socket data | Connection/session lifecycle                          |
+| NestJS process memory | Pending saves, presence, request slots, cooldowns  | Current backend process                               |
+| PostgreSQL            | Users, memberships, documents and revisions        | Committed data survives ordinary application restarts |
 
 Seeing text in a textarea proves it reached React state. Seeing it in another
 browser proves a broadcast arrived. Neither proves PostgreSQL committed it.
@@ -117,8 +117,8 @@ The gateway now needs to answer a different question: Alice is authenticated,
 but may she read this particular document?
 
 1. Get Alice's verified socket identity.
-2. Load the document to find its `orgId`.
-3. Ask `canReadWorkspace(Alice.id, orgId)`.
+2. Load the document to find its `workspaceId`.
+3. Ask `canReadWorkspace(Alice.id, workspaceId)`.
 4. Ask `canEditDocument(Alice.id, documentId)` to determine editing capability.
 5. Recheck that this is still the current join attempt and the JWT is valid.
 6. Leave the old document, join the new room and record the server session.
@@ -193,11 +193,11 @@ only the requesting connection, such as an AI response or direct error.
 
 Alice and Bob both start with `Hello`.
 
-| Step | Submitted full text |
-|---|---|
-| Alice's snapshot is accepted | `Hello!` |
-| Bob's snapshot is accepted later | `Hello team` |
-| Resulting accepted content | `Hello team` |
+| Step                             | Submitted full text |
+| -------------------------------- | ------------------- |
+| Alice's snapshot is accepted     | `Hello!`            |
+| Bob's snapshot is accepted later | `Hello team`        |
+| Resulting accepted content       | `Hello team`        |
 
 The gateway does not merge the exclamation mark into Bob's snapshot. The latest
 accepted full document replaces the earlier one. Asynchronous permission checks
@@ -217,9 +217,9 @@ conflict-free editing or OT/CRDT merging.
 When the timer expires, the gateway flushes the current pending content through
 the service. Prisma performs a transaction containing:
 
-| Operation | Stored result |
-|---|---|
-| Update `Document` | Current full text |
+| Operation                 | Stored result         |
+| ------------------------- | --------------------- |
+| Update `Document`         | Current full text     |
 | Create `DocumentRevision` | Snapshot of that text |
 
 If either operation fails, the transaction does not partially commit those two
@@ -286,16 +286,16 @@ This prevents two tabs from starting concurrent requests for the same account.
 It then checks read permission, and edit permission for inline mode, and applies
 the five-second user cooldown. Both modes must pass moderation.
 
-| Gate | Why it exists |
-|---|---|
-| Authenticated current document session | No AI access from an unrelated socket/room |
-| Read permission | User may access this document |
-| Inline edit permission | User may apply a document replacement |
-| One active request per user | No overlapping streams across that account's tabs |
-| Five-second user cooldown | Limits repeated requests across reconnects/tabs |
-| DTO and character limit | Reject malformed or oversized input |
-| Moderation | Screen prompts before calling Gemini |
-| Sixty-second deadline | Bound the overall request lifetime |
+| Gate                                   | Why it exists                                     |
+| -------------------------------------- | ------------------------------------------------- |
+| Authenticated current document session | No AI access from an unrelated socket/room        |
+| Read permission                        | User may access this document                     |
+| Inline edit permission                 | User may apply a document replacement             |
+| One active request per user            | No overlapping streams across that account's tabs |
+| Five-second user cooldown              | Limits repeated requests across reconnects/tabs   |
+| DTO and character limit                | Reject malformed or oversized input               |
+| Moderation                             | Screen prompts before calling Gemini              |
+| Sixty-second deadline                  | Bound the overall request lifetime                |
 
 `mode: 'sidebar'` is not a way to bypass moderation. A VIEWER can ask a sidebar
 question but cannot use inline replacement, and any later `doc:edit` still
@@ -382,11 +382,11 @@ them. The document is unchanged unless the user performs a separate edit.
 For an inline rewrite, the hook captures text before and after the selection.
 It combines that context with generated chunks to form a temporary preview.
 
-| State | During generation | On failure | On completion |
-|---|---|---|---|
-| Underlying `documentText` | Keeps ordinary/collaborator state | Remains available | Receives final replacement |
-| `inlinePreview` | Shows progressive replacement | Cleared | Cleared after commit to state |
-| Network document save | No partial AI edit | None from failed preview | One complete `doc:edit` |
+| State                     | During generation                 | On failure               | On completion                 |
+| ------------------------- | --------------------------------- | ------------------------ | ----------------------------- |
+| Underlying `documentText` | Keeps ordinary/collaborator state | Remains available        | Receives final replacement    |
+| `inlinePreview`           | Shows progressive replacement     | Cleared                  | Cleared after commit to state |
+| Network document save     | No partial AI edit                | None from failed preview | One complete `doc:edit`       |
 
 Example: the underlying text is `Hello world`. Gemini produces `Ear` while
 rewriting `world`. The UI may show `Hello Ear`, but that text is only a preview.
@@ -402,16 +402,16 @@ This failure-recovery design does not add conflict-free merging.
 
 These comparisons explain lifetimes and control flow, not identical internals.
 
-| Web code | Useful connection | Limit of the comparison |
-|---|---|---|
-| React ref | Mutable object retained across calls/renders | Not raw-pointer arithmetic or unmanaged memory |
-| Event listener cleanup | Unregistering callbacks when their owner ends | React controls effect lifecycle; it is not C++ destruction syntax |
-| Server document session | Connection-associated application state | Different from the OS socket descriptor itself |
-| Captured session object | Generation/identity check against stale work | It does not lock the whole application |
-| `await` | Suspend this operation while other events can run | Does not mean a new thread was created for each call |
-| Per-document save queue | Ordered asynchronous operations | Not a disk-backed queue |
-| SQL transaction | Atomic commit/rollback of related writes | Not a CPU compare-and-swap and not a text merge |
-| Shared TypeScript interface | Compile-time agreement | Not a binary wire ABI or runtime parser |
+| Web code                    | Useful connection                                 | Limit of the comparison                                           |
+| --------------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
+| React ref                   | Mutable object retained across calls/renders      | Not raw-pointer arithmetic or unmanaged memory                    |
+| Event listener cleanup      | Unregistering callbacks when their owner ends     | React controls effect lifecycle; it is not C++ destruction syntax |
+| Server document session     | Connection-associated application state           | Different from the OS socket descriptor itself                    |
+| Captured session object     | Generation/identity check against stale work      | It does not lock the whole application                            |
+| `await`                     | Suspend this operation while other events can run | Does not mean a new thread was created for each call              |
+| Per-document save queue     | Ordered asynchronous operations                   | Not a disk-backed queue                                           |
+| SQL transaction             | Atomic commit/rollback of related writes          | Not a CPU compare-and-swap and not a text merge                   |
+| Shared TypeScript interface | Compile-time agreement                            | Not a binary wire ABI or runtime parser                           |
 
 ## 14. Read the source in execution order
 
@@ -432,18 +432,18 @@ local, server-accepted, or committed to PostgreSQL.
 
 ## 15. Validation to perform on the running project
 
-| Scenario | What to observe |
-|---|---|
-| Missing/invalid/expired JWT | Connection rejected or expired socket removed |
-| VIEWER attempts a write | Backend denies the operation |
-| Two accounts edit together | Broadcasts and the accepted overwrite policy |
-| Close one of an account's two tabs | Presence remains for its other tab |
-| Remove a member during AI | Tabs evicted, AI stops, no subsequent document updates |
-| Database outage and recovery | Persistent warning, bounded retries, latest-content recovery |
-| Restart immediately after an edit | Graceful flush when the signal reaches Nest and DB is available |
-| Provider failure after a chunk | Preview discarded; no partial AI save |
-| Leave while permission lookup waits | No stale edit or rename acceptance |
-| Real Gemini and classifier | Actual responses and moderation outcomes with representative inputs |
+| Scenario                            | What to observe                                                     |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| Missing/invalid/expired JWT         | Connection rejected or expired socket removed                       |
+| VIEWER attempts a write             | Backend denies the operation                                        |
+| Two accounts edit together          | Broadcasts and the accepted overwrite policy                        |
+| Close one of an account's two tabs  | Presence remains for its other tab                                  |
+| Remove a member during AI           | Tabs evicted, AI stops, no subsequent document updates              |
+| Database outage and recovery        | Persistent warning, bounded retries, latest-content recovery        |
+| Restart immediately after an edit   | Graceful flush when the signal reaches Nest and DB is available     |
+| Provider failure after a chunk      | Preview discarded; no partial AI save                               |
+| Leave while permission lookup waits | No stale edit or rename acceptance                                  |
+| Real Gemini and classifier          | Actual responses and moderation outcomes with representative inputs |
 
 The delivered patch includes dedicated reliability tests and setup instructions.
 Those tests simulate Prisma and external AI dependencies. Use live checks to

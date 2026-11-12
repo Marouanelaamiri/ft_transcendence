@@ -30,16 +30,16 @@ export class MemberGuard implements CanActivate {
     // change this :
     // const request = context.switchToHttp().getRequest();
     // const userId = CURRENT_USER_ID;
-    // const orgId = request.params.id;
+    // const workspaceId = request.params.id;
     // to :
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const userId = request.user.userId;
-    const orgId = request.params.id;
+    const workspaceId = request.params.id;
     //[END]
 
     const canRead = await this.permissionsService.canReadWorkspace(
       userId,
-      orgId,
+      workspaceId,
     );
 
     if (!canRead) {

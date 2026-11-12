@@ -195,13 +195,13 @@ export function Sidebar({
 			try {
 				const current = await getDocument(documentId, accessToken);
 				const [docs, userRole] = await Promise.all([
-					listDocuments(current.orgId, accessToken),
-					getWorkspaceRole(current.orgId, accessToken),
+					listDocuments(current.workspaceId, accessToken),
+					getWorkspaceRole(current.workspaceId, accessToken),
 				]);
 
 				if (!active) return;
 
-				setWorkspaceId(current.orgId);
+				setWorkspaceId(current.workspaceId);
 				setDocuments(docs);
 				setRole(userRole);
 			} catch (err) {
