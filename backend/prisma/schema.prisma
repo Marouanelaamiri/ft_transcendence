@@ -20,6 +20,13 @@ enum InvitationStatus {
   EXPIRED
 }
 
+// enum FriendRequestStatus
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
 // Actvity enum
 enum ActivityType {
   WORKSPACE_CREATED
@@ -46,6 +53,10 @@ model User {
   messages         Message[] // Links to Person 1's Message model
   memberships      Membership[]
   activities       Activity[]   @relation("ActivityActor")
+
+  // mozinedd part
+  sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
+  receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
 }
 
 model PasswordResetToken {
@@ -176,3 +187,25 @@ model Message {
   orgId        String
   organization Organization @relation(fields: [orgId], references: [id])
 }
+
+//model FriendRequest
+
+model FriendRequest {
+  id         String              @id @default(uuid())
+
+  senderId   String
+  receiverId String
+
+  status     FriendRequestStatus @default(PENDING)
+
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  sender     User @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+}
+
