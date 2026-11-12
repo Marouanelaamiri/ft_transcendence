@@ -253,14 +253,14 @@ async function main() {
     update: {
       title: "Workspace 1 Test Document",
       authorId: user1.id,
-      orgId: workspace1.id,
+      workspaceId: workspace1.id,
     },
     create: {
       id: "document-1",
       title: "Workspace 1 Test Document",
       content: "# Workspace 1\n\nThis is a test document for Workspace 1.",
       authorId: user1.id,
-      orgId: workspace1.id,
+      workspaceId: workspace1.id,
     },
   });
 
@@ -269,14 +269,14 @@ async function main() {
     update: {
       title: "Workspace 2 Test Document",
       authorId: user1.id,
-      orgId: workspace2.id,
+      workspaceId: workspace2.id,
     },
     create: {
       id: "document-2",
       title: "Workspace 2 Test Document",
       content: "# Workspace 2\n\nThis is a test document for Workspace 2.",
       authorId: user1.id,
-      orgId: workspace2.id,
+      workspaceId: workspace2.id,
     },
   });
 

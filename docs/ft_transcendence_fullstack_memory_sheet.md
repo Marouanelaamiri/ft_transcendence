@@ -10,34 +10,34 @@ unfinished features.
 
 ## 1. The layers
 
-| Layer | Question it answers | Project examples |
-|---|---|---|
-| Frontend | What does the user see and do? | React components, textarea, panels, alerts |
-| Transport | How does data travel? | `fetch`, Socket.IO events, NGINX proxy |
-| Backend | Who is allowed to perform which action? | JWT guard, DTOs, gateway, permissions |
-| Data access | How do services query stored data? | Prisma Client |
-| Database | What survives a successful commit and restart? | PostgreSQL tables and transactions |
-| Moderation | Should this AI prompt be rejected by the policy? | Local toxic-bert service |
-| Generation | What text does the AI return? | Gemini streaming |
+| Layer       | Question it answers                              | Project examples                           |
+| ----------- | ------------------------------------------------ | ------------------------------------------ |
+| Frontend    | What does the user see and do?                   | React components, textarea, panels, alerts |
+| Transport   | How does data travel?                            | `fetch`, Socket.IO events, NGINX proxy     |
+| Backend     | Who is allowed to perform which action?          | JWT guard, DTOs, gateway, permissions      |
+| Data access | How do services query stored data?               | Prisma Client                              |
+| Database    | What survives a successful commit and restart?   | PostgreSQL tables and transactions         |
+| Moderation  | Should this AI prompt be rejected by the policy? | Local toxic-bert service                   |
+| Generation  | What text does the AI return?                    | Gemini streaming                           |
 
 The browser does not connect directly to PostgreSQL or receive the Gemini key.
 Hiding a button does not enforce server permission.
 
 ## 2. React terms you use
 
-| Term | Meaning in this project |
-|---|---|
-| Component | Function describing UI: `EditorCanvas`, `Sidebar`, `AiAssistant` |
-| JSX / TSX | Markup-like syntax inside JavaScript/TypeScript |
-| Props | Data and callbacks passed from parent to child |
-| Controlled input | The textarea value comes from React state |
-| `useState` | Visible state; its setter schedules an update |
-| `useReducer` | Applies actions to auth state in `AuthContext` |
-| Context | Makes that auth state available to descendant components |
-| `useRef` | Mutable value that survives renders without triggering one |
-| `useEffect` | Connects React to sockets/listeners/timers and cleans them up |
-| Custom hook | Reusable logic: `useSocket`, `useLiveEditorSocket` |
-| Router | Maps URLs to pages; reads `documentId` from the URL |
+| Term             | Meaning in this project                                          |
+| ---------------- | ---------------------------------------------------------------- |
+| Component        | Function describing UI: `EditorCanvas`, `Sidebar`, `AiAssistant` |
+| JSX / TSX        | Markup-like syntax inside JavaScript/TypeScript                  |
+| Props            | Data and callbacks passed from parent to child                   |
+| Controlled input | The textarea value comes from React state                        |
+| `useState`       | Visible state; its setter schedules an update                    |
+| `useReducer`     | Applies actions to auth state in `AuthContext`                   |
+| Context          | Makes that auth state available to descendant components         |
+| `useRef`         | Mutable value that survives renders without triggering one       |
+| `useEffect`      | Connects React to sockets/listeners/timers and cleans them up    |
+| Custom hook      | Reusable logic: `useSocket`, `useLiveEditorSocket`               |
+| Router           | Maps URLs to pages; reads `documentId` from the URL              |
 
 `setDocumentText(newText)` does not change the current render's variable in
 place. Send the event's `newText` when emitting an immediate edit.
@@ -50,20 +50,20 @@ needs its own signed-in application state.
 
 Paths start at `frontend/src/`.
 
-| File | Job |
-|---|---|
-| `context/AuthContext.tsx` | In-memory user/token and login/logout actions |
-| `App.tsx` | Login/register, workspaces and `/document/:documentId` routes |
-| `pages/ProtectedRoute.tsx` | Frontend route gate; backend still checks access |
-| `features/documents/components/realtime/index.tsx` | Composes the editor page |
-| `features/documents/components/hooks/useSocket.ts` | Owns connection for the current login session |
-| `features/documents/components/hooks/useLiveEditorSocket.ts` | Room, document, AI and save-status state |
-| `features/documents/components/LiveEditor/components/EditorCanvas.tsx` | Textarea, title, cursors, actions and save label |
-| `features/documents/components/LiveEditor/components/Sidebar.tsx` | Document navigation and HTTP CRUD |
-| `features/documents/components/ai/PromptBox.tsx` | AI prompt form |
-| `features/documents/components/ai/StreamView.tsx` | AI response text |
-| `features/documents/components/api/documents.api.ts` | Authenticated HTTP document helpers |
-| `features/documents/components/utils/editorTheme.ts` | Shared editor/panel styling |
+| File                                                                   | Job                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `context/AuthContext.tsx`                                              | In-memory user/token and login/logout actions                 |
+| `App.tsx`                                                              | Login/register, workspaces and `/document/:documentId` routes |
+| `pages/ProtectedRoute.tsx`                                             | Frontend route gate; backend still checks access              |
+| `features/documents/components/realtime/index.tsx`                     | Composes the editor page                                      |
+| `features/documents/components/hooks/useSocket.ts`                     | Owns connection for the current login session                 |
+| `features/documents/components/hooks/useLiveEditorSocket.ts`           | Room, document, AI and save-status state                      |
+| `features/documents/components/LiveEditor/components/EditorCanvas.tsx` | Textarea, title, cursors, actions and save label              |
+| `features/documents/components/LiveEditor/components/Sidebar.tsx`      | Document navigation and HTTP CRUD                             |
+| `features/documents/components/ai/PromptBox.tsx`                       | AI prompt form                                                |
+| `features/documents/components/ai/StreamView.tsx`                      | AI response text                                              |
+| `features/documents/components/api/documents.api.ts`                   | Authenticated HTTP document helpers                           |
+| `features/documents/components/utils/editorTheme.ts`                   | Shared editor/panel styling                                   |
 
 Panels are hidden while mounted, preserving drafts. The editor is plain text,
 not a rich-text document model. Presence is deduplicated by authenticated account,
@@ -71,32 +71,32 @@ not by a mock URL user or `sessionStorage` identity.
 
 ## 4. NestJS terms you use
 
-| Term | Job | Example |
-|---|---|---|
-| Module | Organizes provider dependencies | `DocumentModule` |
-| Controller | HTTP route handler | `DocumentController` |
-| Gateway | Socket.IO event handler | `DocumentGateway` |
-| Service | Reusable application operations | `DocumentService`, `PermissionsService` |
-| Dependency injection | Nest supplies constructor dependencies | Shared `PrismaService` |
-| Guard | Checks whether execution is allowed | `WsJwtAuthGuard` |
-| DTO + pipe | Runtime payload validation/transformation | `AiPromptDto`, `ValidationPipe` |
-| Decorator | Adds metadata Nest uses for registration | `@SubscribeMessage('doc:edit')` |
-| `async` / `await` | Waits for asynchronous completion | Permissions, database and provider I/O |
-| Interceptor | Wraps handler execution when registered | The old moderation skeleton is not active |
+| Term                 | Job                                       | Example                                   |
+| -------------------- | ----------------------------------------- | ----------------------------------------- |
+| Module               | Organizes provider dependencies           | `DocumentModule`                          |
+| Controller           | HTTP route handler                        | `DocumentController`                      |
+| Gateway              | Socket.IO event handler                   | `DocumentGateway`                         |
+| Service              | Reusable application operations           | `DocumentService`, `PermissionsService`   |
+| Dependency injection | Nest supplies constructor dependencies    | Shared `PrismaService`                    |
+| Guard                | Checks whether execution is allowed       | `WsJwtAuthGuard`                          |
+| DTO + pipe           | Runtime payload validation/transformation | `AiPromptDto`, `ValidationPipe`           |
+| Decorator            | Adds metadata Nest uses for registration  | `@SubscribeMessage('doc:edit')`           |
+| `async` / `await`    | Waits for asynchronous completion         | Permissions, database and provider I/O    |
+| Interceptor          | Wraps handler execution when registered   | The old moderation skeleton is not active |
 
 An `await` lets other work run. A socket may leave or expire before the awaited
 permission lookup returns. Recheck its session before accepting the write.
 
 ## 5. Authentication versus permission
 
-| Check | Question |
-|---|---|
+| Check            | Question                                                |
+| ---------------- | ------------------------------------------------------- |
 | JWT verification | Was this token accepted by the configured JWT strategy? |
-| User lookup | Does the referenced account exist? |
-| Membership | Does that account belong to this workspace? |
-| Role | Can it perform this operation? |
-| Room/session | Is this socket currently registered for this document? |
-| Expiry recheck | Is the authenticated session still valid now? |
+| User lookup      | Does the referenced account exist?                      |
+| Membership       | Does that account belong to this workspace?             |
+| Role             | Can it perform this operation?                          |
+| Room/session     | Is this socket currently registered for this document?  |
+| Expiry recheck   | Is the authenticated session still valid now?           |
 
 Login uses the teammate's auth service and Argon2id password verification.
 The configured JWT lifetime is 15 minutes. HTTP sends a bearer header; browser
@@ -110,39 +110,39 @@ also removes an idle expired connection.
 
 **A class-level gateway guard alone does not authenticate the initial handshake.**
 
-| Action | ADMIN | EDITOR | VIEWER |
-|---|:---:|:---:|:---:|
-| Read / join | Yes | Yes | Yes |
-| Create / edit / rename | Yes | Yes | No |
-| Delete | Yes | No | No |
-| Sidebar AI | Yes | Yes | Yes |
-| Inline AI | Yes | Yes | No |
+| Action                 | ADMIN | EDITOR | VIEWER |
+| ---------------------- | :---: | :----: | :----: |
+| Read / join            |  Yes  |  Yes   |  Yes   |
+| Create / edit / rename |  Yes  |  Yes   |   No   |
+| Delete                 |  Yes  |   No   |   No   |
+| Sidebar AI             |  Yes  |  Yes   |  Yes   |
+| Inline AI              |  Yes  |  Yes   |   No   |
 
 Non-members are denied. Client `userId`, `username` and `mode` are not proof of
 identity or permission. The server decides which authenticated account acts.
 
 ## 6. Event and broadcast reference
 
-| Event | Direction | Meaning |
-|---|---|---|
-| `doc:join` | Browser → server | Request initial state and authorized room access |
-| `doc:leave` | Browser → server | Clean up the current server-tracked room |
-| `doc:edit` | Browser → server | Full document lines |
-| `doc:sync` | Server → browser | Initial state or another socket's edit |
-| `doc:rename` | Both | Title request / persisted title notification |
-| `room:presence` | Server → browser | Active accounts |
-| `cursor:move` / `cursor:sync` | Out / back | Line/character caret data |
-| `doc:typing` | Both | Advisory typing feedback |
-| `ai:prompt` | Browser → server | Prompt, mode, request ID and document |
-| `ai:stream_chunk` | Server → browser | Request-tagged text and completion flag |
-| `system:error` | Server → browser | Operation errors, expiry or removed access |
-| `doc:save_status` | Server → browser | Patch: pending/saving/saved/error |
+| Event                         | Direction        | Meaning                                          |
+| ----------------------------- | ---------------- | ------------------------------------------------ |
+| `doc:join`                    | Browser → server | Request initial state and authorized room access |
+| `doc:leave`                   | Browser → server | Clean up the current server-tracked room         |
+| `doc:edit`                    | Browser → server | Full document lines                              |
+| `doc:sync`                    | Server → browser | Initial state or another socket's edit           |
+| `doc:rename`                  | Both             | Title request / persisted title notification     |
+| `room:presence`               | Server → browser | Active accounts                                  |
+| `cursor:move` / `cursor:sync` | Out / back       | Line/character caret data                        |
+| `doc:typing`                  | Both             | Advisory typing feedback                         |
+| `ai:prompt`                   | Browser → server | Prompt, mode, request ID and document            |
+| `ai:stream_chunk`             | Server → browser | Request-tagged text and completion flag          |
+| `system:error`                | Server → browser | Operation errors, expiry or removed access       |
+| `doc:save_status`             | Server → browser | Patch: pending/saving/saved/error                |
 
-| Call | Recipients |
-|---|---|
-| `client.emit(...)` | That socket only |
+| Call                              | Recipients                 |
+| --------------------------------- | -------------------------- |
+| `client.emit(...)`                | That socket only           |
 | `client.to(documentId).emit(...)` | Other sockets in that room |
-| `server.to(documentId).emit(...)` | All sockets in that room |
+| `server.to(documentId).emit(...)` | All sockets in that room   |
 
 A Socket.IO room is a subscription group. It is not a database table or a security
 policy by itself. The room name is the document ID in the default namespace.
@@ -168,20 +168,20 @@ events; server checks remain necessary.
 
 ## 8. PostgreSQL and Prisma
 
-| Concept | Project example |
-|---|---|
-| Table / model | `User`, `Organization`, `Document` |
-| Row | One document |
-| Column | `title`, `content`, `orgId` |
-| Primary key | `id` |
-| Foreign key | `Document.authorId`, `Document.orgId` |
-| Join table | `Membership`: user, workspace, role |
-| Unique constraint | One membership per `(userId, orgId)` |
-| Enum | `ADMIN`, `EDITOR`, `VIEWER` |
-| Transaction | Document text update + revision insert together |
-| Migration | Versioned database schema change |
-| Generate | Rebuild Prisma Client and its types |
-| Seed | Insert development fixtures; separate from real login identity |
+| Concept           | Project example                                                |
+| ----------------- | -------------------------------------------------------------- |
+| Table / model     | `User`, `Organization`, `Document`                             |
+| Row               | One document                                                   |
+| Column            | `title`, `content`, `workspaceId`                              |
+| Primary key       | `id`                                                           |
+| Foreign key       | `Document.authorId`, `Document.workspaceId`                    |
+| Join table        | `Membership`: user, workspace, role                            |
+| Unique constraint | One membership per `(userId, workspaceId)`                     |
+| Enum              | `ADMIN`, `EDITOR`, `VIEWER`                                    |
+| Transaction       | Document text update + revision insert together                |
+| Migration         | Versioned database schema change                               |
+| Generate          | Rebuild Prisma Client and its types                            |
+| Seed              | Insert development fixtures; separate from real login identity |
 
 The workspace model is named `Organization`. `DocumentRevision.content` stores
 a snapshot. The schema also includes invitations, messages and account 2FA fields;
@@ -189,33 +189,33 @@ their presence does not prove every related UI/feature is implemented.
 
 ### Saves after the reliability patch
 
-| Mechanism | Setting / behavior |
-|---|---|
-| Initial save | Two seconds after the last accepted edit |
-| Retry delays | 1 s, 2 s, 4 s after failed attempts |
-| Attempt limit | Initial attempt plus three automatic retries |
-| UI status | Pending, saving, saved or persistent unsaved warning |
-| Recovery after exhaustion | Keep a copy; edit again to retry latest content |
-| Graceful shutdown | Attempt to flush pending documents within 8 s |
-| Prisma disconnect | Later `onApplicationShutdown` phase |
+| Mechanism                 | Setting / behavior                                   |
+| ------------------------- | ---------------------------------------------------- |
+| Initial save              | Two seconds after the last accepted edit             |
+| Retry delays              | 1 s, 2 s, 4 s after failed attempts                  |
+| Attempt limit             | Initial attempt plus three automatic retries         |
+| UI status                 | Pending, saving, saved or persistent unsaved warning |
+| Recovery after exhaustion | Keep a copy; edit again to retry latest content      |
+| Graceful shutdown         | Attempt to flush pending documents within 8 s        |
+| Prisma disconnect         | Later `onApplicationShutdown` phase                  |
 
 An in-memory buffer is not a durable queue or database WAL. A forced kill or
 database outage can still lose uncommitted text. A broadcast is not a save receipt.
 
 ## 9. Moderation and Gemini
 
-| Item | Current behavior |
-|---|---|
-| SDK | `GoogleGenAI` from `@google/genai` |
-| Prompt limit | 20,000 characters; not a token count |
-| Active request limit | One per authenticated user in this backend process |
-| Cooldown | Five seconds per user, shared across tabs/reconnects |
-| Request deadline | 60 seconds for the overall request |
-| Moderation timeout | Five seconds |
-| Classifier | `Xenova/toxic-bert` via Transformers.js |
-| Execution | CPU, q8 quantized weights |
-| Blocking | Highest category score strictly `> 0.8` |
-| Failure policy | Fail closed: no Gemini request when moderation fails |
+| Item                    | Current behavior                                            |
+| ----------------------- | ----------------------------------------------------------- |
+| SDK                     | `GoogleGenAI` from `@google/genai`                          |
+| Prompt limit            | 20,000 characters; not a token count                        |
+| Active request limit    | One per authenticated user in this backend process          |
+| Cooldown                | Five seconds per user, shared across tabs/reconnects        |
+| Request deadline        | 60 seconds for the overall request                          |
+| Moderation timeout      | Five seconds                                                |
+| Classifier              | `Xenova/toxic-bert` via Transformers.js                     |
+| Execution               | CPU, q8 quantized weights                                   |
+| Blocking                | Highest category score strictly `> 0.8`                     |
+| Failure policy          | Fail closed: no Gemini request when moderation fails        |
 | Configured Gemini model | `gemini-3.6-flash`; live availability remains to be checked |
 
 Both sidebar and inline prompts are moderated. Normal document edits, generated
@@ -238,17 +238,17 @@ All affected tabs leave document rooms, active AI is cancelled, pending joins ar
 invalidated and the UI receives `ACCESS_REVOKED`. This hook does not automatically
 cover direct SQL changes or a distributed deployment.
 
-| Signal | First thing to inspect |
-|---|---|
-| `connect_error` with `AUTH_REQUIRED` | Token, expiry, configured secret and account existence |
-| `AUTH_EXPIRED` | Sign in again; expired sockets are disconnected |
-| `UNAUTHORIZED` | Membership, role and current document session |
-| `ACCESS_REVOKED` | Workspace membership was removed through the integrated path |
-| `AI_REQUEST_IN_PROGRESS` | Another tab/request owns the account's active slot |
-| `RATE_LIMIT_EXCEEDED` | Five-second user cooldown |
-| `MODERATION_BLOCKED` | Prompt classifier exceeded the threshold |
-| `AI_STREAM_ERROR` | Provider or request deadline failure |
-| Save-status `error` | Database write failed; text may exist only in memory |
+| Signal                               | First thing to inspect                                       |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `connect_error` with `AUTH_REQUIRED` | Token, expiry, configured secret and account existence       |
+| `AUTH_EXPIRED`                       | Sign in again; expired sockets are disconnected              |
+| `UNAUTHORIZED`                       | Membership, role and current document session                |
+| `ACCESS_REVOKED`                     | Workspace membership was removed through the integrated path |
+| `AI_REQUEST_IN_PROGRESS`             | Another tab/request owns the account's active slot           |
+| `RATE_LIMIT_EXCEEDED`                | Five-second user cooldown                                    |
+| `MODERATION_BLOCKED`                 | Prompt classifier exceeded the threshold                     |
+| `AI_STREAM_ERROR`                    | Provider or request deadline failure                         |
+| Save-status `error`                  | Database write failed; text may exist only in memory         |
 
 Nest socket DTO failures use its WebSocket exception path; not every failure is
 automatically converted to the custom `system:error` shape.
