@@ -3,9 +3,12 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Query,
   Req,
   Body,
+  Param,
+  ParseUUIDPipe,
   UseGuards,
 } from '@nestjs/common';
 
@@ -22,21 +25,17 @@ export class FriendsController {
     private readonly friendsService: FriendsService,
   ) {}
 
-  // GET /friends/search?q=ah
+  // Search users
   @Get('search')
   searchUsers(
     @Req() req: Request,
     @Query('q') q?: string,
   ) {
     const user = req.user as { userId: string };
-
-    return this.friendsService.searchUsers(
-      user.userId,
-      q,
-    );
+    return this.friendsService.searchUsers(user.userId, q);
   }
 
-  // POST /friends/requests
+  // Send friend request
   @Post('requests')
   sendFriendRequest(
     @Req() req: Request,
@@ -47,6 +46,54 @@ export class FriendsController {
     return this.friendsService.sendFriendRequest(
       user.userId,
       dto.receiverId,
+    );
+  }
+
+  // Get received pending request
+  @Get('requests')
+  getReceivedRequests(@Req() req: Request) {
+    const user = req.user as { userId: string };
+
+    return this.friendsService.getReceivedRequests(
+      user.userId,
+    );
+  }
+
+  // Accept request
+  @Patch('requests/:id/accept')
+  acceptFriendRequest(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) requestId: string,
+  ) {
+    const user = req.user as { userId: string };
+
+    return this.friendsService.acceptFriendRequest(
+      user.userId,
+      requestId,
+    );
+  }
+
+  // Reject request
+  @Patch('requests/:id/reject')
+  rejectFriendRequest(
+    @Req() req: Request,
+    @Param('id', ParseUUIDPipe) requestId: string,
+  ) {
+    const user = req.user as { userId: string };
+
+    return this.friendsService.rejectFriendRequest(
+      user.userId,
+      requestId,
+    );
+  }
+
+  // Get friends list
+  @Get()
+  getFriends(@Req() req: Request) {
+    const user = req.user as { userId: string };
+
+    return this.friendsService.getFriends(
+      user.userId,
     );
   }
 }

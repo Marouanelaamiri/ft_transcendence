@@ -7,7 +7,7 @@ CREATE TABLE "Activity" (
     "type" "ActivityType" NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "actorId" TEXT NOT NULL,
-    "orgId" TEXT,
+    "workspaceId" TEXT,
     "documentId" TEXT,
     "metadata" JSONB,
 
@@ -15,7 +15,7 @@ CREATE TABLE "Activity" (
 );
 
 -- CreateIndex
-CREATE INDEX "Activity_orgId_createdAt_idx" ON "Activity"("orgId", "createdAt");
+CREATE INDEX "Activity_workspaceId_createdAt_idx" ON "Activity"("workspaceId", "createdAt");
 
 -- CreateIndex
 CREATE INDEX "Activity_actorId_createdAt_idx" ON "Activity"("actorId", "createdAt");
@@ -27,7 +27,7 @@ CREATE INDEX "Activity_type_createdAt_idx" ON "Activity"("type", "createdAt");
 ALTER TABLE "Activity" ADD CONSTRAINT "Activity_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Activity" ADD CONSTRAINT "Activity_orgId_fkey" FOREIGN KEY ("orgId") REFERENCES "Organization"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Activity" ADD CONSTRAINT "Activity_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Organization"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Activity" ADD CONSTRAINT "Activity_documentId_fkey" FOREIGN KEY ("documentId") REFERENCES "Document"("id") ON DELETE SET NULL ON UPDATE CASCADE;
