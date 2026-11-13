@@ -27,6 +27,14 @@ enum FriendRequestStatus {
   REJECTED
 }
 
+// enum Notifications
+enum NotificationType {
+  FRIEND_REQUEST_RECEIVED
+  FRIEND_REQUEST_ACCEPTED
+  CHAT_MESSAGE_RECEIVED
+}
+
+
 // Actvity enum
 enum ActivityType {
   WORKSPACE_CREATED
@@ -40,14 +48,14 @@ enum ActivityType {
 
 // Core account record
 model User {
-  id               String       @id @default(uuid())
-  name             String //aykassim add name to register page
-  email            String       @unique
-  passwordHash     String
-  twoFactorSecret  String?
-  twoFactorEnabled Boolean      @default(false)
-  avatarUrl        String?
-  avatar           UserAvatar?
+  id                  String               @id @default(uuid())
+  name                String //aykassim add name to register page
+  email               String               @unique
+  passwordHash        String
+  twoFactorSecret     String?
+  twoFactorEnabled    Boolean              @default(false)
+  avatarUrl           String?
+  avatar              UserAvatar?
   passwordResetTokens PasswordResetToken[]
   documents        Document[] // Links to Person 1's Document model
   messages         Message[] // Links to Person 1's Message model
@@ -57,6 +65,10 @@ model User {
   // mozinedd part
   sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
   receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+  friendshipsAsUserA Friendship[] @relation("FriendshipUserA")
+  friendshipsAsUserB Friendship[] @relation("FriendshipUserB")
+  notificationsReceived  Notification[] @relation("ReceivedNotifications")
+  notificationsTriggered Notification[] @relation("TriggeredNotifications")
 }
 
 model PasswordResetToken {
@@ -82,8 +94,8 @@ model UserAvatar {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// Isolated workspaces/teamspaces
-model Organization {
+/// [start] iaskour part
+model Workspace {
   id        String   @id @default(uuid())
   name      String
   icon      String   @default("folder")
@@ -97,16 +109,35 @@ model Organization {
   activities  Activity[]
 }
 
-// Workspace text data managed by Person 1's Real-Time Gateway
+model Membership {
+  id        String   @id @default(uuid())
+  role      Role     @default(VIEWER)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+}
+
+/// [end]
+
 model Document {
-  id           String       @id @default(uuid())
-  title        String
-  content      String
-  updatedAt    DateTime     @updatedAt
-  authorId     String
-  author       User         @relation(fields: [authorId], references: [id])
-  orgId        String
-  organization Organization @relation(fields: [orgId], references: [id])
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  updatedAt DateTime @updatedAt
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+
+  // [start] iaskour i change my model name to Workspace : now change from organization to workspace  
+  // change the  workspaceId to workspaceID and organizatoin to workspace
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  // [end]
 
   // Link to revisions
   revisions  DocumentRevision[]
@@ -123,22 +154,6 @@ model DocumentRevision {
 }
 
 
-// Join table linking User and Organization to enforce Role-Based Access Control (RBAC)
-model Membership {
-  id        String   @id @default(uuid())
-  role      Role     @default(VIEWER)
-  createdAt DateTime @default(now())
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  orgId        String
-  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-
-  // A user can only have one membership per organization.
-  @@unique([userId, orgId])
-}
-
 model Invitation {
   id     String           @id @default(uuid())
   email  String
@@ -149,8 +164,8 @@ model Invitation {
   expiresAt DateTime
   createdAt DateTime @default(now())
 
-  orgId        String
-  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 }
 
 model Activity {
@@ -161,31 +176,29 @@ model Activity {
   actorId String
   actor   User   @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
 
-  orgId        String?
-  organization Organization? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  workspaceId String?
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
 
   documentId String?
   document   Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
 
   metadata Json?
 
-  @@index([orgId, createdAt])
+  @@index([workspaceId, createdAt])
   @@index([actorId, createdAt])
   @@index([type, createdAt])
 }
 
 
-
-
 // Real-time chat history managed by Person 1's Socket Hub
 model Message {
-  id           String       @id @default(uuid())
-  content      String
-  createdAt    DateTime     @default(now())
-  senderId     String
-  sender       User         @relation(fields: [senderId], references: [id])
-  orgId        String
-  organization Organization @relation(fields: [orgId], references: [id])
+  id          String    @id @default(uuid())
+  content     String
+  createdAt   DateTime  @default(now())
+  senderId    String
+  sender      User      @relation(fields: [senderId], references: [id])
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
 }
 
 //model FriendRequest
@@ -208,4 +221,40 @@ model FriendRequest {
   @@unique([senderId, receiverId])
   @@index([receiverId, status])
 }
+
+
+model Friendship {
+  id        String   @id @default(uuid())
+
+  userAId   String
+  userBId   String
+
+  createdAt DateTime @default(now())
+
+  userA User @relation("FriendshipUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("FriendshipUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+}
+
+// model notification
+
+model Notification {
+  id          String           @id @default(uuid())
+  userId      String
+  actorId     String?
+
+  type        NotificationType
+  referenceId String?
+
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user        User             @relation("ReceivedNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  actor       User?            @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt])
+}
+
 

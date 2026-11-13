@@ -23,7 +23,7 @@ type AcceptStatus =
 type AcceptResponse = {
   message?: string | string[];
   membership?: {
-    orgId: string;
+    workspaceId: string;
   };
 };
 
@@ -213,7 +213,7 @@ export default function AcceptInvitation() {
         );
       }
 
-      setWorkspaceId(data.membership?.orgId || null);
+      setWorkspaceId(data.membership?.workspaceId || null);
       setStatus("success");
       setMessage("Invitation accepted successfully!");
     } catch (error) {
