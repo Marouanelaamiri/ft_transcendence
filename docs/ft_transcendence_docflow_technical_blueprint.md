@@ -13,12 +13,12 @@ remote branch was still at `14cd50d3` when checked for this update. Patch
 application and operation on the user's machine have not been independently
 confirmed. Earlier Step 6B protections are already present in that commit.
 
-| Status | Meaning |
-|---|---|
-| Repository | Observed in the reviewed pushed source |
-| Reliability patch | Implemented and locally tested in the delivered patch |
-| Live validation pending | Requires the user's running containers, credentials or browsers |
-| Team work outside this review | Its presence or schema does not certify completion |
+| Status                        | Meaning                                                         |
+| ----------------------------- | --------------------------------------------------------------- |
+| Repository                    | Observed in the reviewed pushed source                          |
+| Reliability patch             | Implemented and locally tested in the delivered patch           |
+| Live validation pending       | Requires the user's running containers, credentials or browsers |
+| Team work outside this review | Its presence or schema does not certify completion              |
 
 The two companion documents have different purposes: the **memory sheet** is
 for quick revision; the **end-to-end flow guide** explains execution with examples.
@@ -50,22 +50,22 @@ not an independently deployed microservice.
 
 ## 3. Layer and team boundaries
 
-| Layer | Responsibility | Does not establish |
-|---|---|---|
-| React | UI, temporary state, browser events and displaying results | Server permission to read or write |
-| HTTP / Socket.IO | Carry requests and events | Trust in client-provided identity |
-| NestJS | Authentication integration, authorization, validation and orchestration | Permanent storage for in-memory maps |
-| Prisma | Queries and database transactions | Conflict-free collaborative text merging |
-| PostgreSQL | Committed data, relations and constraints | Delivery of edits to browsers |
-| Local moderation | Toxicity classification of AI prompts | Guaranteed safety or complete output moderation |
-| Gemini | Generated text delivered in chunks | Permission to modify a document |
+| Layer            | Responsibility                                                          | Does not establish                              |
+| ---------------- | ----------------------------------------------------------------------- | ----------------------------------------------- |
+| React            | UI, temporary state, browser events and displaying results              | Server permission to read or write              |
+| HTTP / Socket.IO | Carry requests and events                                               | Trust in client-provided identity               |
+| NestJS           | Authentication integration, authorization, validation and orchestration | Permanent storage for in-memory maps            |
+| Prisma           | Queries and database transactions                                       | Conflict-free collaborative text merging        |
+| PostgreSQL       | Committed data, relations and constraints                               | Delivery of edits to browsers                   |
+| Local moderation | Toxicity classification of AI prompts                                   | Guaranteed safety or complete output moderation |
+| Gemini           | Generated text delivered in chunks                                      | Permission to modify a document                 |
 
-| Owner | Main responsibility | Integration used by Person 1 |
-|---|---|---|
-| Person 1 | Documents, realtime collaboration, AI, streaming, limiting and moderation | Gateway, document services, editor UI |
-| Person 2 | Chat, social features and notifications | Separate scope; no claim that chat consumes this moderation path |
-| Person 3 | Workspaces, memberships, permissions and shared database design | `PermissionsService`, roles and membership removal |
-| Person 4 | Authentication, accounts and related user features | Existing `JwtStrategy`, login result and `AuthContext` |
+| Owner    | Main responsibility                                                       | Integration used by Person 1                                     |
+| -------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Person 1 | Documents, realtime collaboration, AI, streaming, limiting and moderation | Gateway, document services, editor UI                            |
+| Person 2 | Chat, social features and notifications                                   | Separate scope; no claim that chat consumes this moderation path |
+| Person 3 | Workspaces, memberships, permissions and shared database design           | `PermissionsService`, roles and membership removal               |
+| Person 4 | Authentication, accounts and related user features                        | Existing `JwtStrategy`, login result and `AuthContext`           |
 
 The reliability patch adds a narrow integration in the workspace module/service
 to notify the document gateway after a successful membership removal. It also
@@ -74,15 +74,15 @@ the teammate's JWT strategy or add a database migration.
 
 ## 4. Runtime and infrastructure
 
-| Address or service | Current development role |
-|---|---|
-| `http://localhost:8080` | NGINX entry point |
-| `/` through NGINX | Proxies to the Vite frontend on `frontend:5173` |
-| `/api/documents` through NGINX | Proxies to backend `/documents` |
-| `/api/workspace` through NGINX | Proxies to backend `/workspace` |
-| `/socket.io/` | Proxies the Socket.IO connection to `backend:3000` |
-| `database:5432` | PostgreSQL address inside the Compose network |
-| `moderation:3001/check` | Internal moderation HTTP endpoint |
+| Address or service             | Current development role                           |
+| ------------------------------ | -------------------------------------------------- |
+| `http://localhost:8080`        | NGINX entry point                                  |
+| `/` through NGINX              | Proxies to the Vite frontend on `frontend:5173`    |
+| `/api/documents` through NGINX | Proxies to backend `/documents`                    |
+| `/api/workspace` through NGINX | Proxies to backend `/workspace`                    |
+| `/socket.io/`                  | Proxies the Socket.IO connection to `backend:3000` |
+| `database:5432`                | PostgreSQL address inside the Compose network      |
+| `moderation:3001/check`        | Internal moderation HTTP endpoint                  |
 
 The current NGINX configuration serves development traffic over HTTP and proxies
 Vite; it is not a verified production TLS/static-build deployment. A `VITE_*`
@@ -100,21 +100,21 @@ API proxy as port 8080.
 
 Paths in this table start at `frontend/src/`.
 
-| File or directory | Role |
-|---|---|
-| `App.tsx` | Routes `/login`, `/register`, workspace pages and `/document/:documentId`; `/` redirects to login |
-| `context/AuthContext.tsx` | `useReducer` and Context store the signed-in user and access token in memory |
-| `pages/ProtectedRoute.tsx` | Controls frontend access to protected views |
-| `features/documents/components/realtime/index.tsx` | Composes the three-panel editor and its hooks |
-| `features/documents/components/hooks/useSocket.ts` | Owns a socket for the active login session |
-| `features/documents/components/hooks/useLiveEditorSocket.ts` | Joins rooms, handles document events, AI lifecycle and save status |
-| `features/documents/components/LiveEditor/components/Sidebar.tsx` | Lists, creates, renames and deletes documents through HTTP |
-| `features/documents/components/LiveEditor/components/EditorCanvas.tsx` | Textarea, title, collaborators, cursors, context actions and save status |
-| `features/documents/components/LiveEditor/components/AiAssistant.tsx` | AI panel composition |
-| `features/documents/components/ai/PromptBox.tsx` | Prompt input and submit state |
-| `features/documents/components/ai/StreamView.tsx` | Progressive AI response display |
-| `features/documents/components/api/documents.api.ts` | Document requests with bearer authentication |
-| `features/documents/components/utils/` | Caret coordinates, user colors and shared editor theme |
+| File or directory                                                      | Role                                                                                              |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `App.tsx`                                                              | Routes `/login`, `/register`, workspace pages and `/document/:documentId`; `/` redirects to login |
+| `context/AuthContext.tsx`                                              | `useReducer` and Context store the signed-in user and access token in memory                      |
+| `pages/ProtectedRoute.tsx`                                             | Controls frontend access to protected views                                                       |
+| `features/documents/components/realtime/index.tsx`                     | Composes the three-panel editor and its hooks                                                     |
+| `features/documents/components/hooks/useSocket.ts`                     | Owns a socket for the active login session                                                        |
+| `features/documents/components/hooks/useLiveEditorSocket.ts`           | Joins rooms, handles document events, AI lifecycle and save status                                |
+| `features/documents/components/LiveEditor/components/Sidebar.tsx`      | Lists, creates, renames and deletes documents through HTTP                                        |
+| `features/documents/components/LiveEditor/components/EditorCanvas.tsx` | Textarea, title, collaborators, cursors, context actions and save status                          |
+| `features/documents/components/LiveEditor/components/AiAssistant.tsx`  | AI panel composition                                                                              |
+| `features/documents/components/ai/PromptBox.tsx`                       | Prompt input and submit state                                                                     |
+| `features/documents/components/ai/StreamView.tsx`                      | Progressive AI response display                                                                   |
+| `features/documents/components/api/documents.api.ts`                   | Document requests with bearer authentication                                                      |
+| `features/documents/components/utils/`                                 | Caret coordinates, user colors and shared editor theme                                            |
 
 The editor is a controlled **plain-text textarea**, not a rich-text editor.
 `useState` drives visible values. `useRef` keeps mutable request IDs, timers,
@@ -135,20 +135,20 @@ socket on account/token changes and disconnects on cleanup.
 
 Paths start at `backend/`.
 
-| File | Role |
-|---|---|
-| `src/main.ts` | Creates NestJS, configures HTTP validation/CORS and, with the patch, shutdown hooks |
-| `src/modules/documents/document.module.ts` | Registers the document controller, gateway, service and socket guard |
-| `src/modules/documents/guards/ws-jwt-auth.guard.ts` | Reuses Passport JWT validation, loads the user and checks socket expiry |
-| `src/modules/documents/document.gateway.ts` | Socket handshake middleware, rooms, edits, buffers, saves and AI orchestration |
-| `src/modules/documents/document.service.ts` | Document CRUD, text/revision persistence and in-memory presence/session tracking |
-| `src/modules/documents/document.controller.ts` | Authenticated document REST endpoints |
-| `src/modules/documents/dto/` | Runtime rules for HTTP and socket payloads |
-| `src/modules/permissions/permissions.service.ts` | Looks up membership and role permissions |
-| `src/modules/ai/ai.service.ts` | Gemini SDK initialization and cancellable streaming adapter |
-| `src/modules/ai/moderation.service.ts` | Calls the moderation container and validates its result |
-| `prisma/prisma.service.ts` | Shared database client and connection lifecycle |
-| `prisma/schema.prisma` | Persistent models, relations and constraints |
+| File                                                | Role                                                                                |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `src/main.ts`                                       | Creates NestJS, configures HTTP validation/CORS and, with the patch, shutdown hooks |
+| `src/modules/documents/document.module.ts`          | Registers the document controller, gateway, service and socket guard                |
+| `src/modules/documents/guards/ws-jwt-auth.guard.ts` | Reuses Passport JWT validation, loads the user and checks socket expiry             |
+| `src/modules/documents/document.gateway.ts`         | Socket handshake middleware, rooms, edits, buffers, saves and AI orchestration      |
+| `src/modules/documents/document.service.ts`         | Document CRUD, text/revision persistence and in-memory presence/session tracking    |
+| `src/modules/documents/document.controller.ts`      | Authenticated document REST endpoints                                               |
+| `src/modules/documents/dto/`                        | Runtime rules for HTTP and socket payloads                                          |
+| `src/modules/permissions/permissions.service.ts`    | Looks up membership and role permissions                                            |
+| `src/modules/ai/ai.service.ts`                      | Gemini SDK initialization and cancellable streaming adapter                         |
+| `src/modules/ai/moderation.service.ts`              | Calls the moderation container and validates its result                             |
+| `prisma/prisma.service.ts`                          | Shared database client and connection lifecycle                                     |
+| `prisma/schema.prisma`                              | Persistent models, relations and constraints                                        |
 
 `DocumentModule` imports Prisma, AI, permissions and auth modules. With the
 reliability patch it exports its gateway; `WorkspaceModule` imports that module
@@ -177,13 +177,13 @@ replacement for handshake middleware. An expiry timer disconnects an idle
 expired socket as well. Identity verification and document authorization remain
 separate decisions.
 
-| Document operation | ADMIN | EDITOR | VIEWER | Non-member |
-|---|:---:|:---:|:---:|:---:|
-| Read / join | Yes | Yes | Yes | No |
-| Create / edit / rename | Yes | Yes | No | No |
-| Delete | Yes | No | No | No |
-| Sidebar AI question | Yes | Yes | Yes | No |
-| Inline AI replacement | Yes | Yes | No | No |
+| Document operation     | ADMIN | EDITOR | VIEWER | Non-member |
+| ---------------------- | :---: | :----: | :----: | :--------: |
+| Read / join            |  Yes  |  Yes   |  Yes   |     No     |
+| Create / edit / rename |  Yes  |  Yes   |   No   |     No     |
+| Delete                 |  Yes  |   No   |   No   |     No     |
+| Sidebar AI question    |  Yes  |  Yes   |  Yes   |     No     |
+| Inline AI replacement  |  Yes  |  Yes   |   No   |     No     |
 
 The UI's read-only state helps the user; backend checks enforce permission.
 Legacy payload `userId` fields are retained for compatibility but do not prove
@@ -203,22 +203,22 @@ through Socket.IO's Nest exception path. Do not claim that every validation
 failure is a custom `system:error`; the gateway explicitly emits that event for
 its own operation errors.
 
-| Direction | Event | Purpose |
-|---|---|---|
-| Client → server | `doc:join` | Request authorized access and initial state |
-| Client → server | `doc:leave` | Leave the server-tracked document |
-| Client → server | `doc:edit` | Submit a complete document as `changes.text` lines |
-| Client → server | `doc:rename` | Save the title |
-| Client → server | `cursor:move` | Submit line/character caret coordinates |
-| Client → server | `doc:typing` | Advisory typing notification |
-| Client → server | `ai:prompt` | Submit prompt, mode and request ID |
-| Server → client | `doc:sync` | Initial state or another socket's document update |
-| Server → client | `room:presence` | Deduplicated active account list |
-| Server → client | `cursor:sync`, `doc:typing` | Collaborator feedback |
-| Server → client | `doc:rename` | Persisted title notification |
-| Server → client | `ai:stream_chunk` | Request-tagged text chunk or completion |
-| Server → client | `system:error` | Operation, AI, expiry or access-removal error |
-| Server → client | `doc:save_status` | Patch: `pending`, `saving`, `saved` or `error` |
+| Direction       | Event                       | Purpose                                            |
+| --------------- | --------------------------- | -------------------------------------------------- |
+| Client → server | `doc:join`                  | Request authorized access and initial state        |
+| Client → server | `doc:leave`                 | Leave the server-tracked document                  |
+| Client → server | `doc:edit`                  | Submit a complete document as `changes.text` lines |
+| Client → server | `doc:rename`                | Save the title                                     |
+| Client → server | `cursor:move`               | Submit line/character caret coordinates            |
+| Client → server | `doc:typing`                | Advisory typing notification                       |
+| Client → server | `ai:prompt`                 | Submit prompt, mode and request ID                 |
+| Server → client | `doc:sync`                  | Initial state or another socket's document update  |
+| Server → client | `room:presence`             | Deduplicated active account list                   |
+| Server → client | `cursor:sync`, `doc:typing` | Collaborator feedback                              |
+| Server → client | `doc:rename`                | Persisted title notification                       |
+| Server → client | `ai:stream_chunk`           | Request-tagged text chunk or completion            |
+| Server → client | `system:error`              | Operation, AI, expiry or access-removal error      |
+| Server → client | `doc:save_status`           | Patch: `pending`, `saving`, `saved` or `error`     |
 
 Room names are document IDs in the default namespace. No `/documents` namespace
 or `doc:<id>` prefix is required by the current implementation.
@@ -263,16 +263,16 @@ It then stores the accepted full text in `pendingContents`, broadcasts
 The sender already has its local text; its other tabs still receive the event.
 Save-status events target the room, including the sender.
 
-| Gateway state | Purpose |
-|---|---|
-| `pendingSaves` | Per-document debounce/retry timers |
-| `pendingContents` | Latest accepted text and current write/failure state |
-| `saveQueues` | Serialize database writes per document |
-| `joiningDocuments` | Keep joining clients' initial text current during awaits |
-| `joinAttempts` | Invalidate obsolete room joins |
-| `expiryTimers` | Disconnect idle sockets when JWTs expire |
-| `aiRateLimitMap` | Per-user AI cooldown timestamps |
-| `activeAiRequests`, `socketAiRequests` | Active request ownership and cancellation |
+| Gateway state                          | Purpose                                                  |
+| -------------------------------------- | -------------------------------------------------------- |
+| `pendingSaves`                         | Per-document debounce/retry timers                       |
+| `pendingContents`                      | Latest accepted text and current write/failure state     |
+| `saveQueues`                           | Serialize database writes per document                   |
+| `joiningDocuments`                     | Keep joining clients' initial text current during awaits |
+| `joinAttempts`                         | Invalidate obsolete room joins                           |
+| `expiryTimers`                         | Disconnect idle sockets when JWTs expire                 |
+| `aiRateLimitMap`                       | Per-user AI cooldown timestamps                          |
+| `activeAiRequests`, `socketAiRequests` | Active request ownership and cancellation                |
 
 `DocumentService.updateDocumentText()` uses one Prisma transaction to update
 `Document.content` and insert `DocumentRevision.content`. Both commit or neither
@@ -314,15 +314,15 @@ that was never committed. Room-level save status is not a per-edit durable recei
 
 ## 11. Persistent data model
 
-| Model | Important fields and relationships |
-|---|---|
-| `User` | `id`, `name`, unique `email`, `passwordHash`, optional avatar and 2FA fields |
-| `Organization` | Workspace model: `id`, `name`, `icon`, timestamps |
-| `Membership` | User/workspace join row, `role`; unique `(userId, orgId)` |
-| `Document` | `id`, `title`, `content`, `updatedAt`, `authorId`, `orgId` |
+| Model              | Important fields and relationships                                            |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `User`             | `id`, `name`, unique `email`, `passwordHash`, optional avatar and 2FA fields  |
+| `Organization`     | Workspace model: `id`, `name`, `icon`, timestamps                             |
+| `Membership`       | User/workspace join row, `role`; unique `(userId, workspaceId)`               |
+| `Document`         | `id`, `title`, `content`, `updatedAt`, `authorId`, `workspaceId`              |
 | `DocumentRevision` | Document ID, content snapshot, creation time; cascades with document deletion |
-| `Invitation` | Workspace, email, role, unique token, expiry and invitation status |
-| `Message` | Schema for workspace messages; not proof that Person 2's chat is integrated |
+| `Invitation`       | Workspace, email, role, unique token, expiry and invitation status            |
+| `Message`          | Schema for workspace messages; not proof that Person 2's chat is integrated   |
 
 ```mermaid
 erDiagram
@@ -334,7 +334,7 @@ erDiagram
   Organization ||--o{ Invitation : issues
 ```
 
-`orgId` is the stored workspace foreign key; `workspaceId` is used by some API
+`workspaceId` is the stored workspace foreign key; `workspaceId` is used by some API
 parameters. Prisma's schema, generated client and migration history have
 different jobs. Generating the client does not apply a migration. Seeding inserts
 development fixtures; it does not make a mock browser identity authenticated.
@@ -344,13 +344,13 @@ Do not assume all schema relations use cascading deletion.
 
 The following are backend routes; NGINX exposes them under `/api`.
 
-| Method and path | Operation | Required document/workspace permission |
-|---|---|---|
-| `GET /documents?workspaceId=...` | List document summaries | Read workspace |
-| `GET /documents/:id` | Load document including content | Read workspace |
-| `POST /documents` | Create an empty document | ADMIN or EDITOR |
-| `PATCH /documents/:id` | Rename title | ADMIN or EDITOR |
-| `DELETE /documents/:id` | Delete document | ADMIN |
+| Method and path                  | Operation                       | Required document/workspace permission |
+| -------------------------------- | ------------------------------- | -------------------------------------- |
+| `GET /documents?workspaceId=...` | List document summaries         | Read workspace                         |
+| `GET /documents/:id`             | Load document including content | Read workspace                         |
+| `POST /documents`                | Create an empty document        | ADMIN or EDITOR                        |
+| `PATCH /documents/:id`           | Rename title                    | ADMIN or EDITOR                        |
+| `DELETE /documents/:id`          | Delete document                 | ADMIN                                  |
 
 The PATCH endpoint updates the title; it is not a general REST text-save endpoint.
 Editor text saves use the socket path. HTTP and socket title changes notify open
@@ -379,10 +379,10 @@ device; q8 requests quantized weights. The service returns the highest-scoring
 toxicity category. A score **strictly greater than 0.8** blocks the request.
 This is a model score, not proof of safety or measured classifier accuracy.
 
-| Moderation outcome | Gateway behavior |
-|---|---|
-| Allowed | Call Gemini |
-| Blocked | Emit `MODERATION_BLOCKED`; do not call Gemini |
+| Moderation outcome                               | Gateway behavior                                  |
+| ------------------------------------------------ | ------------------------------------------------- |
+| Allowed                                          | Call Gemini                                       |
+| Blocked                                          | Emit `MODERATION_BLOCKED`; do not call Gemini     |
 | Timeout, unavailable service or invalid response | Fail closed; emit an error and do not call Gemini |
 
 Moderation screens **AI prompts**, including inline instructions/selected text.
@@ -426,16 +426,16 @@ integration cases. Two older unit fixtures were adjusted to model real socket
 data and stable server session objects. The reliability patch adds dedicated
 tests and instructions in `docs/PERSON1_RELIABILITY_PATCH.md`.
 
-| Check | Required evidence |
-|---|---|
-| Handshake and permissions | Missing/invalid/expired credentials rejected; roles enforced |
-| Collaboration | Two accounts, multiple tabs, cursor/presence and accepted last-write-wins |
-| Live persistence | Saved text survives reload/restart; outage warning/recovery checked |
-| Revocation | Removed member's open tabs receive no later document edits |
-| Inline failure | Preview discarded without saving incomplete text |
-| Delayed permissions | Leave/disconnect/rejoin/expiry prevents stale writes |
-| Gemini | Real credentials/model produce chunks and completion |
-| Moderation | Real container works; representative examples assessed for false positives/negatives |
+| Check                     | Required evidence                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| Handshake and permissions | Missing/invalid/expired credentials rejected; roles enforced                         |
+| Collaboration             | Two accounts, multiple tabs, cursor/presence and accepted last-write-wins            |
+| Live persistence          | Saved text survives reload/restart; outage warning/recovery checked                  |
+| Revocation                | Removed member's open tabs receive no later document edits                           |
+| Inline failure            | Preview discarded without saving incomplete text                                     |
+| Delayed permissions       | Leave/disconnect/rejoin/expiry prevents stale writes                                 |
+| Gemini                    | Real credentials/model produce chunks and completion                                 |
+| Moderation                | Real container works; representative examples assessed for false positives/negatives |
 
 Local builds and mocks do not certify live PostgreSQL, Gemini availability,
 moderation accuracy, visual browser behavior or the whole team's evaluation.

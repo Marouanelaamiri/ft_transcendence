@@ -209,7 +209,7 @@ export class DocumentGateway
 			const canRead =
 				await this.permissionsService.canReadWorkspace(
 					userId,
-					currentDoc.orgId,
+					currentDoc.workspaceId,
 				);
 			const canEdit =
 				await this.permissionsService.canEditDocument(
@@ -246,7 +246,7 @@ export class DocumentGateway
 
 			// 4. Join the validated document.
 			client.join(documentId);
-			client.data.documentWorkspaceId = currentDoc.orgId;
+			client.data.documentWorkspaceId = currentDoc.workspaceId;
 
 			this.documentService.addClientToRoom(
 				documentId,
@@ -746,13 +746,13 @@ export class DocumentGateway
 	}
 
 	// WorkspaceService calls this immediately after a successful membership removal.
-	revokeWorkspaceAccess(orgId: string, userId: string) {
+	revokeWorkspaceAccess(workspaceId: string, userId: string) {
 		const changedRooms = new Set<string>();
 		for (const client of this.server.sockets.sockets.values()) {
 			if (client.data.user?.id !== userId) continue;
 			// Also invalidate joins whose earlier membership lookup is still in flight.
 			this.joinAttempts.delete(client);
-			if (client.data.documentWorkspaceId !== orgId) continue;
+			if (client.data.documentWorkspaceId !== workspaceId) continue;
 			this.cancelSocketAiRequest(client);
 			const documentId = this.documentService.removeClient(client.id);
 			delete client.data.documentWorkspaceId;

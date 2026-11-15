@@ -7,7 +7,7 @@ async function main() {
   // 1. CREATE TEST WORKSPACES
   // =========================================================
 
-  const workspace1 = await prisma.organization.upsert({
+  const workspace1 = await prisma.workspace.upsert({
     where: { id: "workspace-1" },
     update: { name: "Test Workspace 1" },
     create: {
@@ -16,7 +16,7 @@ async function main() {
     },
   });
 
-  const workspace2 = await prisma.organization.upsert({
+  const workspace2 = await prisma.workspace.upsert({
     where: { id: "workspace-2" },
     update: { name: "Test Workspace 2" },
     create: {
@@ -29,7 +29,7 @@ async function main() {
   // 2. CREATE 3 ADDITIONAL WORKSPACES FOR ROLE PREVIEW
   // =========================================================
 
-  const workspace3 = await prisma.organization.upsert({
+  const workspace3 = await prisma.workspace.upsert({
     where: {
       id: "workspace-3",
     },
@@ -42,7 +42,7 @@ async function main() {
     },
   });
 
-  const workspace4 = await prisma.organization.upsert({
+  const workspace4 = await prisma.workspace.upsert({
     where: {
       id: "workspace-4",
     },
@@ -55,7 +55,7 @@ async function main() {
     },
   });
 
-  const workspace5 = await prisma.organization.upsert({
+  const workspace5 = await prisma.workspace.upsert({
     where: {
       id: "workspace-5",
     },
@@ -228,9 +228,9 @@ async function main() {
   for (const member of testMemberships) {
     await prisma.membership.upsert({
       where: {
-        userId_orgId: {
+        userId_workspaceId: {
           userId: member.user.id,
-          orgId: member.workspace.id,
+          workspaceId: member.workspace.id,
         },
       },
       update: {
@@ -238,7 +238,7 @@ async function main() {
       },
       create: {
         userId: member.user.id,
-        orgId: member.workspace.id,
+        workspaceId: member.workspace.id,
         role: member.role,
       },
     });
@@ -253,14 +253,14 @@ async function main() {
     update: {
       title: "Workspace 1 Test Document",
       authorId: user1.id,
-      orgId: workspace1.id,
+      workspaceId: workspace1.id,
     },
     create: {
       id: "document-1",
       title: "Workspace 1 Test Document",
       content: "# Workspace 1\n\nThis is a test document for Workspace 1.",
       authorId: user1.id,
-      orgId: workspace1.id,
+      workspaceId: workspace1.id,
     },
   });
 
@@ -269,14 +269,14 @@ async function main() {
     update: {
       title: "Workspace 2 Test Document",
       authorId: user1.id,
-      orgId: workspace2.id,
+      workspaceId: workspace2.id,
     },
     create: {
       id: "document-2",
       title: "Workspace 2 Test Document",
       content: "# Workspace 2\n\nThis is a test document for Workspace 2.",
       authorId: user1.id,
-      orgId: workspace2.id,
+      workspaceId: workspace2.id,
     },
   });
 
