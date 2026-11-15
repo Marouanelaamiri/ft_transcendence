@@ -82,7 +82,7 @@ export class DocumentController {
 		// Check whether the user belongs to its workspace.
 		const canRead = await this.permissionsService.canReadWorkspace(
 			userId,
-			document.orgId,
+			document.workspaceId,
 		);
 
 		if (!canRead) {
