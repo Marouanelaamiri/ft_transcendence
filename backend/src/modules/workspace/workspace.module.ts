@@ -1,17 +1,15 @@
-import { DocumentModule } from '../documents/document.module';
-import { Module } from '@nestjs/common';
-import { PrismaModule  } from '../../../prisma/prisma.module';
-import { WorkspaceController } from './workspace.controller';
-import { WorkspaceService } from './workspace.service';
-import { PermissionsModule } from '../permissions/permissions.module';
+import { DocumentModule } from "../documents/document.module";
+import { Module } from "@nestjs/common";
+import { PrismaModule } from "../../../prisma/prisma.module";
+import { WorkspaceController } from "./workspace.controller";
+import { WorkspaceService } from "./services/workspace.service";
+import { PermissionsModule } from "../permissions/permissions.module";
+import { InvitationService } from "./services/invitation.service";
+import { MembershipService } from "./services/membership.service";
 
 @Module({
-  imports: [
-    PrismaModule,
-    PermissionsModule,
-    DocumentModule,
-  ],
+  imports: [PrismaModule, PermissionsModule, DocumentModule],
   controllers: [WorkspaceController],
-  providers: [WorkspaceService],
+  providers: [WorkspaceService, InvitationService, MembershipService],
 })
 export class WorkspaceModule {}
