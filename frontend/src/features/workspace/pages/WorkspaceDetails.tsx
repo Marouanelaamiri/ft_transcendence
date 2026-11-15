@@ -33,7 +33,7 @@ type Member = {
   id: string;
   role: "ADMIN" | "EDITOR" | "VIEWER";
   userId: string;
-  orgId: string;
+  workspaceId: string;
   user: {
     id: string;
     email: string;
@@ -49,7 +49,7 @@ type invitations = {
   token: string;
   expiresAt: string;
   createdAt: string;
-  orgId: string;
+  workspaceId: string;
 };
 
 type WorkspaceDetailsState = {
