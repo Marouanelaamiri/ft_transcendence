@@ -95,10 +95,15 @@ export class WorkspaceService {
 
     const memberInitials = workspace.memberships.map((member) => {
       const words = member.user.name.trim().split(/\s+/).filter(Boolean);
-      if (words.length > 1) {
-        return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+      if (words.length === 0) {
+        return "?";
       }
-      return words[0][0].slice(0, 2).toUpperCase();
+
+      if (words.length === 1) {
+        return words[0].slice(0, 2).toUpperCase();
+      }
+
+      return (words[0][0] + words[words.length - 1][0]).toUpperCase();
     });
 
     const { memberships, _count, ...workspaceData } = workspace;
