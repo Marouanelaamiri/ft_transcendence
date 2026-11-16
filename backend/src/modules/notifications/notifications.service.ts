@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { NotificationType } from '@prisma/client';
+import { NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 
 @Injectable()
@@ -20,8 +20,11 @@ export class NotificationsService {
     type: NotificationType,
     actorId?: string,
     referenceId?: string,
+    tx?: Prisma.TransactionClient,
   ) {
-    return this.prisma.notification.create({
+    const db = tx ?? this.prisma;
+
+    return db.notification.create({
       data: {
         userId,
         type,
@@ -35,9 +38,7 @@ export class NotificationsService {
 
   async getNotifications(userId: string) {
     return this.prisma.notification.findMany({
-      where: {
-        userId,
-      },
+      where: { userId },
       select: {
         id: true,
         type: true,
@@ -52,9 +53,7 @@ export class NotificationsService {
           },
         },
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: { createdAt: 'desc' },
       take: 50,
     });
   }
@@ -83,9 +82,7 @@ export class NotificationsService {
         id: notificationId,
         userId,
       },
-      data: {
-        isRead: true,
-      },
+      data: { isRead: true },
     });
 
     if (result.count === 0) {
@@ -107,13 +104,11 @@ export class NotificationsService {
         userId,
         isRead: false,
       },
-      data: {
-        isRead: true,
-      },
+      data: { isRead: true },
     });
 
     return {
-      message: 'all notifications marked as read',
+      message: 'All notifications marked as read',
       updatedCount: result.count,
     };
   }
