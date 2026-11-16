@@ -27,7 +27,6 @@ export class FriendsService {
         'Search must contain 2 to 50 characters',
       );
     }
-
     return this.prisma.user.findMany({
       where: {
         id: { not: userId },

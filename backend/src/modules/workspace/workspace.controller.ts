@@ -19,18 +19,21 @@ import { InviteMemberDto } from "./dto/invite-member-dto";
 import { ChangeMemberRoleDto } from "./dto/change-member-role.dto";
 import { CreateWorkspaceDto } from "./dto/create-workspace.dto";
 import { UpdateWorkspaceDto } from "./dto/update-workspace.dto";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { CurrentUser } from "src/common/decorators/current-user.decorator";
+import { userInfo } from "node:os";
 
 
 //[START] aykassim
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
-import { Request } from "express";
+// import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+// import { Request } from "express";
 
-interface AuthenticatedRequest extends Request {
-  user: {
-    userId: string;
-    email: string;
-  };
-}
+// interface AuthenticatedRequest extends Request {
+//   user: {
+//     userId: string;
+//     email: string;
+//   };
+// }
 //[END]
 
 @Controller("workspace")
@@ -45,11 +48,11 @@ export class WorkspaceController {
   @Get("invitations/:token/eligibility")
   checkInvitationRecipient(
     @Param("token", new ParseUUIDPipe()) token: string,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser('userId') userId: string,
   ) {
     return this.invitationService.checkInvitationRecipient(
       token,
-      req.user.userId,
+      userId,
     );
   }
 
@@ -63,8 +66,8 @@ export class WorkspaceController {
   // JWT authentication guard before calling the controller method
   @UseGuards(JwtAuthGuard)
   @Get()
-  getWorkspaces(@Req() req: AuthenticatedRequest) {
-    return this.workspaceService.getWorkspaces(req.user.userId);
+  getWorkspaces(@CurrentUser('userId') userId: string) {
+    return this.workspaceService.getWorkspaces(userId);
   }
   /// [end]
 
@@ -89,12 +92,12 @@ export class WorkspaceController {
   @Post()
   createWorkspace(
     @Body() body: CreateWorkspaceDto,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser('userId') userId: string,
   ) {
     return this.workspaceService.createWorkspace(
       body.name,
       body.icon,
-      req.user.userId,
+      userId,
     );
   }
   //[END]
@@ -126,9 +129,9 @@ export class WorkspaceController {
   removeMember(
     @Param("id") id: string,
     @Param("userId") userId: string,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser('actoreId') actorId: string,
   ) {
-    return this.membershipService.removeMember(id, userId, req.user.userId);
+    return this.membershipService.removeMember(id, userId, actorId);
   }
 
   //   @UseGuards(AdminGuard)
@@ -138,13 +141,13 @@ export class WorkspaceController {
     @Param("id") id: string,
     @Param("userId") userId: string,
     @Body() body: ChangeMemberRoleDto,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser('actorId') actorId: string,
   ) {
     return this.membershipService.changeMemberRole(
       id,
       userId,
       body.role,
-      req.user.userId,
+      actorId,
     );
   }
 
@@ -154,13 +157,13 @@ export class WorkspaceController {
   inviteMember(
     @Param("id") id: string,
     @Body() body: InviteMemberDto,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser('userId') userId: string,
   ) {
     return this.invitationService.inviteMember(
       id,
       body.email,
       body.role,
-      req.user.userId,
+      userId,
     );
   }
 
@@ -173,18 +176,18 @@ export class WorkspaceController {
   @Post("invitations/:token/decline")
   declineInvitation(
     @Param("token", new ParseUUIDPipe()) token: string,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser('userId') userId: string,
   ) {
-    return this.invitationService.declineInvitation(token, req.user.userId);
+    return this.invitationService.declineInvitation(token, userId);
   }
 
   @UseGuards(JwtAuthGuard)
   @Post("invitations/:token/accept")
   acceptInvitation(
     @Param("token", new ParseUUIDPipe()) token: string,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser('userId') userId: string,
   ) {
-    return this.invitationService.acceptInvitation(token, req.user.userId);
+    return this.invitationService.acceptInvitation(token, userId);
   }
 
   //   @UseGuards(AdminGuard)
