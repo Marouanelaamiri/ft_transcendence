@@ -8,11 +8,13 @@ import {
 
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class FriendsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   // search user
@@ -100,19 +102,32 @@ export class FriendsService {
     }
 
     try {
-      return await this.prisma.friendRequest.create({
-        data: {
-          senderId,
+      return await this.prisma.$transaction(async (tx) => {
+        const friendRequest = await tx.friendRequest.create({
+          data: {
+            senderId,
+            receiverId,
+            status: 'PENDING',
+          },
+          select: {
+            id: true,
+            senderId: true,
+            receiverId: true,
+            status: true,
+            createdAt: true,
+          },
+        });
+
+        // NEW: Notify receiver
+        await this.notificationsService.createNotification(
           receiverId,
-          status: 'PENDING',
-        },
-        select: {
-          id: true,
-          senderId: true,
-          receiverId: true,
-          status: true,
-          createdAt: true,
-        },
+          'FRIEND_REQUEST_RECEIVED',
+          senderId,
+          friendRequest.id,
+          tx,
+        );
+
+        return friendRequest;
       });
     } catch (error) {
       if (
@@ -200,6 +215,14 @@ export class FriendsService {
           },
         });
 
+        await this.notificationsService.createNotification(
+          request.senderId,
+          'FRIEND_REQUEST_ACCEPTED',
+          request.receiverId,
+          requestId,
+          tx,
+        );
+
         return {
           message: 'friend request accepted',
           friendship,
@@ -285,3 +308,4 @@ export class FriendsService {
     }));
   }
 }
+
