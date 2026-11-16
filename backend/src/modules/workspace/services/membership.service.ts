@@ -58,7 +58,7 @@ export class MembershipService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      const result = await this.prisma.membership.deleteMany({
+      const result = await tx.membership.deleteMany({
         where: {
           workspaceId,
           userId,
@@ -126,7 +126,7 @@ export class MembershipService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      const updatedMember = await this.prisma.membership.update({
+      const updatedMember = await tx.membership.update({
         where: {
           userId_workspaceId: {
             userId,

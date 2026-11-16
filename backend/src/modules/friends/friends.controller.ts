@@ -17,6 +17,7 @@ import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { FriendsService } from './friends.service';
 import { SendFriendRequestDto } from './dto/send-friend-request.dto';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 
 @Controller('friends')
 @UseGuards(JwtAuthGuard)
@@ -28,11 +29,10 @@ export class FriendsController {
   // Search users
   @Get('search')
   searchUsers(
-    @Req() req: Request,
+    @CurrentUser('userId') userId: string,
     @Query('q') q?: string,
   ) {
-    const user = req.user as { userId: string };
-    return this.friendsService.searchUsers(user.userId, q);
+    return this.friendsService.searchUsers(userId, q);
   }
 
   // Send friend request

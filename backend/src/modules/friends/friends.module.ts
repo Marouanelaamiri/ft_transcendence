@@ -6,10 +6,9 @@ import { FriendsService } from './friends.service';
 import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, NotificationsModule],
   controllers: [FriendsController],
   providers: [FriendsService],
   exports: [FriendsService],
-  
 })
 export class FriendsModule {}
