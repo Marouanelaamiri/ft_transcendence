@@ -306,5 +306,60 @@ export class FriendsService {
         : friendship.userA,
     }));
   }
+
+  // remove friends
+  
+  async removeFriend(
+    userId: string,
+    friendUserId: string,
+  ) {
+    if (userId === friendUserId) {
+      throw new BadRequestException(
+        'You cannot remove yourself',
+      );
+    }
+
+    const [userAId, userBId] = [
+      userId,
+      friendUserId,
+    ].sort();
+
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.friendship.deleteMany({
+        where: {
+          userAId,
+          userBId,
+        },
+      });
+
+      if (result.count === 0) {
+        throw new NotFoundException(
+          'Friendship not found',
+        );
+      }
+
+      // Allow users to send a new request later.
+      await tx.friendRequest.deleteMany({
+        where: {
+          status: 'ACCEPTED',
+          OR: [
+            {
+              senderId: userId,
+              receiverId: friendUserId,
+            },
+            {
+              senderId: friendUserId,
+              receiverId: userId,
+            },
+          ],
+        },
+      });
+
+      return {
+        message: 'Friend removed successfully',
+      };
+    });
+  }
+
 }
 
