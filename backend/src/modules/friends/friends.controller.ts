@@ -10,6 +10,7 @@ import {
   Param,
   ParseUUIDPipe,
   UseGuards,
+  Delete
 } from '@nestjs/common';
 
 import type { Request } from 'express';
@@ -96,4 +97,20 @@ export class FriendsController {
       user.userId,
     );
   }
+
+
+  // delete friends
+  @Delete(':friendUserId')
+  removeFriend(
+    @Req() req: Request,
+    @Param('friendUserId', ParseUUIDPipe) friendUserId: string,
+  ) {
+    const user = req.user as { userId: string };
+
+    return this.friendsService.removeFriend(
+      user.userId,
+      friendUserId,
+    );
+  }
+
 }
