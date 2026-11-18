@@ -42,16 +42,10 @@ export class AiService {
 			const geminiStarted = Date.now();
 			let firstTextReceived = false;
 			const responseStream = await this.ai.models.generateContentStream({
-				// model: 'gemini-3.6-flash',
 				model: 'gemini-3.5-flash-lite',
 				contents: prompt,
 				config: {
 					abortSignal: signal,
-					// thinkingConfig: {
-					// 	// thinkingLevel: ThinkingLevel.LOW,
-					// 	  thinkingBudget: 0,
-
-					// },
 					temperature: 0.3, // lower temperature for more accurate and deterministic responses
 					maxOutputTokens: 8192, // increase max tokens for larger responses
 					systemInstruction:

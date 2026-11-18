@@ -352,7 +352,6 @@ export function useLiveEditorSocket({
 		aiTargetRef.current = 'sidebar';
 
 		setAiResponse('');
-		setIsAiStreaming(true);
 
 		socket.emit('ai:prompt', {
 			requestId,
@@ -406,12 +405,10 @@ export function useLiveEditorSocket({
 	return {
 		documentText: inlinePreview ?? documentText,
 		saveStatus,
-		setDocumentText,
 		activeUsers,
 		aiResponse,
 		isAiStreaming,
 		systemAlert,
-		setSystemAlert,
 		textareaRef,
 		handleEditorChange,
 		sendAiPrompt,
