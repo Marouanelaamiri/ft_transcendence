@@ -1,10 +1,13 @@
-import { Module } from "@nestjs/common";
-import { DocumentModule } from "./modules/documents/document.module";
-import { WorkspaceModule } from "./modules/workspace/workspace.module";
-import { AuthModule } from "./modules/auth/auth.module";
-import { ConfigModule } from "@nestjs/config";
-import { UsersModule } from "./modules/users/users.module";
-import { ActivityModule } from "./modules/activity/activity.module";
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+
+import { DocumentModule } from './modules/documents/document.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module';
+import { ActivityModule } from './modules/activity/activity.module';
+import { FriendsModule } from './modules/friends/friends.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -16,8 +19,12 @@ import { ActivityModule } from "./modules/activity/activity.module";
     AuthModule,
     UsersModule,
     ActivityModule,
+    FriendsModule,
+    NotificationsModule,
   ],
   controllers: [],
   providers: [],
 })
 export class AppModule {}
+
+
