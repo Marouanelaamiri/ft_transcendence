@@ -20,7 +20,7 @@
 		"@nestjs/platform-socket.io": "^10.4.22",
 		"@nestjs/throttler": "^6.7.1",
 		"@nestjs/websockets": "^10.4.22",
-		"@prisma/client": "^5.10.0",
+		"@prisma/client": "^5.22.0",
 		"@tokenizer/inflate": "^0.2.7",
 		"argon2": "^0.45.1",
 		"class-transformer": "^0.5.1",
