@@ -13,7 +13,6 @@ import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
 import { editorTheme } from '../utils/editorTheme';
 import { useAuth } from '../../../../context/AuthContext';
-import AppSidebar from '../../../workspace/components/Sidebar';
 
 export default function LiveEditor() {
 	const {
@@ -74,15 +73,17 @@ export default function LiveEditor() {
 
 	const containerStyle: React.CSSProperties = {
 		display: 'flex',
-		height: '100dvh',
-		width: '100vw',
+		flex: 1,
+		height: '100%',
+		width: '100%',
+		minHeight: 0,
+		minWidth: 0,
 		backgroundColor: editorTheme.background,
 		color: editorTheme.text,
 		fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 		overflow: 'hidden',
 		position: 'relative',
 	};
-
 	const globalResetCss = `
     html, body, #root {
       margin: 0 !important;
@@ -125,6 +126,11 @@ export default function LiveEditor() {
   margin: 0 -12px;
   padding: 0 16px;
   border-bottom: 1px solid ${editorTheme.border};
+}
+.dashboard-content:has(> .docflow-editor) {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
 }
   `;
 

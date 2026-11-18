@@ -680,11 +680,29 @@ export class DocumentGateway
 
 			// 5. Moderate all AI prompts before sending them to Gemini.
 			stage = 'moderation';
-			const result = await this.moderationService.check(prompt, job.controller.signal);
+
+			const moderationStarted = Date.now();
+
+			const result = await this.moderationService.check(
+				prompt,
+				job.controller.signal,
+			);
+
+			console.log(
+				`[AI timing] Moderation: ${Date.now() - moderationStarted} ms`,
+			);
+
 			if (!this.isActiveAiRequest(job)) return;
-			console.log(`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`);
+
+			console.log(
+				`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`,
+			);
+
 			if (result.blocked) {
-				replyError('MODERATION_BLOCKED', 'Your prompt was blocked by AI content moderation.');
+				replyError(
+					'MODERATION_BLOCKED',
+					'Your prompt was blocked by AI content moderation.',
+				);
 				// Stop here. Do not send the prompt to Gemini.
 				return;
 			}
