@@ -100,33 +100,6 @@ export default function LiveEditor() {
       background: ${editorTheme.surface} !important;
       color: ${editorTheme.text} !important;
     }
-	  .docflow-editor > .dashboard-sidebar {
-  flex: 0 0 200px;
-  width: 200px;
-  height: 100%;
-  min-height: 0;
-  border-right: 1px solid #2a323d;
-}
-
-.docflow-editor > .dashboard-sidebar .df-sidebar-close {
-  display: none;
-}
-  .docflow-editor > .dashboard-sidebar {
-  background: ${editorTheme.background};
-  padding: 0 12px 0;
-  gap: 20px;
-  border-right: 1px solid ${editorTheme.border};
-}
-
-.docflow-editor > .dashboard-sidebar > .df-brand {
-  height: ${editorTheme.headerHeight}px;
-  min-height: ${editorTheme.headerHeight}px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  margin: 0 -12px;
-  padding: 0 16px;
-  border-bottom: 1px solid ${editorTheme.border};
-}
 .dashboard-content:has(> .docflow-editor) {
   display: flex;
   padding: 0;
@@ -198,8 +171,6 @@ export default function LiveEditor() {
 				onToggle={() => setIsDocumentSidebarVisible(visible => !visible)}
 				documentId={activeDocumentId}
 				title={title}
-				username={activeUsername}
-				isConnected={isConnected}
 				onCurrentDocumentRenamed={setTitle}
 			/>
 

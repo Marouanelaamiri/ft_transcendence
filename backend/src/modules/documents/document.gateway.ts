@@ -54,7 +54,6 @@ type ActiveAiRequest = {
 	client: DocumentSocket;
 	userId: string;
 	documentId: string;
-	requestId: string;
 	controller: AbortController;
 	timer?: NodeJS.Timeout;
 };
@@ -453,7 +452,7 @@ export class DocumentGateway
 		client.to(documentId).emit('doc:sync', safePayload);
 
 		// 6. Save to PostgreSQL after 2 seconds of inactivity
-		if (changes?.text) this.scheduleSave(documentId, 2000);
+		this.scheduleSave(documentId, 2000);
 	}
 
 	private scheduleSave(documentId: string, delay: number) {
@@ -630,7 +629,7 @@ export class DocumentGateway
 			return;
 		}
 		const job: ActiveAiRequest = {
-			client, userId: user.id, documentId, requestId,
+			client, userId: user.id, documentId,
 			controller: new AbortController(),
 		};
 		this.activeAiRequests.set(user.id, job);

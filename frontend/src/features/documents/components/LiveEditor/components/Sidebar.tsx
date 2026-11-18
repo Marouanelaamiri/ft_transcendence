@@ -28,8 +28,6 @@ import {
 type SidebarProps = {
 	documentId: string;
 	title: string;
-	username: string;
-	isConnected: boolean;
 	isVisible?: boolean;
 	onToggle?: () => void;
 	onCurrentDocumentRenamed?: (title: string) => void;
@@ -153,8 +151,6 @@ const styles: Record<string, CSSProperties> = {
 export function Sidebar({
 	documentId,
 	title,
-	username,
-	isConnected,
 	isVisible = true,
 	onToggle,
 	onCurrentDocumentRenamed,
@@ -226,7 +222,7 @@ export function Sidebar({
 		if (id === documentId) return;
 
 		navigate({
-			pathname: `/document/${id}`,
+			pathname: `/workspace/document/${id}`,
 			search: location.search,
 		});
 	}
