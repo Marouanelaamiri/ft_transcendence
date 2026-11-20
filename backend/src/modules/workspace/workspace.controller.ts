@@ -23,37 +23,21 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "src/common/decorators/current-user.decorator";
 import { userInfo } from "node:os";
 
-
-//[START] aykassim
-// import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
-// import { Request } from "express";
-
-// interface AuthenticatedRequest extends Request {
-//   user: {
-//     userId: string;
-//     email: string;
-//   };
-// }
-//[END]
-
 @Controller("workspace")
 export class WorkspaceController {
   constructor(
     private readonly workspaceService: WorkspaceService,
     private readonly membershipService: MembershipService,
-    private readonly invitationService: InvitationService,  
+    private readonly invitationService: InvitationService,
   ) {}
 
   @UseGuards(JwtAuthGuard)
   @Get("invitations/:token/eligibility")
   checkInvitationRecipient(
     @Param("token", new ParseUUIDPipe()) token: string,
-    @CurrentUser('userId') userId: string,
+    @CurrentUser("userId") userId: string,
   ) {
-    return this.invitationService.checkInvitationRecipient(
-      token,
-      userId,
-    );
+    return this.invitationService.checkInvitationRecipient(token, userId);
   }
 
   //  [START] change this
@@ -66,7 +50,7 @@ export class WorkspaceController {
   // JWT authentication guard before calling the controller method
   @UseGuards(JwtAuthGuard)
   @Get()
-  getWorkspaces(@CurrentUser('userId') userId: string) {
+  getWorkspaces(@CurrentUser("userId") userId: string) {
     return this.workspaceService.getWorkspaces(userId);
   }
   /// [end]
@@ -92,13 +76,9 @@ export class WorkspaceController {
   @Post()
   createWorkspace(
     @Body() body: CreateWorkspaceDto,
-    @CurrentUser('userId') userId: string,
+    @CurrentUser("userId") userId: string,
   ) {
-    return this.workspaceService.createWorkspace(
-      body.name,
-      body.icon,
-      userId,
-    );
+    return this.workspaceService.createWorkspace(body.name, body.icon, userId);
   }
   //[END]
 
@@ -129,7 +109,7 @@ export class WorkspaceController {
   removeMember(
     @Param("id") id: string,
     @Param("userId") userId: string,
-    @CurrentUser('actoreId') actorId: string,
+    @CurrentUser("userId") actorId: string,
   ) {
     return this.membershipService.removeMember(id, userId, actorId);
   }
@@ -141,7 +121,7 @@ export class WorkspaceController {
     @Param("id") id: string,
     @Param("userId") userId: string,
     @Body() body: ChangeMemberRoleDto,
-    @CurrentUser('actorId') actorId: string,
+    @CurrentUser("userId") actorId: string,
   ) {
     return this.membershipService.changeMemberRole(
       id,
@@ -157,7 +137,7 @@ export class WorkspaceController {
   inviteMember(
     @Param("id") id: string,
     @Body() body: InviteMemberDto,
-    @CurrentUser('userId') userId: string,
+    @CurrentUser("userId") userId: string,
   ) {
     return this.invitationService.inviteMember(
       id,
@@ -176,7 +156,7 @@ export class WorkspaceController {
   @Post("invitations/:token/decline")
   declineInvitation(
     @Param("token", new ParseUUIDPipe()) token: string,
-    @CurrentUser('userId') userId: string,
+    @CurrentUser("userId") userId: string,
   ) {
     return this.invitationService.declineInvitation(token, userId);
   }
@@ -185,7 +165,7 @@ export class WorkspaceController {
   @Post("invitations/:token/accept")
   acceptInvitation(
     @Param("token", new ParseUUIDPipe()) token: string,
-    @CurrentUser('userId') userId: string,
+    @CurrentUser("userId") userId: string,
   ) {
     return this.invitationService.acceptInvitation(token, userId);
   }
