@@ -8,6 +8,7 @@ import { UsersModule } from './modules/users/users.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { FriendsModule } from './modules/friends/friends.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { ChatModule } from './modules/chat/chat.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     ActivityModule,
     FriendsModule,
     NotificationsModule,
+    ChatModule,
   ],
   controllers: [],
   providers: [],
