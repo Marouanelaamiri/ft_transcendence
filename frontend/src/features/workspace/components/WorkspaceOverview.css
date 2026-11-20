@@ -27,29 +27,6 @@
     margin-bottom: 20px;
 }
 
-/* .df-overview-create {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-
-    min-height: 44px;
-    padding: 0 16px;
-
-    border: 1px solid #7649FF;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #8050FF #5932FF);
-
-    color: #FFFFFF;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-} */
-
-/* .df-overview-create:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-} */
 
 /* STATISTICS */
 .df-overview-stats {
