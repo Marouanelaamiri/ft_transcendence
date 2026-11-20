@@ -39,13 +39,12 @@ export class FriendsController {
   // Send friend request
   @Post('requests')
   sendFriendRequest(
-    @Req() req: Request,
+   @CurrentUser('userId') userId: string,
     @Body() dto: SendFriendRequestDto,
   ) {
-    const user = req.user as { userId: string };
 
     return this.friendsService.sendFriendRequest(
-      user.userId,
+      userId,
       dto.receiverId,
     );
   }
