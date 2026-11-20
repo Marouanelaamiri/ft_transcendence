@@ -4,14 +4,18 @@ import * as nodemailer from "nodemailer";
 @Injectable()
 export class MailService {
   private transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "mailpit",
-    port: Number(process.env.SMTP_PORT || 1025),
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT),
     secure: process.env.SMTP_SECURE === "true",
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASSWORD,
+    },
   });
 
   async sendPasswordResetEmail(email: string, resetLink: string) {
     const info = await this.transporter.sendMail({
-      from: process.env.MAIL_FROM || "DocFlow <no-reply@docflow.test>",
+      from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
       to: email,
       subject: "Reset your DocFlow password",
       text: `You requested a password reset.

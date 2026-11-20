@@ -25,16 +25,19 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - JWT_SECRET=${JWT_SECRET}
-      - SMTP_HOST=mailpit
-      - SMTP_PORT=1025
-      - SMTP_SECURE=false
-      - MAIL_FROM=DocFlow <no-reply@docflow.test>
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_SECURE=${SMTP_SECURE}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - MAIL_FROM=${MAIL_FROM}
     depends_on:
       - database
     volumes:
       - ./backend:/app
       - ./shared:/app/shared:ro
       - /app/node_modules
+      - avatars_data:/app/uploads/avatars
 
   frontend:
     build:
@@ -64,15 +67,11 @@ services:
     depends_on:
       - frontend
       - backend
-  mailpit:
-    image: axllent/mailpit:latest
-    container_name: ft_mailpit
-    restart: unless-stopped
-    ports:
-      - "8025:8025"
-      - "1025:1025"
 
   moderation:
     build: ./moderation
     container_name: ft_moderation
     restart: unless-stopped
+
+volumes:
+    avatars_data:
