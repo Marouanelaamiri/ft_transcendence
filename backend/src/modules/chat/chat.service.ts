@@ -3,14 +3,68 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationsGateway } from '../notifications/notifications.gateway';
+import { ChatRealtimeService } from './chat-realtime.service';
 
 @Injectable()
 export class ChatService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+    private readonly notificationsGateway: NotificationsGateway,
+    private readonly chatRealtimeService: ChatRealtimeService,
+  ) {}
+
+  private readonly messageRateLimits = new Map<string, number[]>();
+  private readonly messageRateLimitCleanupTimers = new Map<
+    string,
+    NodeJS.Timeout
+  >();
+
+  private checkMessageRateLimit(userId: string) {
+    const now = Date.now();
+
+    const windowMs = 10_000;
+    const maxMessages = 10;
+
+    // 1. Get previous timestamps
+    const previous = this.messageRateLimits.get(userId) ?? [];
+
+    // 2. Keep only timestamps within last 10 seconds
+    const recent = previous.filter((timestamp) => now - timestamp < windowMs);
+
+    // 3. Check limit
+    if (recent.length >= maxMessages) {
+      throw new HttpException(
+        'Too many messages. Try again shortly.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    // 4. Register accepted attempt
+    recent.push(now);
+    this.messageRateLimits.set(userId, recent);
+
+    // 5. Cancel previous cleanup timer
+    clearTimeout(this.messageRateLimitCleanupTimers.get(userId));
+
+    // 6. Schedule automatic cleanup
+    const timer = setTimeout(() => {
+      this.messageRateLimits.delete(userId);
+      this.messageRateLimitCleanupTimers.delete(userId);
+    }, windowMs);
+
+    timer.unref();
+
+    this.messageRateLimitCleanupTimers.set(userId, timer);
+  }
 
   // creat conversation
 
@@ -93,6 +147,7 @@ export class ChatService {
     });
   }
 
+  // Send message
   async sendMessage(userId: string, conversationId: string, content: string) {
     const text = content?.trim();
 
@@ -102,95 +157,139 @@ export class ChatService {
       );
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      // 1. Find conversation
-      const conversation = await tx.conversation.findUnique({
-        where: { id: conversationId },
-      });
+    //message spam
+    this.checkMessageRateLimit(userId);
 
-      if (!conversation) {
-        throw new NotFoundException('Conversation not found');
-      }
+    const { message, notification, recipientId } =
+      await this.prisma.$transaction(async (tx) => {
+        // 1. Find conversation
+        const conversation = await tx.conversation.findUnique({
+          where: { id: conversationId },
+        });
 
-      // 2. Check if sender belongs to conversation
-      if (conversation.userAId !== userId && conversation.userBId !== userId) {
-        throw new NotFoundException('Conversation not found');
-      }
+        // 2. Verify conversation access
+        if (
+          !conversation ||
+          (conversation.userAId !== userId && conversation.userBId !== userId)
+        ) {
+          throw new NotFoundException('Conversation not found');
+        }
 
-      // 3. Check if users are still friends
-      const friendship = await tx.friendship.findUnique({
-        where: {
-          userAId_userBId: {
-            userAId: conversation.userAId,
-            userBId: conversation.userBId,
+        // 3. Check friendship
+        const friendship = await tx.friendship.findUnique({
+          where: {
+            userAId_userBId: {
+              userAId: conversation.userAId,
+              userBId: conversation.userBId,
+            },
           },
-        },
-      });
+        });
 
-      if (!friendship) {
-        throw new ForbiddenException('You can only chat with friends');
-      }
+        if (!friendship) {
+          throw new ForbiddenException('You can only chat with friends');
+        }
 
-      // 4. Save message
-      const message = await tx.message.create({
-        data: {
-          content: text,
-          senderId: userId,
+        // 4. Find recipient
+        const recipientId =
+          conversation.userAId === userId
+            ? conversation.userBId
+            : conversation.userAId;
+
+        // 5. Save message
+        const message = await tx.message.create({
+          data: {
+            content: text,
+            senderId: userId,
+            conversationId,
+          },
+        });
+
+        // 6. Update conversation
+        await tx.conversation.update({
+          where: { id: conversationId },
+          data: { updatedAt: new Date() },
+        });
+
+        // 7. Create notification
+        const notification = await this.notificationsService.createNotification(
+          recipientId,
+          'CHAT_MESSAGE_RECEIVED',
+          userId,
           conversationId,
-        },
+          tx,
+        );
+
+        return {
+          message,
+          notification,
+          recipientId,
+        };
       });
 
-      // 5. Update conversation activity time
-      await tx.conversation.update({
-        where: { id: conversationId },
-        data: { updatedAt: new Date() },
-      });
+    // 8. Send real-time notification
+    this.notificationsGateway.notifyUser(recipientId, notification);
 
-      return message;
-    });
+    // Send real-time chat message
+    this.chatRealtimeService.emitMessage(recipientId, message);
+
+    return message;
   }
 
-  // get message
-  async getMessages(userId: string, conversationId: string) {
-    // 1. Find conversation
-    const conversation = await this.prisma.conversation.findUnique({
-      where: {
-        id: conversationId,
-      },
-    });
+  async getMessages(
+    userId: string,
+    conversationId: string,
+    before?: string,
+    limit: number = 50,
+  ) {
+    // 1. Verify conversation access
+    await this.ensureConversationAccess(userId, conversationId);
 
-    // 2. Verify that the user belongs to this conversation
-    if (
-      !conversation ||
-      (conversation.userAId !== userId && conversation.userBId !== userId)
-    ) {
-      throw new NotFoundException('Conversation not found');
-    }
+    // 2. Prepare query conditions
+    const where: Prisma.MessageWhereInput = {
+      conversationId,
+    };
 
-    // 3. Check if the two users are still friends
-    const friendship = await this.prisma.friendship.findUnique({
-      where: {
-        userAId_userBId: {
-          userAId: conversation.userAId,
-          userBId: conversation.userBId,
+    // 3. Find cursor if provided
+    if (before) {
+      const cursor = await this.prisma.message.findFirst({
+        where: {
+          id: before,
+          conversationId,
         },
-      },
-    });
+        select: {
+          id: true,
+          createdAt: true,
+        },
+      });
 
-    if (!friendship) {
-      throw new ForbiddenException('You can only chat with friends');
+      if (!cursor) {
+        throw new NotFoundException('Message cursor not found');
+      }
+
+      // 4. Fetch messages older than cursor
+      where.OR = [
+        {
+          createdAt: {
+            lt: cursor.createdAt,
+          },
+        },
+        {
+          createdAt: cursor.createdAt,
+          id: {
+            lt: cursor.id,
+          },
+        },
+      ];
     }
 
-    // 4. Fetch latest 50 messages
+    // 5. Fetch message page
     const messages = await this.prisma.message.findMany({
-      where: {
-        conversationId,
-      },
+      where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: 50,
+      take: limit,
     });
 
-    // 5. Return messages from oldest to newest
+    // 6. Return oldest to newest
     return messages.reverse();
   }
 
