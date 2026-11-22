@@ -9,10 +9,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { NotificationsService } from './notifications.service';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 
 @Controller('notifications')
 @UseGuards(JwtAuthGuard)
@@ -23,44 +23,40 @@ export class NotificationsController {
 
   // GET /notif
   @Get()
-  getNotifications(@Req() req: Request) {
-    const user = req.user as { userId: string };
+  getNotifications(@CurrentUser() userId: string,) {
 
     return this.notificationsService.getNotifications(
-      user.userId,
+      userId,
     );
   }
 
   // GET /notif/unread-count
   @Get('unread-count')
-  getUnreadCount(@Req() req: Request) {
-    const user = req.user as { userId: string };
+  getUnreadCount(@CurrentUser() userId: string,) {
 
     return this.notificationsService.getUnreadCount(
-      user.userId,
+      userId,
     );
   }
 
   // PATCH /notif/read-all
   @Patch('read-all')
-  markAllAsRead(@Req() req: Request) {
-    const user = req.user as { userId: string };
+  markAllAsRead(@CurrentUser() userId: string,) {
 
     return this.notificationsService.markAllAsRead(
-      user.userId,
+      userId,
     );
   }
 
   // PATCH /notif/:id/read
   @Patch(':id/read')
   markAsRead(
-    @Req() req: Request,
+    @CurrentUser() userId: string,
     @Param('id', ParseUUIDPipe) notificationId: string,
   ) {
-    const user = req.user as { userId: string };
 
     return this.notificationsService.markAsRead(
-      user.userId,
+      userId,
       notificationId,
     );
   }
