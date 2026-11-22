@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   BadRequestException,
@@ -9,12 +8,14 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationsGateway } from '../notifications/notifications.gateway';
 
 @Injectable()
 export class FriendsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
+    private readonly notificationsGateway: NotificationsGateway,
   ) {}
 
   // search user
@@ -23,9 +24,7 @@ export class FriendsService {
     const query = q?.trim();
 
     if (!query || query.length < 2 || query.length > 50) {
-      throw new BadRequestException(
-        'Search must contain 2 to 50 characters',
-      );
+      throw new BadRequestException('Search must contain 2 to 50 characters');
     }
     return this.prisma.user.findMany({
       where: {
@@ -47,14 +46,9 @@ export class FriendsService {
 
   // send friend request
 
-  async sendFriendRequest(
-    senderId: string,
-    receiverId: string,
-  ) {
+  async sendFriendRequest(senderId: string, receiverId: string) {
     if (senderId === receiverId) {
-      throw new BadRequestException(
-        'you cannot add yourself',
-      );
+      throw new BadRequestException('you cannot add yourself');
     }
 
     const receiver = await this.prisma.user.findUnique({
@@ -67,8 +61,7 @@ export class FriendsService {
     }
 
     // Check active friendship
-    const [userAId, userBId] =
-      [senderId, receiverId].sort();
+    const [userAId, userBId] = [senderId, receiverId].sort();
 
     const friendship = await this.prisma.friendship.findUnique({
       where: {
@@ -77,9 +70,7 @@ export class FriendsService {
     });
 
     if (friendship) {
-      throw new ConflictException(
-        'you are already friends',
-      );
+      throw new ConflictException('you are already friends');
     }
 
     const existing = await this.prisma.friendRequest.findFirst({
@@ -95,48 +86,52 @@ export class FriendsService {
     });
 
     if (existing) {
-      throw new ConflictException(
-        'friend request already exists',
-      );
+      throw new ConflictException('friend request already exists');
     }
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const friendRequest = await tx.friendRequest.create({
-          data: {
-            senderId,
-            receiverId,
-            status: 'PENDING',
-          },
-          select: {
-            id: true,
-            senderId: true,
-            receiverId: true,
-            status: true,
-            createdAt: true,
-          },
-        });
+      const { friendRequest, notification } = await this.prisma.$transaction(
+        async (tx) => {
+          const friendRequest = await tx.friendRequest.create({
+            data: {
+              senderId,
+              receiverId,
+              status: 'PENDING',
+            },
+            select: {
+              id: true,
+              senderId: true,
+              receiverId: true,
+              status: true,
+              createdAt: true,
+            },
+          });
 
-        // NEW: Notify receiver
-        await this.notificationsService.createNotification(
-          receiverId,
-          'FRIEND_REQUEST_RECEIVED',
-          senderId,
-          friendRequest.id,
-          tx,
-        );
+          const notification =
+            await this.notificationsService.createNotification(
+              receiverId,
+              'FRIEND_REQUEST_RECEIVED',
+              senderId,
+              friendRequest.id,
+              tx,
+            );
 
-        return friendRequest;
-      });
+          return { friendRequest, notification };
+        },
+      );
+
+      // Send notification after transaction succeeds
+      this.notificationsGateway.notifyUser(receiverId, notification);
+
+      return friendRequest;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new ConflictException(
-          'friend request already exists',
-        );
+        throw new ConflictException('friend request already exists');
       }
+
       throw error;
     }
   }
@@ -168,65 +163,73 @@ export class FriendsService {
 
   // accept friend request
 
-  async acceptFriendRequest(
-    userId: string,
-    requestId: string,
-  ) {
+  async acceptFriendRequest(userId: string, requestId: string) {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        // Only the receiver can accept
-        const result = await tx.friendRequest.updateMany({
-          where: {
-            id: requestId,
-            receiverId: userId,
-            status: 'PENDING',
-          },
-          data: {
-            status: 'ACCEPTED',
-          },
+      const { friendship, notification, senderId } =
+        await this.prisma.$transaction(async (tx) => {
+          // 1. Accept pending request
+          const result = await tx.friendRequest.updateMany({
+            where: {
+              id: requestId,
+              receiverId: userId,
+              status: 'PENDING',
+            },
+            data: {
+              status: 'ACCEPTED',
+            },
+          });
+
+          if (result.count !== 1) {
+            throw new NotFoundException('pending friend request not found');
+          }
+
+          // 2. Get request participants
+          const request = await tx.friendRequest.findUniqueOrThrow({
+            where: { id: requestId },
+            select: {
+              senderId: true,
+              receiverId: true,
+            },
+          });
+
+          // 3. Create friendship
+          const [userAId, userBId] = [
+            request.senderId,
+            request.receiverId,
+          ].sort();
+
+          const friendship = await tx.friendship.create({
+            data: { userAId, userBId },
+            select: {
+              id: true,
+              createdAt: true,
+            },
+          });
+
+          // 4. Save notification
+          const notification =
+            await this.notificationsService.createNotification(
+              request.senderId,
+              'FRIEND_REQUEST_ACCEPTED',
+              request.receiverId,
+              requestId,
+              tx,
+            );
+
+          return {
+            friendship,
+            notification,
+            senderId: request.senderId,
+          };
         });
 
-        if (result.count !== 1) {
-          throw new NotFoundException(
-            'pending friend request not found',
-          );
-        }
+      // 5. Send real-time notification after commit
+      this.notificationsGateway.notifyUser(senderId, notification);
 
-        const request = await tx.friendRequest.findUniqueOrThrow({
-          where: { id: requestId },
-          select: {
-            senderId: true,
-            receiverId: true,
-          },
-        });
-
-        // Always store the pair in the same order
-        const [userAId, userBId] = [
-          request.senderId,
-          request.receiverId,
-        ].sort();
-
-        const friendship = await tx.friendship.create({
-          data: { userAId, userBId },
-          select: {
-            id: true,
-            createdAt: true,
-          },
-        });
-
-        await this.notificationsService.createNotification(
-          request.senderId,
-          'FRIEND_REQUEST_ACCEPTED',
-          request.receiverId,
-          requestId,
-          tx,
-        );
-
-        return {
-          message: 'friend request accepted',
-          friendship,
-        };
-      });
+      return {
+        message: 'friend request accepted',
+        friendship,
+      };
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -243,10 +246,7 @@ export class FriendsService {
 
   // reject friend request
 
-  async rejectFriendRequest(
-    userId: string,
-    requestId: string,
-  ) {
+  async rejectFriendRequest(userId: string, requestId: string) {
     const result = await this.prisma.friendRequest.updateMany({
       where: {
         id: requestId,
@@ -259,9 +259,7 @@ export class FriendsService {
     });
 
     if (result.count !== 1) {
-      throw new NotFoundException(
-        'pending friend request not found',
-      );
+      throw new NotFoundException('pending friend request not found');
     }
 
     return {
@@ -274,10 +272,7 @@ export class FriendsService {
   async getFriends(userId: string) {
     const friendships = await this.prisma.friendship.findMany({
       where: {
-        OR: [
-          { userAId: userId },
-          { userBId: userId },
-        ],
+        OR: [{ userAId: userId }, { userBId: userId }],
       },
       include: {
         userA: {
@@ -301,28 +296,18 @@ export class FriendsService {
     return friendships.map((friendship) => ({
       friendshipId: friendship.id,
       createdAt: friendship.createdAt,
-      user: friendship.userAId === userId
-        ? friendship.userB
-        : friendship.userA,
+      user: friendship.userAId === userId ? friendship.userB : friendship.userA,
     }));
   }
 
   // remove friends
-  
-  async removeFriend(
-    userId: string,
-    friendUserId: string,
-  ) {
+
+  async removeFriend(userId: string, friendUserId: string) {
     if (userId === friendUserId) {
-      throw new BadRequestException(
-        'You cannot remove yourself',
-      );
+      throw new BadRequestException('You cannot remove yourself');
     }
 
-    const [userAId, userBId] = [
-      userId,
-      friendUserId,
-    ].sort();
+    const [userAId, userBId] = [userId, friendUserId].sort();
 
     return this.prisma.$transaction(async (tx) => {
       const result = await tx.friendship.deleteMany({
@@ -333,9 +318,7 @@ export class FriendsService {
       });
 
       if (result.count === 0) {
-        throw new NotFoundException(
-          'Friendship not found',
-        );
+        throw new NotFoundException('Friendship not found');
       }
 
       // Allow users to send a new request later.
@@ -360,6 +343,4 @@ export class FriendsService {
       };
     });
   }
-
 }
-
