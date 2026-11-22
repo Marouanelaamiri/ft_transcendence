@@ -15,22 +15,27 @@ import {
 import type { Request } from 'express';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ChatService } from './chat.service';
 import { CreateConversationDto } from './dto/create-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { GetMessagesDto } from './dto/get-messages.dto';
+import { ConversationsService } from './services/conversations.service';
+import { MessageService } from './services/message.service';
 
 @Controller('chat')
 @UseGuards(JwtAuthGuard)
 export class ChatController {
-  constructor(private readonly chatService: ChatService) {}
+  constructor(
+    private readonly convertService: ConversationsService,
+    private readonly msgService: MessageService,
+
+  ) {}
 
   // POST /chat/conversations
   @Post('conversations')
   createConversation(@Req() req: Request, @Body() dto: CreateConversationDto) {
     const user = req.user as { userId: string };
 
-    return this.chatService.createConversation(user.userId, dto.otherUserId);
+    return this.convertService.createConversation(user.userId, dto.otherUserId);
   }
 
   // GET /chat/conversations
@@ -38,7 +43,7 @@ export class ChatController {
   getConversations(@Req() req: Request) {
     const user = req.user as { userId: string };
 
-    return this.chatService.getConversations(user.userId);
+    return this.convertService.getConversations(user.userId);
   }
 
   @Post('conversations/:conversationId/messages')
@@ -55,7 +60,7 @@ export class ChatController {
   ) {
     const user = req.user as { userId: string };
 
-    return this.chatService.sendMessage(
+    return this.msgService.sendMessage(
       user.userId,
       conversationId,
       dto.content,
@@ -72,7 +77,7 @@ export class ChatController {
   ) {
     const user = req.user as { userId: string };
 
-    return this.chatService.getMessages(
+    return this.msgService.getMessages(
       user.userId,
       conversationId,
       query.before,
@@ -89,7 +94,7 @@ export class ChatController {
   ) {
     const user = req.user as { userId: string };
 
-    return this.chatService.getUnreadCount(user.userId, conversationId);
+    return this.msgService.getUnreadCount(user.userId, conversationId);
   }
 
   // PATCH /chat/conversations/:conversationId/read
@@ -101,6 +106,6 @@ export class ChatController {
   ) {
     const user = req.user as { userId: string };
 
-    return this.chatService.markMessagesAsRead(user.userId, conversationId);
+    return this.msgService.markMessagesAsRead(user.userId, conversationId);
   }
 }

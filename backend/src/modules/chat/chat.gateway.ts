@@ -20,7 +20,8 @@ import {
 import { Namespace, Socket } from 'socket.io';
 
 import { WsJwtAuthGuard } from '../documents/guards/ws-jwt-auth.guard';
-import { ChatService } from './chat.service';
+import { ConversationsService } from './services/conversations.service';
+import { MessageService } from './services/message.service';
 import { SendSocketMessageDto } from './dto/send-socket-message.dto';
 import { ReadSocketMessagesDto } from './dto/read-socket-messages.dto';
 import { ChatRealtimeService } from './chat-realtime.service';
@@ -47,10 +48,11 @@ export class ChatGateway
   private readonly expiryTimers = new Map<string, NodeJS.Timeout>();
 
   constructor(
-    private readonly wsJwtAuthGuard: WsJwtAuthGuard,
-    private readonly chatService: ChatService,
-    private readonly chatRealtimeService: ChatRealtimeService,
-  ) {}
+  private readonly wsJwtAuthGuard: WsJwtAuthGuard,
+  private readonly conversationsService: ConversationsService,
+  private readonly messagesService: MessageService,
+  private readonly chatRealtimeService: ChatRealtimeService,
+) {}
 
   // Authenticate before accepting a connection
   afterInit(namespace: Namespace) {
@@ -103,7 +105,7 @@ export class ChatGateway
 
     try {
       // 2. Validate friendship and save message
-      const message = await this.chatService.sendMessage(
+      const message = await this.messagesService.sendMessage(
         user.id,
         dto.conversationId,
         dto.content,
@@ -148,14 +150,14 @@ export class ChatGateway
 
     try {
       // 1. Verify access and mark incoming messages as read
-      const result = await this.chatService.markMessagesAsRead(
+      const result = await this.messagesService.markMessagesAsRead(
         user.id,
         dto.conversationId,
       );
 
       // 2. Notify the other participant if messages were updated
       if (result.updatedCount > 0) {
-        const recipientId = await this.chatService.getRecipientId(
+        const recipientId = await this.conversationsService.getRecipientId(
           user.id,
           dto.conversationId,
         );
@@ -211,7 +213,7 @@ export class ChatGateway
   }
 
   private async broadcastPresence(userId: string, online: boolean) {
-    const friendIds = await this.chatService.getFriendIds(userId);
+    const friendIds = await this.conversationsService.getFriendIds(userId);
 
     // Avoid sending stale events if connection state changed
     if (this.onlineSockets.has(userId) !== online) {
@@ -231,7 +233,7 @@ export class ChatGateway
   async getOnlineFriends(@ConnectedSocket() client: Socket) {
     const user = this.wsJwtAuthGuard.assertAuthenticated(client);
 
-    const friendIds = await this.chatService.getFriendIds(user.id);
+    const friendIds = await this.conversationsService.getFriendIds(user.id);
 
     return {
       userIds: friendIds.filter((id) => this.onlineSockets.has(id)),

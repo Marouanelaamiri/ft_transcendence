@@ -5,21 +5,25 @@ import {
   NotFoundException,
   HttpException,
   HttpStatus,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 
-import { PrismaService } from '../../../prisma/prisma.service';
+import { PrismaService } from '../../../../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { NotificationsService } from '../notifications/notifications.service';
-import { NotificationsGateway } from '../notifications/notifications.gateway';
-import { ChatRealtimeService } from './chat-realtime.service';
+import { NotificationsService } from '../../notifications/notifications.service';
+import { NotificationsGateway } from '../../notifications/notifications.gateway';
+import { ChatRealtimeService } from './../chat-realtime.service';
+import { ModerationService } from '../../ai/moderation.service';
 
 @Injectable()
-export class ChatService {
+export class MessageService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly notificationsGateway: NotificationsGateway,
     private readonly chatRealtimeService: ChatRealtimeService,
+    private readonly moderationService: ModerationService,
   ) {}
 
   private readonly messageRateLimits = new Map<string, number[]>();
@@ -27,6 +31,35 @@ export class ChatService {
     string,
     NodeJS.Timeout
   >();
+
+  private async ensureConversationAccess(
+    userId: string,
+    conversationId: string,
+  ) {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+    });
+
+    if (
+      !conversation ||
+      (conversation.userAId !== userId && conversation.userBId !== userId)
+    ) {
+      throw new NotFoundException('Conversation not found');
+    }
+
+    const friendship = await this.prisma.friendship.findUnique({
+      where: {
+        userAId_userBId: {
+          userAId: conversation.userAId,
+          userBId: conversation.userBId,
+        },
+      },
+    });
+
+    if (!friendship) {
+      throw new ForbiddenException('You can only chat with friends');
+    }
+  }
 
   private checkMessageRateLimit(userId: string) {
     const now = Date.now();
@@ -64,87 +97,6 @@ export class ChatService {
     timer.unref();
 
     this.messageRateLimitCleanupTimers.set(userId, timer);
-  }
-
-  // creat conversation
-
-  async createConversation(userId: string, otherUserId: string) {
-    // 1. Prevent conversation with yourself
-    if (userId === otherUserId) {
-      throw new BadRequestException(
-        'You cannot create a conversation with yourself',
-      );
-    }
-
-    // 2. Normalize user order
-    const [userAId, userBId] = [userId, otherUserId].sort();
-
-    // 3. Check friendship
-    const friendship = await this.prisma.friendship.findUnique({
-      where: {
-        userAId_userBId: {
-          userAId,
-          userBId,
-        },
-      },
-    });
-
-    if (!friendship) {
-      throw new ForbiddenException('You can only chat with friends');
-    }
-
-    // 4. Create or retrieve conversation
-    return this.prisma.conversation.upsert({
-      where: {
-        userAId_userBId: {
-          userAId,
-          userBId,
-        },
-      },
-      update: {},
-      create: {
-        userAId,
-        userBId,
-      },
-      select: {
-        id: true,
-        userAId: true,
-        userBId: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-  }
-
-  // get conversation
-  async getConversations(userId: string) {
-    return this.prisma.conversation.findMany({
-      where: {
-        OR: [{ userAId: userId }, { userBId: userId }],
-      },
-
-      include: {
-        userA: {
-          select: {
-            id: true,
-            name: true,
-            avatarUrl: true,
-          },
-        },
-
-        userB: {
-          select: {
-            id: true,
-            name: true,
-            avatarUrl: true,
-          },
-        },
-      },
-
-      orderBy: {
-        updatedAt: 'desc',
-      },
-    });
   }
 
   // Send message
@@ -194,6 +146,25 @@ export class ChatService {
           conversation.userAId === userId
             ? conversation.userBId
             : conversation.userAId;
+        
+        // check msg content if toxic
+        let result;
+
+        try {
+          result = await this.moderationService.check(text);
+        } catch {
+          throw new ServiceUnavailableException(
+            'Content moderation is temporarily unavailable',
+          );
+        }
+
+        if (result.blocked) {
+          throw new UnprocessableEntityException(
+            'Message blocked by content moderation',
+          );
+        }
+
+        // Existing database transaction starts after this
 
         // 5. Save message
         const message = await tx.message.create({
@@ -293,37 +264,6 @@ export class ChatService {
     return messages.reverse();
   }
 
-  // Verify that the user can access this conversation
-  private async ensureConversationAccess(
-    userId: string,
-    conversationId: string,
-    db: Prisma.TransactionClient = this.prisma,
-  ) {
-    const conversation = await db.conversation.findUnique({
-      where: { id: conversationId },
-    });
-
-    if (
-      !conversation ||
-      (conversation.userAId !== userId && conversation.userBId !== userId)
-    ) {
-      throw new NotFoundException('Conversation not found');
-    }
-
-    const friendship = await db.friendship.findUnique({
-      where: {
-        userAId_userBId: {
-          userAId: conversation.userAId,
-          userBId: conversation.userBId,
-        },
-      },
-    });
-
-    if (!friendship) {
-      throw new ForbiddenException('You can only chat with friends');
-    }
-  }
-
   // get unread messages count
   async getUnreadCount(userId: string, conversationId: string) {
     await this.ensureConversationAccess(userId, conversationId);
@@ -342,7 +282,7 @@ export class ChatService {
   // Mark incoming messages as read
   async markMessagesAsRead(userId: string, conversationId: string) {
     return this.prisma.$transaction(async (tx) => {
-      await this.ensureConversationAccess(userId, conversationId, tx);
+      await this.ensureConversationAccess(userId, conversationId);
 
       const result = await tx.message.updateMany({
         where: {
@@ -359,45 +299,5 @@ export class ChatService {
         updatedCount: result.count,
       };
     });
-  }
-
-  async getRecipientId(
-    userId: string,
-    conversationId: string,
-  ): Promise<string> {
-    const conversation = await this.prisma.conversation.findFirst({
-      where: {
-        id: conversationId,
-        OR: [{ userAId: userId }, { userBId: userId }],
-      },
-      select: {
-        userAId: true,
-        userBId: true,
-      },
-    });
-
-    if (!conversation) {
-      throw new NotFoundException('Conversation not found');
-    }
-
-    return conversation.userAId === userId
-      ? conversation.userBId
-      : conversation.userAId;
-  }
-
-  async getFriendIds(userId: string): Promise<string[]> {
-    const friendships = await this.prisma.friendship.findMany({
-      where: {
-        OR: [{ userAId: userId }, { userBId: userId }],
-      },
-      select: {
-        userAId: true,
-        userBId: true,
-      },
-    });
-
-    return friendships.map((friendship) =>
-      friendship.userAId === userId ? friendship.userBId : friendship.userAId,
-    );
   }
 }
