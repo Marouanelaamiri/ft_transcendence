@@ -13,7 +13,6 @@ import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
 import { editorTheme } from '../utils/editorTheme';
 import { useAuth } from '../../../../context/AuthContext';
-import AppSidebar from '../../../workspace/components/Sidebar';
 
 export default function LiveEditor() {
 	const {
@@ -41,7 +40,7 @@ export default function LiveEditor() {
 		saveStatus,
 		activeUsers,
 		aiResponse,
-		isAiStreaming,
+		isInlineAiStreaming,
 		systemAlert,
 		textareaRef,
 		handleEditorChange,
@@ -58,6 +57,7 @@ export default function LiveEditor() {
 		userId: activeUserId,
 		username: activeUsername,
 		onTitleChange: setTitle,
+		
 	});
 
 	// Combine UI state update with network broadcast
@@ -74,15 +74,17 @@ export default function LiveEditor() {
 
 	const containerStyle: React.CSSProperties = {
 		display: 'flex',
-		height: '100dvh',
-		width: '100vw',
+		flex: 1,
+		height: '100%',
+		width: '100%',
+		minHeight: 0,
+		minWidth: 0,
 		backgroundColor: editorTheme.background,
 		color: editorTheme.text,
 		fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 		overflow: 'hidden',
 		position: 'relative',
 	};
-
 	const globalResetCss = `
     html, body, #root {
       margin: 0 !important;
@@ -99,32 +101,10 @@ export default function LiveEditor() {
       background: ${editorTheme.surface} !important;
       color: ${editorTheme.text} !important;
     }
-	  .docflow-editor > .dashboard-sidebar {
-  flex: 0 0 200px;
-  width: 200px;
-  height: 100%;
-  min-height: 0;
-  border-right: 1px solid #2a323d;
-}
-
-.docflow-editor > .dashboard-sidebar .df-sidebar-close {
-  display: none;
-}
-  .docflow-editor > .dashboard-sidebar {
-  background: ${editorTheme.background};
-  padding: 0 12px 0;
-  gap: 20px;
-  border-right: 1px solid ${editorTheme.border};
-}
-
-.docflow-editor > .dashboard-sidebar > .df-brand {
-  height: ${editorTheme.headerHeight}px;
-  min-height: ${editorTheme.headerHeight}px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  margin: 0 -12px;
-  padding: 0 16px;
-  border-bottom: 1px solid ${editorTheme.border};
+.dashboard-content:has(> .docflow-editor) {
+  display: flex;
+  padding: 0;
+  overflow: hidden;
 }
   `;
 
@@ -192,8 +172,6 @@ export default function LiveEditor() {
 				onToggle={() => setIsDocumentSidebarVisible(visible => !visible)}
 				documentId={activeDocumentId}
 				title={title}
-				username={activeUsername}
-				isConnected={isConnected}
 				onCurrentDocumentRenamed={setTitle}
 			/>
 
@@ -215,7 +193,8 @@ export default function LiveEditor() {
 				isConnected={isConnected}
 				textareaRef={textareaRef}
 				onContextAction={sendContextAction}
-				isAiStreaming={isAiStreaming}
+				
+				isInlineAiStreaming={isInlineAiStreaming}
 			/>
 
 			{/* Edge Hover Zone & Toggle Button */}
@@ -225,7 +204,7 @@ export default function LiveEditor() {
 				isVisible={isAiSidebarVisible}
 				onToggle={() => setIsAiSidebarVisible(visible => !visible)}
 				aiResponse={aiResponse}
-				isAiStreaming={isAiStreaming}
+				isInlineAiStreaming={isInlineAiStreaming}
 				onSendPrompt={sendAiPrompt}
 				isConnected={isConnected}
 			/>
