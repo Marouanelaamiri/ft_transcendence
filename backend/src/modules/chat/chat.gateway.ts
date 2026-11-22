@@ -23,6 +23,7 @@ import { WsJwtAuthGuard } from '../documents/guards/ws-jwt-auth.guard';
 import { ChatService } from './chat.service';
 import { SendSocketMessageDto } from './dto/send-socket-message.dto';
 import { ReadSocketMessagesDto } from './dto/read-socket-messages.dto';
+import { ChatRealtimeService } from './chat-realtime.service';
 
 @UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({
@@ -37,19 +38,23 @@ import { ReadSocketMessagesDto } from './dto/read-socket-messages.dto';
   },
 })
 export class ChatGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer()
   server: Namespace;
 
   private readonly onlineSockets = new Map<string, Set<string>>();
+  private readonly expiryTimers = new Map<string, NodeJS.Timeout>();
 
   constructor(
     private readonly wsJwtAuthGuard: WsJwtAuthGuard,
     private readonly chatService: ChatService,
+    private readonly chatRealtimeService: ChatRealtimeService,
   ) {}
 
   // Authenticate before accepting a connection
   afterInit(namespace: Namespace) {
+    this.chatRealtimeService.registerNamespace(namespace);
     namespace.use((socket, next) => {
       this.wsJwtAuthGuard.authenticate(socket).then(
         () => next(),
@@ -62,6 +67,9 @@ export class ChatGateway
 
   handleConnection(client: Socket) {
     const user = this.wsJwtAuthGuard.assertAuthenticated(client);
+    this.scheduleTokenExpiry(client, user.expiresAt);
+
+    if (!client.connected) return;
 
     client.join(`user:${user.id}`);
 
@@ -72,12 +80,11 @@ export class ChatGateway
     this.onlineSockets.set(user.id, sockets);
 
     if (wasOffline) {
-      void this.broadcastPresence(user.id, true).catch(
-        (error) => console.error('Online presence error:', error),
+      void this.broadcastPresence(user.id, true).catch((error) =>
+        console.error('Online presence error:', error),
       );
     }
   }
-
 
   @SubscribeMessage('message:send')
   @UsePipes(
@@ -95,21 +102,12 @@ export class ChatGateway
     const user = this.wsJwtAuthGuard.assertAuthenticated(client);
 
     try {
-      // 1. Find recipient
-      const recipientId = await this.chatService.getRecipientId(
-        user.id,
-        dto.conversationId,
-      );
-
       // 2. Validate friendship and save message
       const message = await this.chatService.sendMessage(
         user.id,
         dto.conversationId,
         dto.content,
       );
-
-      // 3. Deliver message to connected recipient
-      this.server.to(`user:${recipientId}`).emit('message:receive', message);
 
       // 4. Acknowledge sender
       return {
@@ -191,8 +189,9 @@ export class ChatGateway
     }
   }
 
-
   handleDisconnect(client: Socket) {
+    clearTimeout(this.expiryTimers.get(client.id));
+    this.expiryTimers.delete(client.id);
     const userId: string | undefined = client.data.user?.id;
 
     if (!userId) return;
@@ -205,12 +204,11 @@ export class ChatGateway
     if (sockets.size === 0) {
       this.onlineSockets.delete(userId);
 
-      void this.broadcastPresence(userId, false).catch(
-        (error) => console.error('Offline presence error:', error),
+      void this.broadcastPresence(userId, false).catch((error) =>
+        console.error('Offline presence error:', error),
       );
     }
   }
-
 
   private async broadcastPresence(userId: string, online: boolean) {
     const friendIds = await this.chatService.getFriendIds(userId);
@@ -229,7 +227,6 @@ export class ChatGateway
     }
   }
 
-
   @SubscribeMessage('presence:list')
   async getOnlineFriends(@ConnectedSocket() client: Socket) {
     const user = this.wsJwtAuthGuard.assertAuthenticated(client);
@@ -239,5 +236,31 @@ export class ChatGateway
     return {
       userIds: friendIds.filter((id) => this.onlineSockets.has(id)),
     };
+  }
+
+  private scheduleTokenExpiry(client: Socket, expiresAt: number) {
+    clearTimeout(this.expiryTimers.get(client.id));
+
+    const checkExpiry = () => {
+      const remaining = expiresAt - Date.now();
+
+      if (remaining <= 0) {
+        this.expiryTimers.delete(client.id);
+
+        client.emit('system:error', {
+          code: 'AUTH_EXPIRED',
+          message: 'Session expired. Please sign in again.',
+        });
+
+        client.disconnect();
+        return;
+      }
+
+      const timer = setTimeout(checkExpiry, Math.min(remaining, 2147483647));
+
+      this.expiryTimers.set(client.id, timer);
+    };
+
+    checkExpiry();
   }
 }
