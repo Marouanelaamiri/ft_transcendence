@@ -23,7 +23,7 @@ services:
       - "5555:5555"
     environment:
       - DATABASE_URL=${DATABASE_URL}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - AI_API_KEY=${AI_API_KEY}
       - JWT_SECRET=${JWT_SECRET}
       - SMTP_HOST=mailpit
       - SMTP_PORT=1025

@@ -23,7 +23,7 @@ interface EditorCanvasProps {
 	onChange: (val: string) => void;
 	activeUsers: UserPresence[];
 	isConnected: boolean;
-	isAiStreaming: boolean;
+	isInlineAiStreaming: boolean;
 	textareaRef: React.RefObject<HTMLTextAreaElement>;
 	onContextAction: (
 		actionType: 'summarize' | 'rewrite' | 'translate',
@@ -50,7 +50,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	onChange,
 	activeUsers,
 	isConnected,
-	isAiStreaming,
+	isInlineAiStreaming,
 	textareaRef,
 	onContextAction,
 	remoteCursors,
@@ -287,12 +287,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							}}
 							onContextMenu={handleTextAreaContextMenu}
 							onSelect={(e) => sendCursorPosition(e.currentTarget.selectionStart, e.currentTarget.value)} // --- NEW: Include text ---
-							readOnly={!canEdit || !isConnected || isAiStreaming || !!lockedBy}
+							readOnly={!canEdit || !isConnected || isInlineAiStreaming || !!lockedBy}
 							placeholder={isConnected ? 'Start writing...' : 'Connecting to server...'}
 							disabled={!isConnected}
 							style={{
 								...styles.editorTextarea,
-								opacity: (isAiStreaming || !!lockedBy) ? 0.7 : 1,
+								opacity: (isInlineAiStreaming || !!lockedBy) ? 0.7 : 1,
 							}}
 						/>
 					</div>

@@ -40,7 +40,7 @@ export default function LiveEditor() {
 		saveStatus,
 		activeUsers,
 		aiResponse,
-		isAiStreaming,
+		isInlineAiStreaming,
 		systemAlert,
 		textareaRef,
 		handleEditorChange,
@@ -57,6 +57,7 @@ export default function LiveEditor() {
 		userId: activeUserId,
 		username: activeUsername,
 		onTitleChange: setTitle,
+		
 	});
 
 	// Combine UI state update with network broadcast
@@ -192,7 +193,8 @@ export default function LiveEditor() {
 				isConnected={isConnected}
 				textareaRef={textareaRef}
 				onContextAction={sendContextAction}
-				isAiStreaming={isAiStreaming}
+				
+				isInlineAiStreaming={isInlineAiStreaming}
 			/>
 
 			{/* Edge Hover Zone & Toggle Button */}
@@ -202,7 +204,7 @@ export default function LiveEditor() {
 				isVisible={isAiSidebarVisible}
 				onToggle={() => setIsAiSidebarVisible(visible => !visible)}
 				aiResponse={aiResponse}
-				isAiStreaming={isAiStreaming}
+				isInlineAiStreaming={isInlineAiStreaming}
 				onSendPrompt={sendAiPrompt}
 				isConnected={isConnected}
 			/>
