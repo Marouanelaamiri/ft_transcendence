@@ -125,8 +125,8 @@ model Membership {
   @@unique([userId, workspaceId])
 }
 
-/// [end]
-
+// [end]
+// [start] malaamir part
 model Document {
   id        String   @id @default(uuid())
   title     String
@@ -135,18 +135,15 @@ model Document {
   authorId  String
   author    User     @relation(fields: [authorId], references: [id])
 
-  // [start] iaskour i change my model name to Workspace : now change from organization to workspace  
-  // change the  workspaceId to workspaceID and organizatoin to workspace
   workspaceId String
   workspace   Workspace @relation(fields: [workspaceId], references: [id])
-  // [end]
+
 
   // Link to revisions
   revisions  DocumentRevision[]
   activities Activity[]
 }
 
-// --- NEW: Document history tracking ---
 model DocumentRevision {
   id         String   @id @default(uuid())
   documentId String
@@ -154,7 +151,7 @@ model DocumentRevision {
   content    String
   createdAt  DateTime @default(now())
 }
-
+ // [end]
 
 model Invitation {
   id     String           @id @default(uuid())
