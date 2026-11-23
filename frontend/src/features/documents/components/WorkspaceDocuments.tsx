@@ -16,8 +16,6 @@ import {
   type DocumentSummary,
 } from "./api/documents.api";
 
-import "../../workspace/components/WorkspaceMembers.css";
-import "../../workspace/pages/WorkspaceDashboard.css";
 
 type Props = {
   workspaceId: string;
