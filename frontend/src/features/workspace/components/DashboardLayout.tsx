@@ -46,7 +46,7 @@ export default function DashboardLayout() {
 
         <main
           className="
-          flex-1 min-w-0 min-h-0 p-6
+          dashboard-content flex-1 min-w-0 min-h-0 p-6
           bg-[#0D1117]
           overflow-y-auto overflow-x-hidden
           max-[900px]:w-full
