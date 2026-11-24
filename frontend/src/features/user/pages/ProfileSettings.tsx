@@ -1,7 +1,7 @@
 // import { useState } from "react";
-/// [start] iaskour 
+/// [start] iaskour
 import { useState, useEffect } from "react";
-import { useOutletContext } from "react-router";
+import { useOutletContext, useLocation} from "react-router";
 /// [end]
 import { UserRound, ShieldCheck, ActivityIcon } from "lucide-react";
 import ProfileForm from "../components/ProfileForm";
@@ -17,19 +17,20 @@ export default function ProfileSettings() {
   const { setPageName, setSectionName } = useOutletContext<{
     setPageName: (name: string) => void;
     setSectionName: (section: string) => void;
-  }>();  
+  }>();
 
-  useEffect(()=> {
+  useEffect(() => {
     setPageName("Account Settings");
     setSectionName(activeTab);
-  }, [activeTab, setPageName, setSectionName])
+  }, [activeTab, setPageName, setSectionName]);
 
-  useEffect(()=> {
-    return ()=> {
+  useEffect(() => {
+    return () => {
       setPageName("");
       setSectionName("");
     };
   }, [setPageName, setSectionName]);
+
   /// [end]
 
   return (
