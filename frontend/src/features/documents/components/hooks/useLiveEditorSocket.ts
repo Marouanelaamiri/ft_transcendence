@@ -38,7 +38,7 @@ export function useLiveEditorSocket({
 	const accessRevokedRef = useRef(false);
 	const [activeUsers, setActiveUsers] = useState<UserPresence[]>([]);
 	const [aiResponse, setAiResponse] = useState<string>('');
-	const [isAiStreaming, setIsAiStreaming] = useState<boolean>(false);
+	const [streamingMode, setStreamingMode] = useState<'sidebar' | 'inline' | null>(null);
 	const [systemAlert, setSystemAlert] = useState<{ message: string; type: 'error' | 'success' } | null>(null);
 	const [lockedBy, setLockedBy] = useState<string | null>(null);
 	const [remoteCursors, setRemoteCursors] = useState<Record<string, SyncCursorPayload>>({});
@@ -65,7 +65,7 @@ export function useLiveEditorSocket({
 		setLockedBy(null);
 
 		setAiResponse('');
-		setIsAiStreaming(false);
+		setStreamingMode(null);
 		setSystemAlert(null);
 		activeAiRequestRef.current = null;
 
@@ -95,7 +95,7 @@ export function useLiveEditorSocket({
 			setInlinePreview(null);
 			setSaveStatus(previous => previous && previous.status !== 'saved'
 				? { documentId, status: 'error', message: 'Connection lost. Reconnect to check whether changes were saved.' } : previous);
-			setIsAiStreaming(false);
+			setStreamingMode(null);
 			activeAiRequestRef.current = null;
 			inlineContextRef.current = null;
 			inlineAccumulatorRef.current = '';
@@ -157,7 +157,7 @@ export function useLiveEditorSocket({
 			if (payload.documentId !== documentId
 				|| payload.requestId !== activeAiRequestRef.current) return;
 
-			setIsAiStreaming(!payload.isComplete);
+			if (payload.isComplete) setStreamingMode(null);
 
 			if (aiTargetRef.current === 'sidebar') {
 				setAiResponse((prev) => prev + payload.chunk);
@@ -167,7 +167,7 @@ export function useLiveEditorSocket({
 					activeAiRequestRef.current = null;
 					inlineContextRef.current = null;
 					inlineAccumulatorRef.current = '';
-					setIsAiStreaming(false);
+					setStreamingMode(null);
 					setInlinePreview(null);
 					return;
 				}
@@ -211,7 +211,7 @@ export function useLiveEditorSocket({
 			// Stop showing the AI loading animation when a request fails.
 			if (payload.requestId || payload.code === 'AUTH_EXPIRED' || payload.code === 'ACCESS_REVOKED') {
 				setInlinePreview(null);
-				setIsAiStreaming(false);
+				setStreamingMode(null);
 				activeAiRequestRef.current = null;
 				inlineContextRef.current = null;
 				inlineAccumulatorRef.current = '';
@@ -333,7 +333,7 @@ export function useLiveEditorSocket({
 		socket.emit('cursor:move', { documentId, userId, line, ch });
 	};
 
-	const beginAiRequest = (prompt: string): string | null => {
+	const beginAiRequest = (prompt: string, mode: 'sidebar' | 'inline'): string | null => {
 		if (accessRevokedRef.current || !prompt.trim() || !isConnected || !socket || activeAiRequestRef.current) return null;
 		if (prompt.length > 20000) {
 			setSystemAlert({ message: 'AI prompts must be at most 20,000 characters.', type: 'error' });
@@ -341,18 +341,16 @@ export function useLiveEditorSocket({
 		}
 		const requestId = crypto.randomUUID();
 		activeAiRequestRef.current = requestId;
-		setIsAiStreaming(true);
+		aiTargetRef.current = mode;
+		setStreamingMode(mode);
 		return requestId;
 	};
 
 	const sendAiPrompt = (promptToSend: string) => {
-		const requestId = beginAiRequest(promptToSend);
+		const requestId = beginAiRequest(promptToSend, 'sidebar');
 		if (!requestId || !socket) return;
 
-		aiTargetRef.current = 'sidebar';
-
 		setAiResponse('');
-		setIsAiStreaming(true);
 
 		socket.emit('ai:prompt', {
 			requestId,
@@ -386,9 +384,8 @@ export function useLiveEditorSocket({
 				break;
 		}
 
-		const requestId = beginAiRequest(targetPrompt);
+		const requestId = beginAiRequest(targetPrompt, 'inline');
 		if (!requestId) return;
-		aiTargetRef.current = 'inline';
 		inlineContextRef.current = {
 			pre: documentText.substring(0, startIndex),
 			post: documentText.substring(endIndex),
@@ -406,12 +403,11 @@ export function useLiveEditorSocket({
 	return {
 		documentText: inlinePreview ?? documentText,
 		saveStatus,
-		setDocumentText,
 		activeUsers,
 		aiResponse,
-		isAiStreaming,
+		isAiStreaming: streamingMode !== null,
+		isInlineAiStreaming: streamingMode === 'inline',
 		systemAlert,
-		setSystemAlert,
 		textareaRef,
 		handleEditorChange,
 		sendAiPrompt,

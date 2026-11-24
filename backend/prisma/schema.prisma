@@ -20,6 +20,21 @@ enum InvitationStatus {
   EXPIRED
 }
 
+// enum FriendRequestStatus
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+// enum Notifications
+enum NotificationType {
+  FRIEND_REQUEST_RECEIVED
+  FRIEND_REQUEST_ACCEPTED
+  CHAT_MESSAGE_RECEIVED
+}
+
+
 // Actvity enum
 enum ActivityType {
   WORKSPACE_CREATED
@@ -42,10 +57,21 @@ model User {
   avatarUrl           String?
   avatar              UserAvatar?
   passwordResetTokens PasswordResetToken[]
-  documents           Document[] // Links to Person 1's Document model
-  messages            Message[] // Links to Person 1's Message model
-  memberships         Membership[]
-  activities          Activity[]           @relation("ActivityActor")
+  documents        Document[] // Links to Person 1's Document model
+  memberships      Membership[]
+  activities       Activity[]   @relation("ActivityActor")
+
+  // mozinedd part
+  sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
+  receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+  friendshipsAsUserA Friendship[] @relation("FriendshipUserA")
+  friendshipsAsUserB Friendship[] @relation("FriendshipUserB")
+  notificationsReceived  Notification[] @relation("ReceivedNotifications")
+  notificationsTriggered Notification[] @relation("TriggeredNotifications")
+
+  conversationsAsUserA Conversation[] @relation("ConversationUserA")
+  conversationsAsUserB Conversation[] @relation("ConversationUserB")
+  messages Message[] @relation("ChatMessageSender")
 }
 
 model PasswordResetToken {
@@ -80,7 +106,6 @@ model Workspace {
   updatedAt DateTime @default(now()) @updatedAt
 
   documents   Document[] // Links to Person 1's Document model
-  messages    Message[] // Links to Person 1's Message model
   memberships Membership[]
   invitations Invitation[]
   activities  Activity[]
@@ -100,8 +125,8 @@ model Membership {
   @@unique([userId, workspaceId])
 }
 
-/// [end]
-
+// [end]
+// [start] malaamir part
 model Document {
   id        String   @id @default(uuid())
   title     String
@@ -110,18 +135,15 @@ model Document {
   authorId  String
   author    User     @relation(fields: [authorId], references: [id])
 
-  // [start] iaskour i change my model name to Workspace : now change from organization to workspace  
-  // change the  workspaceId to workspaceID and organizatoin to workspace
   workspaceId String
   workspace   Workspace @relation(fields: [workspaceId], references: [id])
-  // [end]
+
 
   // Link to revisions
   revisions  DocumentRevision[]
   activities Activity[]
 }
 
-// --- NEW: Document history tracking ---
 model DocumentRevision {
   id         String   @id @default(uuid())
   documentId String
@@ -129,17 +151,7 @@ model DocumentRevision {
   content    String
   createdAt  DateTime @default(now())
 }
-
-// Real-time chat history managed by Person 1's Socket Hub
-model Message {
-  id          String    @id @default(uuid())
-  content     String
-  createdAt   DateTime  @default(now())
-  senderId    String
-  sender      User      @relation(fields: [senderId], references: [id])
-  workspaceId String
-  workspace   Workspace @relation(fields: [workspaceId], references: [id])
-}
+ // [end]
 
 model Invitation {
   id     String           @id @default(uuid())
@@ -175,3 +187,112 @@ model Activity {
   @@index([actorId, createdAt])
   @@index([type, createdAt])
 }
+
+
+// Real-time chat history managed by Person 1's Socket Hub
+// model Message {
+//   id          String    @id @default(uuid())
+//   content     String
+//   createdAt   DateTime  @default(now())
+//   senderId    String
+//   sender      User      @relation(fields: [senderId], references: [id])
+//   workspaceId String
+//   workspace   Workspace @relation(fields: [workspaceId], references: [id])
+// }
+
+//model FriendRequest
+
+model FriendRequest {
+  id         String              @id @default(uuid())
+
+  senderId   String
+  receiverId String
+
+  status     FriendRequestStatus @default(PENDING)
+
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  sender     User @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+}
+
+
+model Friendship {
+  id        String   @id @default(uuid())
+
+  userAId   String
+  userBId   String
+
+  createdAt DateTime @default(now())
+
+  userA User @relation("FriendshipUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("FriendshipUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+}
+
+// model notification
+
+model Notification {
+  id          String           @id @default(uuid())
+  userId      String
+  actorId     String?
+
+  type        NotificationType
+  referenceId String?
+
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  user        User             @relation("ReceivedNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  actor       User?            @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt])
+}
+
+//model conversation
+
+
+model Conversation {
+  id        String   @id @default(uuid())
+
+  userAId   String
+  userBId   String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userA User @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+
+  messages Message[]
+}
+
+// model message
+
+
+model Message {
+  id             String   @id @default(uuid())
+  content        String
+  createdAt      DateTime @default(now())
+  readAt         DateTime?
+
+  senderId       String
+  conversationId String
+
+  sender       User         @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([conversationId, readAt])
+}
+
