@@ -1,10 +1,25 @@
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 import DashboardTopbar from "./DashboardTopbar";
-import { Outlet } from "react-router";
+import { Pathname, useLocation, Outlet} from "react-router";
 
 export default function DashboardLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [pageName, setPageName] = useState("");
+  const [sectionName, setSectionName] = useState("");
+
+  const { pathname } = useLocation();
+
+  let defaultPage = "My Workspaces";
+
+  if (pathname === "/messages") {
+    defaultPage = "Messages";
+  } else if (pathname === "/notifications") {
+    defaultPage = "Notifications";
+  } else if (pathname === "/account/settings") {
+    defaultPage = "Account Settings";
+  }
+
   return (
     <div
       className={`
@@ -41,8 +56,9 @@ export default function DashboardLayout() {
         <DashboardTopbar
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={() => setIsSidebarOpen((current) => !current)}
+          pageName={pageName || defaultPage}
+          sectionName={sectionName}
         />
-        
 
         <main
           className="
@@ -57,7 +73,7 @@ export default function DashboardLayout() {
           max-[900px]:overflow-visible
         "
         >
-          <Outlet />
+          <Outlet context={{ setPageName, setSectionName }} />
         </main>
       </div>
     </div>

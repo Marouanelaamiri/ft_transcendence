@@ -1,4 +1,8 @@
-import { useState } from "react";
+// import { useState } from "react";
+/// [start] iaskour 
+import { useState, useEffect } from "react";
+import { useOutletContext } from "react-router";
+/// [end]
 import { UserRound, ShieldCheck, ActivityIcon } from "lucide-react";
 import ProfileForm from "../components/ProfileForm";
 import SecuritySettings from "../components/SecuritySettings";
@@ -9,13 +13,30 @@ type SettingsTab = "profile" | "security" | "activity";
 export default function ProfileSettings() {
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
 
+  /// [start]  iaskour
+  const { setPageName, setSectionName } = useOutletContext<{
+    setPageName: (name: string) => void;
+    setSectionName: (section: string) => void;
+  }>();  
+
+  useEffect(()=> {
+    setPageName("Account Settings");
+    setSectionName(activeTab);
+  }, [activeTab, setPageName, setSectionName])
+
+  useEffect(()=> {
+    return ()=> {
+      setPageName("");
+      setSectionName("");
+    };
+  }, [setPageName, setSectionName]);
+  /// [end]
+
   return (
     <div className="w-full p-6 sm:p-8">
       <div className="mx-auto w-full max-w-5xl">
         {/* PAGE HEADER */}
         <div>
-          <p className="text-sm text-[#ABB7C9]">Account / Settings</p>
-
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-[#F2F3F7]">
             Account Settings
           </h1>
