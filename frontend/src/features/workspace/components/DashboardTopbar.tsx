@@ -1,5 +1,5 @@
-
-import { PanelsTopLeft, ChevronRight, Menu, X } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { PanelsTopLeft, ChevronRight, Menu, X, ArrowLeft } from "lucide-react";
 
 type DashboardTopbarProps = {
   isSidebarOpen: boolean;
@@ -14,6 +14,14 @@ export default function DashboardTopbar({
   pageName,
   sectionName,
 }: DashboardTopbarProps) {
+  const { pathname } = useLocation();
+
+  const isWorkspaceDetails = /^\/workspace\/[^/]+\/?$/.test(pathname);
+
+  const isAccountSettings = pathname === "/account/settings/profile";
+
+  const showBackButton = isWorkspaceDetails || isAccountSettings;
+
   return (
     <header className="flex min-h-12 items-center gap-4 border-b border-[#26303D] bg-[#10151C] px-6 max-[900px]:px-4">
 
@@ -32,7 +40,18 @@ export default function DashboardTopbar({
         className="flex min-w-0 items-center gap-2 text-xs text-[#ABB7C9]"
         aria-label="Breadcrumb"
       >
-        <PanelsTopLeft size={17} className="shrink-0" />
+        {showBackButton ? (
+          <Link
+          to="/workspace"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg  hover:bg-[#242C39] hover:text-white"
+          title="Back to Workspaces"
+          aria-lable="Back to Workspaces"
+          >
+            <ArrowLeft size={20}/>
+          </Link>
+        ) : (
+          <PanelsTopLeft size={17} className="shrink-0" />
+        )}
 
         <span className="max-w-48 truncate" title={pageName}>
           {pageName}

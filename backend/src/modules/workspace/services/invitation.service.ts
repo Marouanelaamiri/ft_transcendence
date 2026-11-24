@@ -58,7 +58,7 @@ export class InvitationService {
         "A pending invitation already exists for this user",
       );
     }
-    console.log({ workspaceId, email, role });
+
     return this.prisma.$transaction(async (tx) => {
       const invitation = await this.prisma.invitation.create({
         data: {
