@@ -1,5 +1,4 @@
 import { editorTheme } from '../utils/editorTheme';
-import React from 'react';
 
 interface StreamViewProps {
   aiResponse: string;
