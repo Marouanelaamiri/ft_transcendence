@@ -96,7 +96,7 @@ export default function PromptBox({
             type="text"
             value={aiPrompt}
             onChange={(e) => setAiPrompt(e.target.value)}
-            placeholder="Message Gemini..."
+            placeholder="Message AI..."
             style={styles.promptInput}
             disabled={isAiStreaming || !isConnected}
           />
