@@ -1,66 +1,72 @@
 import { Link, useLocation } from "react-router-dom";
-import {
-    PanelsTopLeft,
-    ChevronRight,
-    MessageCircle,
-    Bell,
-    Menu,
-    X
-} from "lucide-react";
-
-import "./DashboardTopbar.css";
+import { PanelsTopLeft, ChevronRight, Menu, X, ArrowLeft } from "lucide-react";
 
 type DashboardTopbarProps = {
-    isSidebarOpen : boolean;
-    onToggleSidebar: () => void;
+  isSidebarOpen: boolean;
+  onToggleSidebar: () => void;
+  pageName: string;
+  sectionName: string;
 };
 
-export default function DashboardTopbar({isSidebarOpen, onToggleSidebar}: DashboardTopbarProps) {
-    const { pathname } = useLocation();
+export default function DashboardTopbar({
+  isSidebarOpen,
+  onToggleSidebar,
+  pageName,
+  sectionName,
+}: DashboardTopbarProps) {
+  const { pathname } = useLocation();
 
-    const isWorkspaceDetails = /^\/workspace\/[^/]+$/.test(pathname);
-    //change a typo headers to header
-    return (
-        <header className="dashboard-topbar"> 
-            <button
-                type="button"
-                className="dashboard-menu-toggle"
-                onClick={onToggleSidebar}
-                aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
-                aria-expanded={isSidebarOpen}
-                aria-controls="docflow-sidebar"
-            >
-                {isSidebarOpen ? <X size={18}/> : <Menu size={20}/>}
-            </button>
-            <nav className="dashboard-breadcrumbs" aria-label="Breadcrumb">
-                <PanelsTopLeft size={17}/>
-                <Link to="/workspace">My Workspace</Link>
+  const isWorkspaceDetails = /^\/workspace\/[^/]+\/?$/.test(pathname);
 
-                {isWorkspaceDetails && (
-                    <>
-                        <ChevronRight size={15}/>
-                        <span>Workspace</span>
-                    </>
-                )}
-            </nav>
+  const isAccountSettings = pathname === "/account/settings/profile";
 
-            <div className="dashboard-topbar-actions">
-                <span 
-                    className="dashboard-topbar-icon"
-                    title="Messages coming soon"
-                    aria-label="Messages coming soon"
-                >
-                    <MessageCircle size={18}/>
-                </span>
+  const showBackButton = isWorkspaceDetails || isAccountSettings;
 
-                <span
-                    className="dashboard-topbar-icon"
-                    title="Notifications coming soon"
-                    aria-label="Notifications coming soon"
-                >
-                    <Bell size={18}/>
-                </span>
-            </div>
-        </header>
-    );
+  return (
+    <header className="flex min-h-12 items-center gap-4 border-b border-[#26303D] bg-[#10151C] px-6 max-[900px]:px-4">
+
+      <button
+        type="button"
+        className="hidden size-9 shrink-0 items-center justify-center rounded-lg hover:bg-[#242C39] max-[900px]:flex"
+        onClick={onToggleSidebar}
+        aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+        aria-expanded={isSidebarOpen}
+        aria-controls="docflow-sidebar"
+      >
+        {isSidebarOpen ? <X size={18} /> : <Menu size={20} />}
+      </button>
+
+      <nav
+        className="flex min-w-0 items-center gap-2 text-xs text-[#ABB7C9]"
+        aria-label="Breadcrumb"
+      >
+        {showBackButton ? (
+          <Link
+          to="/workspace"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg  hover:bg-[#242C39] hover:text-white"
+          title="Back to Workspaces"
+          aria-lable="Back to Workspaces"
+          >
+            <ArrowLeft size={20}/>
+          </Link>
+        ) : (
+          <PanelsTopLeft size={17} className="shrink-0" />
+        )}
+
+        <span className="max-w-48 truncate" title={pageName}>
+          {pageName}
+        </span>
+
+        {sectionName && (
+          <>
+            <ChevronRight size={15} className="shrink-0" />
+
+            <span className="shrink-0 capitalize text-white">
+              {sectionName}
+            </span>
+          </>
+        )}
+      </nav>
+    </header>
+  );
 }
