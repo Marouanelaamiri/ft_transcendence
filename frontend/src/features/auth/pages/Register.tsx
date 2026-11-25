@@ -45,7 +45,10 @@ export default function Register() {
 
     try {
       await registerUser(name.trim(), email.trim(), password);
-      navigate("/register/success", { replace: true });
+      navigate("/verify-email-pending", {
+        replace: true,
+        state: { email: email.trim() },
+      });
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
