@@ -104,14 +104,14 @@ export class ChatGateway
     const user = this.wsJwtAuthGuard.assertAuthenticated(client);
 
     try {
-      // 2. Validate friendship and save message
+      // Validate friendship and save message
       const message = await this.messagesService.sendMessage(
         user.id,
         dto.conversationId,
         dto.content,
       );
 
-      // 4. Acknowledge sender
+      // Acknowledge sender
       return {
         ok: true,
         message,

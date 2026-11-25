@@ -1,16 +1,17 @@
-import { NavLink } from "react-router-dom";
+import { NavLink } from 'react-router-dom';
 import {
   PanelsTopLeft,
   MessageCircle,
   Bell,
   UserRound,
+  UsersRound,
   Settings,
   X,
-} from "lucide-react";
+} from 'lucide-react';
 
-import "./Sidebar.css";
+import './Sidebar.css';
 
-import { useAuth } from "../../../context/AuthContext";
+import { useAuth } from '../../../context/AuthContext';
 
 type SidebarProps = {
   title: string;
@@ -47,6 +48,11 @@ export default function Sidebar({ title, onClose }: SidebarProps) {
           <PanelsTopLeft size={18} />
           <span>My Workspaces</span>
         </NavLink>
+        
+        <NavLink to="/friends" className="df-nav-item" onClick={onClose}>
+          <UsersRound size={18} />
+          <span>Friends</span>
+        </NavLink>
 
         {/* [START] mohsin par  nav is ther */}
         <NavLink to="/messages" className="df-nav-item df-nav-disabled">
@@ -78,10 +84,10 @@ export default function Sidebar({ title, onClose }: SidebarProps) {
 
         <div className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-[#F2F3F7]">
-            {user?.name || "My Account"}
+            {user?.name || 'My Account'}
           </span>
           <span className="block truncate text-xs text-[#ABB7C9]">
-            {user?.email || "No email available"}
+            {user?.email || 'No email available'}
           </span>
         </div>
 
