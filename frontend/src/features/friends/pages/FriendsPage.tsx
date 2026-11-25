@@ -4,7 +4,13 @@ import {
   getFriends,
   searchUsers,
   sendFriendRequest,
+  getReceivedRequests,
+  acceptFriendRequest,
+  rejectFriendRequest,
+  removeFriend,
 } from '../services/friendsService';
+import { useNavigate } from 'react-router-dom';
+import { createConversation } from '../../chat/services/chatService';
 
 // Type dyal user li kayrje3 mn Backend
 interface User {
@@ -16,6 +22,12 @@ interface User {
 interface Friend {
   friendshipId: string;
   user: User;
+}
+
+interface FriendRequest {
+  id: string;
+  status: string;
+  sender: User;
 }
 
 export default function FriendsPage() {
@@ -31,6 +43,16 @@ export default function FriendsPage() {
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(true);
   const [friendsError, setFriendsError] = useState('');
+  const [requests, setRequests] = useState<FriendRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [requestsError, setRequestsError] = useState('');
+  const [processingRequestId, setProcessingRequestId] = useState<string | null>(
+    null,
+  );
+  const [removingFriendId, setRemovingFriendId] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  const [openingChatId, setOpeningChatId] = useState<string | null>(null);
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,6 +124,99 @@ export default function FriendsPage() {
     };
   }, [accessToken]);
 
+  useEffect(() => {
+    if (!accessToken) return;
+
+    let active = true;
+
+    getReceivedRequests(accessToken)
+      .then((data: FriendRequest[]) => {
+        if (active) setRequests(data);
+      })
+      .catch(() => {
+        if (active) setRequestsError('Failed to load requests');
+      })
+      .finally(() => {
+        if (active) setRequestsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [accessToken]);
+
+  async function handleRequestAction(
+    requestId: string,
+    action: 'accept' | 'reject',
+  ) {
+    if (!accessToken || processingRequestId !== null) return;
+
+    setProcessingRequestId(requestId);
+    setRequestsError('');
+
+    try {
+      if (action === 'accept') {
+        await acceptFriendRequest(accessToken, requestId);
+      } else {
+        await rejectFriendRequest(accessToken, requestId);
+      }
+
+      setRequests((current) =>
+        current.filter((request) => request.id !== requestId),
+      );
+
+      if (action === 'accept') {
+        try {
+          const updatedFriends: Friend[] = await getFriends(accessToken);
+          setFriends(updatedFriends);
+          setFriendsError('');
+        } catch {
+          setFriendsError('Failed to refresh friends');
+        }
+      }
+    } catch {
+      setRequestsError('Failed to process friend request');
+    } finally {
+      setProcessingRequestId(null);
+    }
+  }
+
+  async function handleRemoveFriend(friendUserId: string) {
+    if (!accessToken || removingFriendId !== null) return;
+
+    setRemovingFriendId(friendUserId);
+    setFriendsError('');
+
+    try {
+      await removeFriend(accessToken, friendUserId);
+
+      setFriends((current) =>
+        current.filter((friend) => friend.user.id !== friendUserId),
+      );
+    } catch {
+      setFriendsError('Failed to remove friend');
+    } finally {
+      setRemovingFriendId(null);
+    }
+  }
+
+  async function handleOpenChat(friendUserId: string) {
+    if (!accessToken || openingChatId !== null) return;
+
+    setOpeningChatId(friendUserId);
+    setFriendsError('');
+
+    try {
+      const conversation = await createConversation(accessToken, friendUserId);
+
+      navigate(`/messages/${conversation.id}`);
+    } catch {
+      setFriendsError('Failed to open conversation');
+    } finally {
+      setOpeningChatId(null);
+    }
+  }
+
   return (
     <div>
       <h1>Friends</h1>
@@ -157,6 +272,56 @@ export default function FriendsPage() {
         {friends.map((friend) => (
           <div key={friend.friendshipId}>
             <span>{friend.user.name}</span>
+
+            <button
+              type="button"
+              disabled={removingFriendId !== null}
+              onClick={() => handleRemoveFriend(friend.user.id)}
+            >
+              {removingFriendId === friend.user.id
+                ? 'Removing...'
+                : 'Remove Friend'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenChat(friend.user.id)}
+              disabled={openingChatId !== null}
+            >
+              {openingChatId === friend.user.id ? 'Opening...' : 'Message'}
+            </button>
+          </div>
+        ))}
+      </section>
+      <section>
+        <h2>Friend Requests</h2>
+
+        {requestsLoading && <p>Loading requests...</p>}
+
+        {requestsError && <p>{requestsError}</p>}
+
+        {!requestsLoading && !requestsError && requests.length === 0 && (
+          <p>No pending requests</p>
+        )}
+
+        {requests.map((request) => (
+          <div key={request.id}>
+            <span>{request.sender.name}</span>
+
+            <button
+              type="button"
+              disabled={processingRequestId !== null}
+              onClick={() => handleRequestAction(request.id, 'accept')}
+            >
+              {processingRequestId === request.id ? 'Processing...' : 'Accept'}
+            </button>
+
+            <button
+              type="button"
+              disabled={processingRequestId !== null}
+              onClick={() => handleRequestAction(request.id, 'reject')}
+            >
+              Reject
+            </button>
           </div>
         ))}
       </section>

@@ -39,14 +39,14 @@ export class FriendsController {
 
   // Get received pending request
   @Get('requests')
-  getReceivedRequests(@CurrentUser() userId: string) {
+  getReceivedRequests(@CurrentUser('userId') userId: string) {
     return this.friendsService.getReceivedRequests(userId);
   }
 
   // Accept request
   @Patch('requests/:id/accept')
   acceptFriendRequest(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('id', ParseUUIDPipe) requestId: string,
   ) {
     return this.friendsService.acceptFriendRequest(userId, requestId);
@@ -55,7 +55,7 @@ export class FriendsController {
   // Reject request
   @Patch('requests/:id/reject')
   rejectFriendRequest(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('id', ParseUUIDPipe) requestId: string,
   ) {
     return this.friendsService.rejectFriendRequest(userId, requestId);
@@ -63,14 +63,14 @@ export class FriendsController {
 
   // Get friends list
   @Get()
-  getFriends(@CurrentUser() userId: string) {
+  getFriends(@CurrentUser('userId') userId: string) {
     return this.friendsService.getFriends(userId);
   }
 
   // delete friends
   @Delete(':friendUserId')
   removeFriend(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('friendUserId', ParseUUIDPipe) friendUserId: string,
   ) {
     return this.friendsService.removeFriend(userId, friendUserId);

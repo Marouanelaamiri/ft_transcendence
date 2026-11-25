@@ -16,8 +16,6 @@ import {
   type DocumentSummary,
 } from "./api/documents.api";
 
-import "../../workspace/components/WorkspaceMembers.css";
-import "../../workspace/pages/WorkspaceDashboard.css";
 
 type Props = {
   workspaceId: string;
@@ -139,27 +137,26 @@ export default function WorkspaceDocuments({
   ///[END] end of my changes
 
   return (
-    <section className="df-members">
-      <div className="df-members-heading">
+    <section aria-labelledby="workspace-documents-heading" className="min-w-0">
+      <div className="mb-5">
         <div>
-          <h2>
-            Documents <span>{documents.length}</span>
+          <h2 id="workspace-documents-heading" className="flex items-center gap-2 text-lg font-semibold text-[#F2F3F7]">
+            Documents
+            <span className="rounded-full bg-[#30265C] px-2 py-0.5 text-xs font-medium text-[#D9C9FF]">
+              {documents.length}
+            </span>
           </h2>
-          <p>Open or create a workspace document.</p>
+          <p className="mt-1 text-sm text-[#9CAABD]">Open or create a workspace document.</p>
         </div>
       </div>
 
       {canCreate && (
         <form
           onSubmit={handleCreate}
-          style={{
-            display: "flex",
-            gap: 12,
-            marginBottom: 24,
-          }}
+          className="mb-6 flex flex-col gap-3 sm:flex-row"
         >
           <input
-            className="df-create-input"
+            className="min-w-0 flex-1 rounded-lg border border-[#354151] bg-[#192029] px-3 py-2.5 text-sm text-[#F2F3F7] placeholder:text-[#9CAABD] focus:border-[#A88AFF] focus:outline-none disabled:opacity-60"
             type="text"
             placeholder="New document title"
             aria-label="New document title"
@@ -171,10 +168,9 @@ export default function WorkspaceDocuments({
           />
 
           <button
-            className="df-primary-button"
+            className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#7649FF] bg-[#6840EE] px-4 py-2.5 text-sm font-semibold text-white hover:enabled:bg-[#7649FF] disabled:cursor-not-allowed disabled:opacity-50"
             type="submit"
             disabled={creating || !title.trim()}
-            style={{ whiteSpace: "nowrap" }}
           >
             <Plus size={16} />
             {creating ? "Creating..." : "New Document"}
@@ -183,81 +179,78 @@ export default function WorkspaceDocuments({
       )}
 
       {error && (
-        <p className="df-dialog-error" role="alert">
+        <p className="mb-4 rounded-lg border border-[#6E3340] bg-[#321D28] px-4 py-3 text-sm text-[#FFB0BC]" role="alert">
           {error}
         </p>
       )}
 
       {loading ? (
-        <p>Loading documents...</p>
+        <p className="text-sm text-[#9CAABD]" role="status">Loading documents...</p>
       ) : documents.length === 0 ? (
-        <p className="df-members-empty">No documents in this workspace yet.</p>
+        <p className="rounded-xl border border-dashed border-[#354151] px-4 py-8 text-center text-sm text-[#9CAABD]">
+          No documents in this workspace yet.
+        </p>
       ) : (
-        <div className="df-members-table-container">
-          {/* i add df-docuemts-table here for responsive */}
-          <table className="df-members-table df-documents-table">
-            <thead>
+        <div className="overflow-x-auto rounded-xl border border-[#354151]">
+          {/* Keep the table scrollable on narrow screens. */}
+          <table className="w-full min-w-[420px] table-fixed border-collapse text-left text-sm">
+            <thead className="bg-[#121A23] text-[#C8D1E1] [&_th]:px-4 [&_th]:py-3 [&_th]:font-medium">
               <tr>
-                <th>Document</th>
-                <th>Updated</th>
-                <th>Action</th>
+                <th scope="col">Document</th>
+                <th scope="col" className="w-28">Updated</th>
+                <th scope="col" className="w-48 text-right">Actions</th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody className="[&_td]:border-t [&_td]:border-[#26303D] [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle">
               {documents.map((document) => (
-                <tr key={document.id}>
+                <tr key={document.id} className="hover:bg-[#192029]">
                   <td>
-                    <div className="df-member-info">
-                      <FileText size={20} />
-                      <strong>{document.title}</strong>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <FileText size={18} aria-hidden="true" className="shrink-0 text-[#A88AFF]" />
+                      <strong className="min-w-0 break-words font-medium text-[#F2F3F7]">{document.title}</strong>
                     </div>
                   </td>
 
-                  <td>{new Date(document.updatedAt).toLocaleDateString()}</td>
+                  <td className="whitespace-nowrap text-[#9CAABD]">{new Date(document.updatedAt).toLocaleDateString()}</td>
 
                   <td>
-                    <button
-                      type="button"
-                      className="df-secondary-button"
-                      onClick={() => openDocument(document.id)}
-                    >
-                      Open
-                    </button>
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        className="rounded-md border border-[#354151] bg-[#192029] px-3 py-2 text-xs font-medium text-[#F2F3F7] hover:bg-[#26303D]"
+                        onClick={() => openDocument(document.id)}
+                      >
+                        Open
+                      </button>
 
-                    {/* [START] added by askour for export feature */}
-                    <select
-                      aria-label={`Export document ${document.title}`}
-                      defaultValue=""
-                      disabled={exportingId !== null}
-                      onChange={(event) => {
-                        const format = event.target.value as ExportFormat;
-                        event.target.value = "";
-                        if (format) {
-                          handleExport(document.id, format);
-                        }
-                      }}
-                      style={{
-                        marginLeft: "10px",
-                        padding: "9px 12px",
-                        backgroundColor: "#1D2633",
-                        color: "#F2F3F7",
-                        borderRadius: "8px",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <option value="" disabled>
-                        {exportingId === document.id
-                          ? "Exporting..."
-                          : "Export"}
-                      </option>
-                      <option value="txt">TXT</option>
-                      <option value="md">Markdown</option>
-                      <option value="json">JSON</option>
-                      <option value="csv">CSV</option>
-                      <option value="pdf">PDF</option>
-                    </select>
-                    {/* /// [END] end of my changes */}
+                      {/* [START] added by askour for export feature */}
+                      <select
+                        aria-label={`Export document ${document.title}`}
+                        defaultValue=""
+                        disabled={exportingId !== null}
+                        onChange={(event) => {
+                          const format = event.target.value as ExportFormat;
+                          event.target.value = "";
+                          if (format) {
+                            handleExport(document.id, format);
+                          }
+                        }}
+                        className="w-[94px] min-w-0 cursor-pointer rounded-md border border-[#354151] bg-[#192029] px-2 py-2 text-xs text-[#F2F3F7] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <option value="" disabled>
+                          {exportingId === document.id
+                            ? "Exporting..."
+                            : "Export"}
+                        </option>
+                        <option value="txt">TXT</option>
+                        <option value="md">Markdown</option>
+                        <option value="json">JSON</option>
+                        <option value="csv">CSV</option>
+                        <option value="pdf">PDF</option>
+                      </select>
+                      {/* /// [END] end of my changes */}
+                    </div>
                   </td>
                 </tr>
               ))}

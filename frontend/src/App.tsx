@@ -26,6 +26,7 @@ import DashboardLayout from './features/workspace/components/DashboardLayout';
 
 // MOZINEDD
 import FriendsPage from './features/friends/pages/FriendsPage';
+import ChatPage from './features/chat/page/ChatPage';
 
 const routes = createBrowserRouter([
   {
@@ -78,6 +79,10 @@ const routes = createBrowserRouter([
           {
             path: '/friends',
             element: <FriendsPage />,
+          },
+          {
+            path: '/messages/:conversationId',
+            element: <ChatPage />,
           },
           {
             path: '/workspace/:id',

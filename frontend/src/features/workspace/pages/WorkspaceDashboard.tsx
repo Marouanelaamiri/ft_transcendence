@@ -309,7 +309,7 @@ export default function WorkspaceDashboard() {
         </section>
       ) : (
         /* 5. NORMAL STATE */
-        <div className="workspace-grid">
+        <div className="grid grid-cols-2 gap-4 max-[600px]:grid-cols-1">
           {sortedWorkspaces.map((workspace) => (
             <WorkspaceCard key={workspace.id} workspace={workspace} />
           ))}
