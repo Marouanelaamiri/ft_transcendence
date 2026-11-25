@@ -51,23 +51,7 @@ export class AuthService {
       },
     });
 
-    const token = randomBytes(32).toString("hex");
-    const tokenHash = createHash("sha256").update(token).digest("hex");
-
-    await this.prisma.emailVerificationToken.create({
-      data: {
-        tokenHash,
-        userId: user.id,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      },
-    });
-
-    const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
-
-    await this.mailService.sendEmailVerificationEmail(
-      user.email,
-      verificationLink,
-    );
+    await this.sendVerificationEmail(user.email, user.id);
 
     return {
       message:
@@ -427,5 +411,47 @@ export class AuthService {
     return {
       message: "Email verified successfully. You can now log in.",
     };
+  }
+
+  async resendVerification(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        email: true,
+        emailVerified: true,
+      },
+    });
+
+    if (user && !user.emailVerified) {
+      await this.prisma.emailVerificationToken.deleteMany({
+        where: { userId: user.id },
+      });
+
+      await this.sendVerificationEmail(user.email, user.id);
+    }
+
+    return {
+      message:
+        "If the account exists and is not verified, a verification email has been sent.",
+    };
+  }
+
+  private async sendVerificationEmail(email: string, userId: string) {
+    const token = randomBytes(32).toString("hex");
+
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
+    await this.prisma.emailVerificationToken.create({
+      data: {
+        tokenHash,
+        userId,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+
+    const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
+
+    await this.mailService.sendEmailVerificationEmail(email, verificationLink);
   }
 }

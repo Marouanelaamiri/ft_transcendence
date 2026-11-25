@@ -16,6 +16,7 @@ import { ChangePasswordDto } from "./dto/changePassword.dto";
 import { VerifyTwoFactorDto } from "./dto/verifyTwoFactor.dto";
 import { ForgotPasswordDto } from "./dto/forgotPassword.dto";
 import { ResetPasswordDto } from "./dto/resetPassword.dto";
+import { ResendVerificationDto } from "./dto/resend-verification.dto";
 
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { SkipThrottle, Throttle, ThrottlerGuard } from "@nestjs/throttler";
@@ -108,5 +109,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   verifyEmail(@Body() dto: VerifyEmailDto) {
     return this.authService.verifyEmail(dto.token);
+  }
+
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post("resend-verification")
+  @HttpCode(HttpStatus.OK)
+  resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.authService.resendVerification(dto.email);
   }
 }

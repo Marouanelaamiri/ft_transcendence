@@ -108,3 +108,24 @@ export async function verifyEmail(token: string) {
 
   return response.json();
 }
+
+export async function resendVerification(email: string) {
+  const response = await fetch(`${API_BASE_URL}/auth/resend-verification`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+  });
+
+  if (!response.ok) {
+    const result = await response.json();
+    const message = Array.isArray(result.message)
+      ? result.message.join(" ")
+      : result.message;
+
+    throw new Error(message || "Failed to resend verification email.");
+  }
+
+  return response.json();
+}
