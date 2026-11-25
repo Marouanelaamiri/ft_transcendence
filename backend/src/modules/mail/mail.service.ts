@@ -43,4 +43,34 @@ If you did not request this, ignore this email.`,
 
     console.log("Password reset email sent:", info.messageId);
   }
+
+  async sendEmailVerificationEmail(email: string, verificationLink: string) {
+    const info = await this.transporter.sendMail({
+      from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
+      to: email,
+      subject: "Verify your DocFlow email",
+      text: `Welcome to DocFlow!
+
+Please verify your email by opening this link:
+${verificationLink}
+
+This link expires in 24 hours.
+
+If you did not create this account, ignore this email.`,
+      html: `
+      <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 30px; color: #192029;">
+        <h2>Welcome to DocFlow!</h2>
+        <p>Please verify your email address to activate your account.</p>
+        <a href="${verificationLink}"
+          style="display: inline-block; padding: 14px 24px; background: #7048ff; color: white; text-decoration: none; border-radius: 8px;">
+          Verify email
+        </a>
+        <p>This link expires in 24 hours.</p>
+        <p>If you did not create this account, ignore this email.</p>
+      </div>
+    `,
+    });
+
+    console.log("Email verification sent:", info.messageId);
+  }
 }

@@ -25,12 +25,12 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const user = await this.prisma.user.findUnique({
+    const existingUser = await this.prisma.user.findUnique({
       where: { email: dto.email },
       select: { id: true },
     });
 
-    if (user) {
+    if (existingUser) {
       throw new ConflictException("Email already registered.");
     }
 
@@ -38,7 +38,7 @@ export class AuthService {
       type: argon2.argon2id,
     });
 
-    return this.prisma.user.create({
+    const user = await this.prisma.user.create({
       data: {
         name: dto.name,
         email: dto.email,
@@ -48,10 +48,31 @@ export class AuthService {
         id: true,
         name: true,
         email: true,
-        avatarUrl: true,
-        twoFactorEnabled: true,
       },
     });
+
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
+    await this.prisma.emailVerificationToken.create({
+      data: {
+        tokenHash,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+
+    const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
+
+    await this.mailService.sendEmailVerificationEmail(
+      user.email,
+      verificationLink,
+    );
+
+    return {
+      message:
+        "Registration successful. Please check your email to verify your account.",
+    };
   }
 
   async login(dto: LoginDto) {
@@ -70,6 +91,12 @@ export class AuthService {
 
     if (!passwordMatches) {
       throw new UnauthorizedException("Invalid email or password.");
+    }
+
+    if (!user.emailVerified) {
+      throw new UnauthorizedException(
+        "Please verify your email before logging in.",
+      );
     }
 
     if (user.twoFactorEnabled) {
@@ -329,6 +356,11 @@ export class AuthService {
 
     const resetToken = await this.prisma.passwordResetToken.findUnique({
       where: { tokenHash },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+      },
     });
 
     if (!resetToken || resetToken.expiresAt < new Date()) {
@@ -351,6 +383,49 @@ export class AuthService {
 
     return {
       message: "Password reset successfully.",
+    };
+  }
+
+  async verifyEmail(token: string) {
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+
+    const verificationToken =
+      await this.prisma.emailVerificationToken.findUnique({
+        where: { tokenHash },
+        select: {
+          id: true,
+          userId: true,
+          expiresAt: true,
+        },
+      });
+
+    if (!verificationToken || verificationToken.expiresAt < new Date()) {
+      throw new UnauthorizedException("Invalid or expired verification link.");
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: verificationToken.userId },
+      select: { emailVerified: true },
+    });
+
+    if (!user || user.emailVerified) {
+      throw new UnauthorizedException(
+        "Invalid or already used verification link.",
+      );
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: verificationToken.userId },
+        data: { emailVerified: true },
+      }),
+      this.prisma.emailVerificationToken.deleteMany({
+        where: { userId: verificationToken.userId },
+      }),
+    ]);
+
+    return {
+      message: "Email verified successfully. You can now log in.",
     };
   }
 }

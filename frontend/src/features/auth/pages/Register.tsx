@@ -45,7 +45,7 @@ export default function Register() {
 
     try {
       await registerUser(name.trim(), email.trim(), password);
-      navigate("/register/success", { replace: true });
+      navigate("/login", { replace: true });
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
