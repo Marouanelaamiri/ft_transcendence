@@ -34,17 +34,36 @@ enum ActivityType {
 // Core account record
 model User {
   id                  String               @id @default(uuid())
-  name                String //aykassim add name to register page
+  name                String
   email               String               @unique
+  emailVerified       Boolean              @default(false)
+
   passwordHash        String
+  
   twoFactorSecret     String?
   twoFactorEnabled    Boolean              @default(false)
+
   avatarUrl           String?
+  
   passwordResetTokens PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+
   documents           Document[] // Links to Person 1's Document model
   messages            Message[] // Links to Person 1's Message model
   memberships         Membership[]
   activities          Activity[]           @relation("ActivityActor")
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model PasswordResetToken {

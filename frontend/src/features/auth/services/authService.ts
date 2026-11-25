@@ -87,3 +87,24 @@ export async function resetPassword(token: string, newPassword: string) {
 
   return response.json();
 }
+
+export async function verifyEmail(token: string) {
+  const response = await fetch(`${API_BASE_URL}/auth/verify-email`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ token }),
+  });
+
+  if (!response.ok) {
+    const result = await response.json();
+    const message = Array.isArray(result.message)
+      ? result.message.join(" ")
+      : result.message;
+
+    throw new Error(message || "Email verification failed.");
+  }
+
+  return response.json();
+}
