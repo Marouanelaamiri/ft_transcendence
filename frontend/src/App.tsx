@@ -24,6 +24,7 @@ import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
 import VerifyEmail from "./features/auth/pages/VerifyEmail";
 
 import DashboardLayout from "./features/workspace/components/DashboardLayout";
+import VerifyEmailPending from "./features/auth/pages/VerifyEmailPending";
 
 const routes = createBrowserRouter([
   {
@@ -56,6 +57,10 @@ const routes = createBrowserRouter([
       {
         path: "/two-factor-login",
         element: <TwoFactorLogin />,
+      },
+      {
+        path: "/verify-email-pending",
+        element: <VerifyEmailPending />,
       },
     ],
   },
