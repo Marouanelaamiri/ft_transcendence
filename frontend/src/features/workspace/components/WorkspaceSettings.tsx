@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2, AlertTriangle } from "lucide-react";
 import { WorkspaceIconGraphic } from "./WorkspaceIcon";
-import "./WorkspaceSettings.css";
 
 type Role = "ADMIN" | "EDITOR" | "VIEWER";
 
@@ -102,53 +101,72 @@ export default function WorkspaceSettings({
   }
 
   return (
-    <section className="df-settings">
-      <div className="df-settings-heading">
-        <h2>Workspace Settings</h2>
-        <p>A few details that keep your workspace organized.</p>
+    <section className="w-full">
+      <div className="mb-[22px]">
+        <h2 className="mb-[16px] text-[21px]">Workspace Settings</h2>
+        <p className="text-[13px] leading-[1.6] text-[#ABB7C9]">
+          A few details that keep your workspace organized.
+        </p>
       </div>
       {/* GENERAL INFORMATION */}
-      <section className="df-settings-card">
-        <h3>General Information</h3>
-        <dl className="df-settings-meta">
-          <dt>Workspace name</dt>
-          <dd>{workspace.name}</dd>
+      <section className="bg-[#121A23] mb-5 p-6 rounded-[10px] border border-[#354151]">
+        <h3 className="font-semibold mb-5 text-[17px]">General Information</h3>
+        <dl className="grid grid-cols-[140px_minmax(0,1fr)] gap-4 text-[13px] max-[600px]:grid-cols-1 max-[600px]:gap-[6px]">
+          <dt className="text-[#ABB7C9]">Workspace name</dt>
+          <dd className="wrap-anywhere">{workspace.name}</dd>
 
-          <dt>Workspace ID</dt>
-          <dd>{workspace.id}</dd>
+          <dt className="text-[#ABB7C9]">Workspace ID</dt>
+          <dd className="wrap-anywhere">{workspace.id}</dd>
 
-          <dt>Created</dt>
+          <dt className="text-[#ABB7C9]">Created</dt>
           <dd>{formatDate(workspace.createdAt)}</dd>
 
-          <dt>Last updated</dt>
+          <dt className="text-[#ABB7C9]">Last updated</dt>
           <dd>{formatDate(workspace.updatedAt)}</dd>
         </dl>
       </section>
+
       {/* WORKSPACE APPEARANCE */}
       {isAdmin && (
-        <section className="df-settings-card">
-          <h3>Workspace Appearance</h3>
-          <div className="df-settings-appearance">
-            <div className="df-settings-icon">
+        <section className="mb-5 rounded-[10px] border border-[#354151] bg-[#121A23] p-6">
+          <h3 className="mb-5 text-[17px] font-semibold">
+            Workspace Appearance
+          </h3>
+
+          <div className="flex items-center gap-4">
+            <div className="flex size-[60px] shrink-0 items-center justify-center rounded-[10px] bg-[#202936]">
               <WorkspaceIconGraphic icon={workspace.icon} size={30} />
             </div>
+
             <div>
-              <strong>Workspace icon</strong>
-              <p>The icon selected for this workspace.</p>
+              <strong className="mb-[5px] block text-[13px]">
+                Workspace icon
+              </strong>
+
+              <p className="text-[13px] leading-[1.6] text-[#ABB7C9]">
+                The icon selected for this workspace.
+              </p>
             </div>
           </div>
-          {/* HERE AM GOING TO CONNECT WORKSPACE ICON TO PRISMA/API */}
         </section>
       )}
+
       {/* RENAME WORKSPACE */}
       {isAdmin && (
-        <section className="df-settings-card">
-          <h3>Rename Workspace</h3>
+        <section className="mb-5 rounded-[10px] border border-[#354151] bg-[#121A23] p-6">
+          <h3 className="mb-5 text-[17px] font-semibold">Rename Workspace</h3>
+
           <form onSubmit={handleSave}>
-            <label htmlFor="workspace-settings-name">workspace name</label>
-            <div className="df-settings-rename-row">
+            <label
+              htmlFor="workspace-settings-name"
+              className="mb-[10px] block text-[13px]"
+            >
+              Workspace name
+            </label>
+
+            <div className="flex items-center gap-3 max-[600px]:flex-col max-[600px]:items-stretch">
               <input
-                id="df-settings-rename-row"
+                id="workspace-settings-name"
                 type="text"
                 value={name}
                 maxLength={50}
@@ -158,13 +176,27 @@ export default function WorkspaceSettings({
                   setError("");
                   setMessage("");
                 }}
+                className="
+            h-11 w-full min-w-0 rounded-[7px]
+            border border-[#354151] bg-[#192029]
+            px-[14px] text-[13px] text-[#F2F3F7]
+            disabled:opacity-45
+          "
               />
+
               <button
                 type="submit"
-                className="df-settings-save"
                 disabled={
                   saving || !name.trim() || name.trim() === workspace.name
                 }
+                className="
+            h-11 shrink-0 rounded-[7px]
+            border border-[#7649FF]
+            bg-linear-to-br from-[#8050FF] to-[#5932FF]
+            px-[18px] font-semibold text-white
+            cursor-pointer
+            disabled:cursor-not-allowed disabled:opacity-45
+          "
               >
                 {saving ? "Saving..." : "Save changes"}
               </button>
@@ -173,14 +205,14 @@ export default function WorkspaceSettings({
         </section>
       )}
 
-      {/* DANGER ZONE */}
       {isAdmin && (
-        <section className="df-settings-danger">
-          <h3>
+        <section className="mt-6 rounded-[10px] border border-[#59303E] bg-[#22191F] p-6">
+          <h3 className="mb-3 flex items-center gap-[10px] text-lg text-[#FF777C]">
             <AlertTriangle size={19} />
             Danger Zone
           </h3>
-          <p>
+
+          <p className="mb-[18px] text-[13px] leading-[1.6] text-[#ABB7C9]">
             Deleting this workspace is permanent. Make sure you have saved any
             important data.
           </p>
@@ -188,15 +220,18 @@ export default function WorkspaceSettings({
           {!confirmDelete ? (
             <button
               type="button"
-              className="df-settings-delete"
+              className="inline-flex items-center justify-center gap-2 rounded-[7px] border border-[#FF777C] px-4 py-[11px] text-[#FF777C] cursor-pointer"
               onClick={() => setConfirmDelete(true)}
             >
               <Trash2 size={17} />
               Delete Workspace
             </button>
           ) : (
-            <div className="df-settings-confirm">
-              <label htmlFor="delete-confirmation">
+            <div className="flex flex-col gap-[10px]">
+              <label
+                htmlFor="delete-confirmation"
+                className="mb-[10px] block text-[13px]"
+              >
                 Type <strong>{workspace.name}</strong> to confirm
               </label>
 
@@ -205,8 +240,10 @@ export default function WorkspaceSettings({
                 type="text"
                 value={confirmationName}
                 onChange={(event) => setConfirmationName(event.target.value)}
+                className="h-11 w-full min-w-0 rounded-[7px] border border-[#354151] bg-[#192029] px-[14px] text-[13px] text-[#F2F3F7]"
               />
-              <div className="df-settings-confirm-actions">
+
+              <div className="mt-2 flex items-center gap-3">
                 <button
                   type="button"
                   disabled={deleting}
@@ -214,15 +251,16 @@ export default function WorkspaceSettings({
                     setConfirmDelete(false);
                     setConfirmationName("");
                   }}
+                  className="rounded-[7px] border border-[#354151] bg-[#192029] px-4 py-[11px] text-[#F2F3F7] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="button"
-                  className="df-settings-delete"
                   disabled={deleting || confirmationName !== workspace.name}
                   onClick={() => void handleDelete()}
+                  className="inline-flex items-center justify-center gap-2 rounded-[7px] border border-[#FF777C] px-4 py-[11px] text-[#FF777C] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   {deleting ? "Deleting..." : "Confirm Delete"}
                 </button>
@@ -231,17 +269,22 @@ export default function WorkspaceSettings({
           )}
         </section>
       )}
+
       {!isAdmin && (
-        <p className="df-settings-note">
+        <p className="text-[#ABB7C9]">
           Note: Only workspace admins can change settings or delete the
-          workspace
+          workspace.
         </p>
       )}
 
-      {message && <p className="df-settings-success" role="status"></p>}
+      {message && (
+        <p className="mt-[14px] text-[#8CDDB5]" role="status">
+          {message}
+        </p>
+      )}
 
       {error && (
-        <p className="df-settings-error" role="alert">
+        <p className="mt-[14px] text-[#FF777C]" role="alert">
           {error}
         </p>
       )}

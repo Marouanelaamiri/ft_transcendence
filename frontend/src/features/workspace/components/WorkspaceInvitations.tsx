@@ -1,222 +1,260 @@
-import { useState, type FormEvent} from 'react';
-import { Send } from 'lucide-react';
-import "./WorkspaceInvitations.css";
+import { useState, type FormEvent } from "react";
+import { Send, ChevronDown } from "lucide-react";
 
 type Role = "ADMIN" | "EDITOR" | "VIEWER";
 
+const headerStyle =
+  "bg-[#121A23] px-4 py-3 border-b border-[#354151] text-xs font-medium";
+const cellStyle =
+  "border-b border-[#26303D] px-4 py-4 text-sm last-of-type:border-b-0";
+
+const roleStyle = "rounded-md px-2 py-1 text-xs font-semibold";
+
+const roleColors = {
+  ADMIN: "bg-[#30265C] text-[#C6B2FF]",
+  EDITOR: "bg-[#19392E] text-[#8CDDB5]",
+  VIEWER: "bg-[#202936] text-[#C8D1E1]",
+};
+
+const actionButtonStyle =
+  "h-10 rounded-lg border border-[#354151] bg-[#192029] px-3 text-xs whitespace-nowrap cursor-pointer";
+
 type Invitation = {
-    id: string;
-    email: string;
-    role: Role;
-    status: "PENDING" | "ACCEPTED" | "REJECTED" | 'EXPIRED';
-    token: string;
-    expiresAt: string;
+  id: string;
+  email: string;
+  role: Role;
+  status: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
+  token: string;
+  expiresAt: string;
 };
 
 type porps = {
-    pendingInvitations: Invitation[];
-    inviteEmail: string;
-    inviteRole: Role;
-    inviteMessage: string;
-    currentUserRole?: Role;
-    onEmailChange: (email: string) => void;
-    onRoleChange: (role: Role) => void;
-    onInvite: () => Promise<void>;
-    onCancel: (invitationId: string) => Promise<void>;
+  pendingInvitations: Invitation[];
+  inviteEmail: string;
+  inviteRole: Role;
+  inviteMessage: string;
+  currentUserRole?: Role;
+  onEmailChange: (email: string) => void;
+  onRoleChange: (role: Role) => void;
+  onInvite: () => Promise<void>;
+  onCancel: (invitationId: string) => Promise<void>;
 };
 
 function formatExpiry(expiresAt: string): string {
-    const minutes = Math.ceil((new Date(expiresAt).getTime() - Date.now()) / (1000 * 60));
-    if (minutes <= 0)  return 'Expired';
+  const minutes = Math.ceil(
+    (new Date(expiresAt).getTime() - Date.now()) / (1000 * 60),
+  );
+  if (minutes <= 0) return "Expired";
 
-    if (minutes >= 1440){
-        const days = Math.floor(minutes / 1440);
-        return `Expires in ${days} day${days > 1 ? "" : "s"}`;
-    }
-    if (minutes >= 60){
-        const hours = Math.floor(minutes / 60);
-        return `Expires in ${hours} hour${hours > 1 ? "" : "s"}`;
-    }
-    return `Expires in ${minutes} minutes`;
+  if (minutes >= 1440) {
+    const days = Math.floor(minutes / 1440);
+    return `Expires in ${days} day${days > 1 ? "s" : ""}`;
+  }
+  if (minutes >= 60) {
+    const hours = Math.floor(minutes / 60);
+    return `Expires in ${hours} hour${hours > 1 ? "s" : ""}`;
+  }
+  return `Expires in ${minutes} minutes`;
 }
 
-export default function WorkspaceInvitations({ 
-    pendingInvitations,
-    inviteEmail,
-    inviteRole,
-    inviteMessage,
-    currentUserRole,
-    onEmailChange,
-    onRoleChange,
-    onInvite,
-    onCancel }: porps) { 
-    
-    const [isSending, setIsSending] = useState(false);
-    const [copiedId, setCopiedId] = useState<string | null>(null);
-    const [actionError, setActionError] = useState("");
+export default function WorkspaceInvitations({
+  pendingInvitations,
+  inviteEmail,
+  inviteRole,
+  inviteMessage,
+  currentUserRole,
+  onEmailChange,
+  onRoleChange,
+  onInvite,
+  onCancel,
+}: porps) {
+  const [isSending, setIsSending] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
 
-    const isAdmin = currentUserRole === "ADMIN";
+  const isAdmin = currentUserRole === "ADMIN";
 
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        if (isSending) return;
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSending) return;
 
-        setIsSending(true);
-        setActionError("");
+    setIsSending(true);
+    setActionError("");
 
-        try {
-            await onInvite();
-        } catch (error) {
-            setActionError("Failed to send invitation.");
-        } finally {
-            setIsSending(false);
-        }
+    try {
+      await onInvite();
+    } catch (error) {
+      setActionError("Failed to send invitation.");
+    } finally {
+      setIsSending(false);
     }
+  }
 
-    async function handleCopy(invitation: Invitation) {
-        const link = `${window.location.origin}/workspace/invitations/${invitation.token}/accept`;
-        try {
-            await navigator.clipboard.writeText(link);
-            setCopiedId(invitation.id);
-            setActionError("");
-        }catch (error) {
-            setActionError("Failed to copy invitation link.");
-        }
+  async function handleCopy(invitation: Invitation) {
+    const link = `${window.location.origin}/workspace/invitations/${invitation.token}/accept`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedId(invitation.id);
+      setActionError("");
+    } catch (error) {
+      setActionError("Failed to copy invitation link.");
     }
+  }
 
-    if (!isAdmin) {
-        return (
-            <section className="df-invitation">
-                <p className="df-invitation-empty">
-                    Only workspace admins can manage invitations.
-                </p>
-            </section>
-        );
-    }
-
+  if (!isAdmin) {
     return (
-        <section className="df-invitation">
-            {/* INVITATION FORM */}
-            <div className="df-invitation-form-card">
-                <h2>Invite a teammate</h2>
-                <p>Give the right peaple access to this workspace.</p>
-                <form onSubmit={handleSubmit}>
-                    <div className="df-invitation-fields">
-                        <label>
-                            Email address
-                            <input
-                                type="email"
-                                required
-                                placeholder="teammate@example.com"
-                                value={inviteEmail}
-                                onChange={(event) => onEmailChange(event.target.value)}
-                            />
-                        </label>
-                        <label>
-                            Role
-                            <select
-                                value={inviteRole}
-                                // disabled={!isSending}
-                                onChange={(event) => onRoleChange(event.target.value as Role)}
-                            >
-                                <option value="VIEWER">Viewer</option>
-                                <option value="EDITOR">Editor</option>
-                                <option value="ADMIN">Admin</option>
-
-                            </select>
-                        </label>
-
-                        <button
-                            type="submit"
-                            className="df-invitation-send"
-                            disabled={isSending}
-                        >
-                            <Send size={17} />
-                            {isSending ? "Sending..." : "Send Invitation"}
-                        </button>
-                    </div>
-                </form>
-                {inviteMessage && (
-                    <p className="df-invitation-feedback" role="status">
-                        {inviteMessage}
-                    </p>
-                )}
-            </div>
-
-            {/* PENDING INVITATIONS */}
-            <div className="df-invitation-pending">
-                <h2>
-                    Pending Invitations{" "}
-                    <span>{pendingInvitations.length}</span>
-                </h2>
-                <div className="df-invitation-table-wrapper">
-                    <table className="df-invitation-table">
-                        <thead>
-                            <tr>
-                                <th>Email</th>
-                                <th>Role</th>
-                                <th>Expires</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {pendingInvitations.map((invitation) => (
-                                <tr key={invitation.id}>
-                                    <td>
-                                        <div className="df-invitation-email">
-                                            <span>{invitation.email}</span>
-                                            <span className="df-invitation-pending-badge">
-                                                Pending
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span
-                                            className={`df-invitation-role df-invitation-role-${invitation.role.toLocaleLowerCase()}`}
-                                        >
-                                            {invitation.role}
-                                        </span>
-                                    </td>
-
-                                    <td>{formatExpiry(invitation.expiresAt)}</td>
-                                    <td>
-                                        <div className="df-invitation-actions">
-                                            <button
-                                                type="button"
-                                                onClick={() => void handleCopy(invitation)}
-                                            >
-                                                {copiedId === invitation.id ? "Copied!" : "Copy Link"}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="df-invitation-cancel"
-                                                onClick={() =>{
-                                                    if (window.confirm("cancel this invitation?")) {
-                                                        void onCancel(invitation.id);
-                                                    }
-                                                }}
-                                            >
-                                                Cancel
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-
-                    {pendingInvitations.length === 0 && (
-                        <p className="df-invitation-empty">
-                            No pending invitations.
-                        </p>
-                    )}
-                </div>
-                {actionError && (
-                    <p className="df-invitation-error" role="alert">
-                        {actionError}
-                    </p>
-                )}
-            </div>
-        </section>
+      <section className="df-invitation">
+        <p className="df-invitation-empty">
+          Only workspace admins can manage invitations.
+        </p>
+      </section>
     );
+  }
+
+  return (
+    <section className="w-full">
+      {/* INVITATION FORM */}
+      <div className="mb-8 rounded-[10px] border border-[#354151] bg-[#121A23] p-6">
+        <h2 className="mb-2 text-xl font-semibold">Invite a teammate</h2>
+
+        <p className="mb-[26px] text-[13px] text-[#ABB7C9]">
+          Give the right people access to this workspace.
+        </p>
+        <form onSubmit={handleSubmit}>
+          <div className="flex items-end gap-3 max-md:flex-col max-md:items-stretch">
+            <label className="flex min-w-0 flex-1 flex-col gap-2">
+              Email address
+              <input
+                className="h-12 w-full rounded-lg border border-[#354151] bg-[#192029] px-4 text-sm text-white"
+                type="email"
+                required
+                placeholder="teammate@example.com"
+                value={inviteEmail}
+                onChange={(event) => onEmailChange(event.target.value)}
+              />
+            </label>
+
+            <label className="flex w-40 flex-col gap-2 max-md:w-full">
+              Role
+              <div className="relative">
+                <select
+                  value={inviteRole}
+                  onChange={(event) => onRoleChange(event.target.value as Role)}
+                  className="h-12 w-full appearance-none rounded-lg border border-[#354151] bg-[#192029] px-4 pr-10 text-sm text-white"
+                >
+                  <option value="VIEWER">Viewer</option>
+                  <option value="EDITOR">Editor</option>
+                  <option value="ADMIN">Admin</option>
+                </select>
+
+                <ChevronDown
+                  size={18}
+                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2"
+                />
+              </div>
+            </label>
+
+            <button
+              type="submit"
+              className="flex h-12 items-center justify-center gap-2 rounded-lg border border-[#7649FF] bg-linear-to-br from-[#8050FF] to-[#5932FF] px-4 text-sm font-semibold text-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              disabled={isSending}
+            >
+              <Send size={17} />
+              {isSending ? "Sending..." : "Send Invitation"}
+            </button>
+          </div>
+        </form>
+        {inviteMessage && (
+          <p className="mt-4 text-[#C6B2FF]" role="status">
+            {inviteMessage}
+          </p>
+        )}
+      </div>
+
+      {/* PENDING INVITATIONS */}
+      <div className="mb-4 text-xl font-semibold">
+        <h2 className="mb-4 text-xl font-semibold">
+          Pending Invitations{" "}
+          <span className="text-sm font-normal text-[#ABB7C9]">
+            {pendingInvitations.length}
+          </span>
+        </h2>
+        <div className="overflow-x-auto rounded-xl border border-[#354151]">
+          <table className="w-full min-w-[750px] border-collapse text-left">
+            <thead>
+              <tr>
+                <th className={headerStyle}>Email</th>
+                <th className={headerStyle}>Role</th>
+                <th className={headerStyle}>Expires</th>
+                <th className={`${headerStyle} text-right`}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pendingInvitations.map((invitation) => (
+                <tr key={invitation.id}>
+                  <td className={cellStyle}>
+                    <div className="flex flex-col items-start gap-2">
+                      <span>{invitation.email}</span>
+
+                      <span className="rounded-md bg-[#3B2F1B] px-2 py-1 text-xs font-semibold text-[#FFD589]">
+                        Pending
+                      </span>
+                    </div>
+                  </td>
+                  <td className={cellStyle}>
+                    <span
+                      className={`${roleStyle} ${roleColors[invitation.role]}`}
+                    >
+                      {invitation.role}
+                    </span>
+                  </td>
+
+                  {/* EXPIRES COLUMN */}
+                  <td className={cellStyle}>
+                    {formatExpiry(invitation.expiresAt)}
+                  </td>
+
+                  {/* ACTIONS COLUMN */}
+                  <td className={`${cellStyle} text-right`}>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        className={`${actionButtonStyle} text-white`}
+                        onClick={() => void handleCopy(invitation)}
+                      >
+                        {copiedId === invitation.id ? "Copied!" : "Copy Link"}
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`${actionButtonStyle} text-[#FF6975]`}
+                        onClick={() => {
+                          if (window.confirm("Cancel this invitation?")) {
+                            void onCancel(invitation.id);
+                          }
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {pendingInvitations.length === 0 && (
+            <p className="p-6 text-center text-sm text-[#ABB7C9]">
+              No pending invitations.
+            </p>
+          )}
+        </div>
+        {actionError && (
+          <p className="text-sm text-[#FF6975]" role="alert">
+            {actionError}
+          </p>
+        )}
+      </div>
+    </section>
+  );
 }
