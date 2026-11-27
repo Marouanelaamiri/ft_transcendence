@@ -1,4 +1,4 @@
-import { PrismaClient, Role } from "@prisma/client";
+import { PrismaClient, Role } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -7,21 +7,21 @@ async function main() {
   // 1. CREATE TEST WORKSPACES
   // =========================================================
 
-  const workspace1 = await prisma.organization.upsert({
-    where: { id: "workspace-1" },
-    update: { name: "Test Workspace 1" },
+  const workspace1 = await prisma.workspace.upsert({
+    where: { id: 'workspace-1' },
+    update: { name: 'Test Workspace 1' },
     create: {
-      id: "workspace-1",
-      name: "Test Workspace 1",
+      id: 'workspace-1',
+      name: 'Test Workspace 1',
     },
   });
 
-  const workspace2 = await prisma.organization.upsert({
-    where: { id: "workspace-2" },
-    update: { name: "Test Workspace 2" },
+  const workspace2 = await prisma.workspace.upsert({
+    where: { id: 'workspace-2' },
+    update: { name: 'Test Workspace 2' },
     create: {
-      id: "workspace-2",
-      name: "Test Workspace 2",
+      id: 'workspace-2',
+      name: 'Test Workspace 2',
     },
   });
 
@@ -29,42 +29,42 @@ async function main() {
   // 2. CREATE 3 ADDITIONAL WORKSPACES FOR ROLE PREVIEW
   // =========================================================
 
-  const workspace3 = await prisma.organization.upsert({
+  const workspace3 = await prisma.workspace.upsert({
     where: {
-      id: "workspace-3",
+      id: 'workspace-3',
     },
     update: {
-      name: "Editor Preview",
+      name: 'Editor Preview',
     },
     create: {
-      id: "workspace-3",
-      name: "Editor Preview",
+      id: 'workspace-3',
+      name: 'Editor Preview',
     },
   });
 
-  const workspace4 = await prisma.organization.upsert({
+  const workspace4 = await prisma.workspace.upsert({
     where: {
-      id: "workspace-4",
+      id: 'workspace-4',
     },
     update: {
-      name: "Viewer Preview",
+      name: 'Viewer Preview',
     },
     create: {
-      id: "workspace-4",
-      name: "Viewer Preview",
+      id: 'workspace-4',
+      name: 'Viewer Preview',
     },
   });
 
-  const workspace5 = await prisma.organization.upsert({
+  const workspace5 = await prisma.workspace.upsert({
     where: {
-      id: "workspace-5",
+      id: 'workspace-5',
     },
     update: {
-      name: "Admin Preview",
+      name: 'Admin Preview',
     },
     create: {
-      id: "workspace-5",
-      name: "Admin Preview",
+      id: 'workspace-5',
+      name: 'Admin Preview',
     },
   });
 
@@ -73,47 +73,47 @@ async function main() {
   // =========================================================
 
   const user1 = await prisma.user.upsert({
-    where: { email: "user1@example.com" },
+    where: { email: 'user1@example.com' },
     update: {
-      name: "User One",
-      avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=User1",
+      name: 'User One',
+      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User1',
     },
     create: {
-      id: "user-1",
-      name: "User One",
-      email: "user1@example.com",
-      passwordHash: "dummy_hash_for_testing",
-      avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=User1",
+      id: 'user-1',
+      name: 'User One',
+      email: 'user1@example.com',
+      passwordHash: 'dummy_hash_for_testing',
+      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User1',
     },
   });
 
   const user2 = await prisma.user.upsert({
-    where: { email: "user2@example.com" },
+    where: { email: 'user2@example.com' },
     update: {
-      name: "User Two",
-      avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=User2",
+      name: 'User Two',
+      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User2',
     },
     create: {
-      id: "user-2",
-      name: "User Two",
-      email: "user2@example.com",
-      passwordHash: "dummy_hash_for_testing",
-      avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=User2",
+      id: 'user-2',
+      name: 'User Two',
+      email: 'user2@example.com',
+      passwordHash: 'dummy_hash_for_testing',
+      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User2',
     },
   });
 
   const user3 = await prisma.user.upsert({
-    where: { email: "user3@example.com" },
+    where: { email: 'user3@example.com' },
     update: {
-      name: "User Three",
-      avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=User3",
+      name: 'User Three',
+      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User3',
     },
     create: {
-      id: "user-3",
-      name: "User Three",
-      email: "user3@example.com",
-      passwordHash: "dummy_hash_for_testing",
-      avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=User3",
+      id: 'user-3',
+      name: 'User Three',
+      email: 'user3@example.com',
+      passwordHash: 'dummy_hash_for_testing',
+      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User3',
     },
   });
 
@@ -121,17 +121,17 @@ async function main() {
   // They are not a member of the preview workspaces.
 
   const user4 = await prisma.user.upsert({
-    where: { email: "user4@example.com" },
+    where: { email: 'user4@example.com' },
     update: {
-      name: "User Four",
-      avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=User4",
+      name: 'User Four',
+      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User4',
     },
     create: {
-      id: "user-4",
-      name: "User Four",
-      email: "user4@example.com",
-      passwordHash: "dummy_hash_for_testing",
-      avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=User4",
+      id: 'user-4',
+      name: 'User Four',
+      email: 'user4@example.com',
+      passwordHash: 'dummy_hash_for_testing',
+      avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=User4',
     },
   });
 
@@ -228,9 +228,9 @@ async function main() {
   for (const member of testMemberships) {
     await prisma.membership.upsert({
       where: {
-        userId_orgId: {
+        userId_workspaceId: {
           userId: member.user.id,
-          orgId: member.workspace.id,
+          workspaceId: member.workspace.id,
         },
       },
       update: {
@@ -238,7 +238,7 @@ async function main() {
       },
       create: {
         userId: member.user.id,
-        orgId: member.workspace.id,
+        workspaceId: member.workspace.id,
         role: member.role,
       },
     });
@@ -249,34 +249,34 @@ async function main() {
   // =========================================================
 
   const document1 = await prisma.document.upsert({
-    where: { id: "document-1" },
+    where: { id: 'document-1' },
     update: {
-      title: "Workspace 1 Test Document",
+      title: 'Workspace 1 Test Document',
       authorId: user1.id,
-      orgId: workspace1.id,
+      workspaceId: workspace1.id,
     },
     create: {
-      id: "document-1",
-      title: "Workspace 1 Test Document",
-      content: "# Workspace 1\n\nThis is a test document for Workspace 1.",
+      id: 'document-1',
+      title: 'Workspace 1 Test Document',
+      content: '# Workspace 1\n\nThis is a test document for Workspace 1.',
       authorId: user1.id,
-      orgId: workspace1.id,
+      workspaceId: workspace1.id,
     },
   });
 
   const document2 = await prisma.document.upsert({
-    where: { id: "document-2" },
+    where: { id: 'document-2' },
     update: {
-      title: "Workspace 2 Test Document",
+      title: 'Workspace 2 Test Document',
       authorId: user1.id,
-      orgId: workspace2.id,
+      workspaceId: workspace2.id,
     },
     create: {
-      id: "document-2",
-      title: "Workspace 2 Test Document",
-      content: "# Workspace 2\n\nThis is a test document for Workspace 2.",
+      id: 'document-2',
+      title: 'Workspace 2 Test Document',
+      content: '# Workspace 2\n\nThis is a test document for Workspace 2.',
       authorId: user1.id,
-      orgId: workspace2.id,
+      workspaceId: workspace2.id,
     },
   });
 
@@ -284,47 +284,47 @@ async function main() {
   // 7. PRINT TEST INFORMATION
   // =========================================================
 
-  console.log("\n========================================");
-  console.log("DATABASE SEEDED SUCCESSFULLY");
-  console.log("========================================");
+  console.log('\n========================================');
+  console.log('DATABASE SEEDED SUCCESSFULLY');
+  console.log('========================================');
 
-  console.log("\nWORKSPACE 1:", workspace1.name);
-  console.log("user-1 | ADMIN");
-  console.log("user-2 | EDITOR");
-  console.log("user-3 | VIEWER");
+  console.log('\nWORKSPACE 1:', workspace1.name);
+  console.log('user-1 | ADMIN');
+  console.log('user-2 | EDITOR');
+  console.log('user-3 | VIEWER');
 
-  console.log("\nWORKSPACE 2:", workspace2.name);
-  console.log("user-1 | ADMIN");
-  console.log("user-3 | EDITOR");
+  console.log('\nWORKSPACE 2:', workspace2.name);
+  console.log('user-1 | ADMIN');
+  console.log('user-3 | EDITOR');
 
-  console.log("\nWORKSPACE 3:", workspace3.name);
-  console.log("user-1 | EDITOR");
-  console.log("user-2 | ADMIN");
-  console.log("user-3 | VIEWER");
+  console.log('\nWORKSPACE 3:', workspace3.name);
+  console.log('user-1 | EDITOR');
+  console.log('user-2 | ADMIN');
+  console.log('user-3 | VIEWER');
 
-  console.log("\nWORKSPACE 4:", workspace4.name);
-  console.log("user-1 | VIEWER");
-  console.log("user-2 | ADMIN");
-  console.log("user-3 | EDITOR");
+  console.log('\nWORKSPACE 4:', workspace4.name);
+  console.log('user-1 | VIEWER');
+  console.log('user-2 | ADMIN');
+  console.log('user-3 | EDITOR');
 
-  console.log("\nWORKSPACE 5:", workspace5.name);
-  console.log("user-1 | ADMIN");
-  console.log("user-2 | EDITOR");
-  console.log("user-3 | VIEWER");
+  console.log('\nWORKSPACE 5:', workspace5.name);
+  console.log('user-1 | ADMIN');
+  console.log('user-2 | EDITOR');
+  console.log('user-3 | VIEWER');
 
-  console.log("\nINVITATION TEST USER:");
+  console.log('\nINVITATION TEST USER:');
   console.log(`${user4.email} | NOT A MEMBER`);
 
-  console.log("\nTEST DOCUMENTS:");
-  console.log(document1.id, "-", document1.title);
-  console.log(document2.id, "-", document2.title);
+  console.log('\nTEST DOCUMENTS:');
+  console.log(document1.id, '-', document1.title);
+  console.log(document2.id, '-', document2.title);
 
-  console.log("\n========================================");
+  console.log('\n========================================');
 }
 
 main()
   .catch((error) => {
-    console.error("Seed failed:", error);
+    console.error('Seed failed:', error);
     process.exitCode = 1;
   })
   .finally(async () => {

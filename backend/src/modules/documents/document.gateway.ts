@@ -24,6 +24,7 @@ import { OnModuleDestroy, UseGuards, UsePipes, ValidationPipe } from '@nestjs/co
 import { WsException, OnGatewayInit } from '@nestjs/websockets';
 import { ModerationService } from '../ai/moderation.service'
 import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
+import { randomUUID } from 'node:crypto';
 
 import {
 	ClientToServerEvents,
@@ -41,6 +42,8 @@ type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
 type PendingDocumentSave = {
 	content: string;
+	actorId: string;
+	activityId: string;
 	failures?: number;
 	save?: Promise<void>;
 };
@@ -51,7 +54,6 @@ type ActiveAiRequest = {
 	client: DocumentSocket;
 	userId: string;
 	documentId: string;
-	requestId: string;
 	controller: AbortController;
 	timer?: NodeJS.Timeout;
 };
@@ -206,7 +208,7 @@ export class DocumentGateway
 			const canRead =
 				await this.permissionsService.canReadWorkspace(
 					userId,
-					currentDoc.orgId,
+					currentDoc.workspaceId,
 				);
 			const canEdit =
 				await this.permissionsService.canEditDocument(
@@ -243,7 +245,7 @@ export class DocumentGateway
 
 			// 4. Join the validated document.
 			client.join(documentId);
-			client.data.documentWorkspaceId = currentDoc.orgId;
+			client.data.documentWorkspaceId = currentDoc.workspaceId;
 
 			this.documentService.addClientToRoom(
 				documentId,
@@ -436,7 +438,11 @@ export class DocumentGateway
 
 		// Remember the accepted content before broadcasting it.
 		const content = changes.text.join('\n');
-		this.pendingContents.set(documentId, { content });
+		this.pendingContents.set(documentId, {
+			content,
+			actorId: session.userId,
+			activityId: randomUUID(),
+		});
 		this.emitSaveStatus(documentId, 'pending');
 		for (const snapshot of this.joiningDocuments.get(documentId) ?? []) {
 			snapshot.content = content;
@@ -446,7 +452,7 @@ export class DocumentGateway
 		client.to(documentId).emit('doc:sync', safePayload);
 
 		// 6. Save to PostgreSQL after 2 seconds of inactivity
-		if (changes?.text) this.scheduleSave(documentId, 2000);
+		this.scheduleSave(documentId, 2000);
 	}
 
 	private scheduleSave(documentId: string, delay: number) {
@@ -478,7 +484,12 @@ export class DocumentGateway
 		// Serialize writes so a slow older save cannot overwrite a newer save.
 		const previous = this.saveQueues.get(documentId) ?? Promise.resolve();
 		const save = previous.catch(() => undefined).then(async () => {
-			await this.documentService.updateDocumentText(documentId, pending.content);
+			await this.documentService.updateDocumentText(
+				documentId,
+				pending.content,
+				pending.actorId,
+				pending.activityId,
+			);
 		});
 		pending.save = save;
 		if (this.pendingContents.get(documentId) === pending) this.emitSaveStatus(documentId, 'saving');
@@ -564,13 +575,15 @@ export class DocumentGateway
 
 		try {
 			// Save first.
-			await this.documentService.updateDocumentTitle(
+			// Save first.
+			const document = await this.documentService.updateDocumentTitle(
 				documentId,
 				title,
+				session.userId,
 			);
 
 			// Broadcast only after persistence succeeds.
-			this.broadcastDocumentRename(documentId, title);
+			this.broadcastDocumentRename(documentId, document.title);
 		} catch (error: unknown) {
 			const message =
 				error instanceof Error
@@ -616,7 +629,7 @@ export class DocumentGateway
 			return;
 		}
 		const job: ActiveAiRequest = {
-			client, userId: user.id, documentId, requestId,
+			client, userId: user.id, documentId,
 			controller: new AbortController(),
 		};
 		this.activeAiRequests.set(user.id, job);
@@ -647,8 +660,8 @@ export class DocumentGateway
 			}
 
 			// 4. Rate limiting check
-		// One AI request every 5 seconds per socket
-		// The cooldown is now keyed by authenticated user, across sockets.
+			// One AI request every 5 seconds per socket
+			// The cooldown is now keyed by authenticated user, across sockets.
 			const now = Date.now();
 			const userId = user.id;
 			const lastRequestTime = this.aiRateLimitMap.get(userId);
@@ -666,11 +679,29 @@ export class DocumentGateway
 
 			// 5. Moderate all AI prompts before sending them to Gemini.
 			stage = 'moderation';
-			const result = await this.moderationService.check(prompt, job.controller.signal);
+
+			const moderationStarted = Date.now();
+
+			const result = await this.moderationService.check(
+				prompt,
+				job.controller.signal,
+			);
+
+			console.log(
+				`[AI timing] Moderation: ${Date.now() - moderationStarted} ms`,
+			);
+
 			if (!this.isActiveAiRequest(job)) return;
-			console.log(`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`);
+
+			console.log(
+				`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`,
+			);
+
 			if (result.blocked) {
-				replyError('MODERATION_BLOCKED', 'Your prompt was blocked by AI content moderation.');
+				replyError(
+					'MODERATION_BLOCKED',
+					'Your prompt was blocked by AI content moderation.',
+				);
 				// Stop here. Do not send the prompt to Gemini.
 				return;
 			}
@@ -732,13 +763,13 @@ export class DocumentGateway
 	}
 
 	// WorkspaceService calls this immediately after a successful membership removal.
-	revokeWorkspaceAccess(orgId: string, userId: string) {
+	revokeWorkspaceAccess(workspaceId: string, userId: string) {
 		const changedRooms = new Set<string>();
 		for (const client of this.server.sockets.sockets.values()) {
 			if (client.data.user?.id !== userId) continue;
 			// Also invalidate joins whose earlier membership lookup is still in flight.
 			this.joinAttempts.delete(client);
-			if (client.data.documentWorkspaceId !== orgId) continue;
+			if (client.data.documentWorkspaceId !== workspaceId) continue;
 			this.cancelSocketAiRequest(client);
 			const documentId = this.documentService.removeClient(client.id);
 			delete client.data.documentWorkspaceId;

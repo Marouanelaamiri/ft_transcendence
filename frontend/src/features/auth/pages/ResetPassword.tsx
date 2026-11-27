@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { resetPassword } from "../services/authService";
 
 export default function ResetPassword() {
@@ -15,6 +15,7 @@ export default function ResetPassword() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConf, setShowPasswordConf] = useState(false);
+  const navigate = useNavigate();
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -49,6 +50,7 @@ export default function ResetPassword() {
       setSuccess(data.message);
       setPassword("");
       setPasswordConf("");
+      navigate("/login", { replace: true });
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);

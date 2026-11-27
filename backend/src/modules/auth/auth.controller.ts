@@ -4,7 +4,6 @@ import {
   HttpCode,
   HttpStatus,
   Post,
-  Req,
   UseGuards,
   Get,
 } from "@nestjs/common";
@@ -17,12 +16,15 @@ import { ChangePasswordDto } from "./dto/changePassword.dto";
 import { VerifyTwoFactorDto } from "./dto/verifyTwoFactor.dto";
 import { ForgotPasswordDto } from "./dto/forgotPassword.dto";
 import { ResetPasswordDto } from "./dto/resetPassword.dto";
+import { ResendVerificationDto } from "./dto/resend-verification.dto";
 
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
-import type { Request } from "express";
-import { Throttle } from "@nestjs/throttler";
+import { SkipThrottle, Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { CurrentUser } from "src/common/decorators/current-user.decorator";
+import { VerifyEmailDto } from "./dto/verifyEmail.dto";
 
 @Controller("auth")
+@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
@@ -40,45 +42,49 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
+  @SkipThrottle()
   @UseGuards(JwtAuthGuard)
   @Get("me")
-  getMe(@Req() req: Request) {
-    const user = req.user as { userId: string };
-    return this.authService.getMe(user.userId);
+  getMe(@CurrentUser("userId") userId: string) {
+    return this.authService.getMe(userId);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("2fa/setup")
-  enableTwoFactor(@Req() req: Request) {
-    const user = req.user as { userId: string };
-    return this.authService.enableTwoFactor(user.userId);
+  enableTwoFactor(@CurrentUser("userId") userId: string) {
+    return this.authService.enableTwoFactor(userId);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("2fa/verify")
-  verifyTwoFactor(@Req() req: Request, @Body() dto: VerifyTwoFactorDto) {
-    const user = req.user as { userId: string };
-    return this.authService.verifyTwoFactor(user.userId, dto.code);
+  verifyTwoFactor(
+    @CurrentUser("userId") userId: string,
+    @Body() dto: VerifyTwoFactorDto,
+  ) {
+    return this.authService.verifyTwoFactor(userId, dto.code);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("2fa/disable")
-  disableTwoFactor(@Req() req: Request, @Body() dto: VerifyTwoFactorDto) {
-    const user = req.user as { userId: string };
-    return this.authService.disableTwoFactor(user.userId, dto.code);
+  disableTwoFactor(
+    @CurrentUser("userId") userId: string,
+    @Body() dto: VerifyTwoFactorDto,
+  ) {
+    return this.authService.disableTwoFactor(userId, dto.code);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("change-password")
-  changePassword(@Req() req: Request, @Body() dto: ChangePasswordDto) {
-    const user = req.user as { userId: string };
-
+  changePassword(
+    @CurrentUser("userId") userId: string,
+    @Body() dto: ChangePasswordDto,
+  ) {
     return this.authService.changePassword(
-      user.userId,
+      userId,
       dto.currentPassword,
       dto.newPassword,
     );
@@ -96,5 +102,19 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.newPassword);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("verify-email")
+  @HttpCode(HttpStatus.OK)
+  verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.authService.verifyEmail(dto.token);
+  }
+
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post("resend-verification")
+  @HttpCode(HttpStatus.OK)
+  resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.authService.resendVerification(dto.email);
   }
 }

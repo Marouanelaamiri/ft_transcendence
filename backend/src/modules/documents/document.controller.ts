@@ -82,7 +82,7 @@ export class DocumentController {
 		// Check whether the user belongs to its workspace.
 		const canRead = await this.permissionsService.canReadWorkspace(
 			userId,
-			document.orgId,
+			document.workspaceId,
 		);
 
 		if (!canRead) {
@@ -118,6 +118,7 @@ export class DocumentController {
 		const document = await this.documentService.updateDocumentTitle(
 			documentId,
 			body.title.trim(),
+			userId,
 		);
 
 		// Notify open editors only after the title has been saved successfully.

@@ -8,7 +8,7 @@ import {
 } from "react";
 
 import { API_BASE_URL } from "../features/workspace/config/api";
-import { getMyAvatar } from "../features/account/services/accountService";
+import { getMyAvatar } from "../features/user/services/userService";
 
 type User = {
   id: string;
@@ -116,6 +116,21 @@ function AuthProvider({ children }: AuthProviderProps) {
   const [avatarImageUrl, setAvatarImageUrl] = useState<string | null>(null);
 
   useEffect(function () {
+    function handleStorage(event: StorageEvent) {
+      if (event.key === "auth" && event.newValue === null) {
+        setAvatarImageUrl(null);
+        dispatch({ type: "auth/failure" });
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
+
+  useEffect(function () {
     async function checkUserAuth() {
       dispatch({ type: "auth/start" });
       const savedAuth = localStorage.getItem("auth");
@@ -144,6 +159,9 @@ function AuthProvider({ children }: AuthProviderProps) {
         }
 
         const user = await response.json();
+        if (localStorage.getItem("auth") !== savedAuth) {
+          return;
+        }
         dispatch({
           type: "auth/success",
           payload: {

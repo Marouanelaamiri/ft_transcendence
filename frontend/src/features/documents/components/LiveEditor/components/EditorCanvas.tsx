@@ -1,6 +1,3 @@
-/** @jsxRuntime classic */
-/** @jsx React.createElement */
-/** @jsxFrag React.Fragment */
 
 import React, { useState, useEffect } from 'react';
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react';
@@ -8,15 +5,7 @@ import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
 import { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
 import { getTintForUser } from '../../utils/color';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
-
-declare global {
-	namespace JSX {
-		interface IntrinsicElements {
-			[elemName: string]: any;
-		}
-	}
-}
-
+import { useAuth } from "../../../../../context/AuthContext";
 interface EditorCanvasProps {
 	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
@@ -31,7 +20,7 @@ interface EditorCanvasProps {
 	onChange: (val: string) => void;
 	activeUsers: UserPresence[];
 	isConnected: boolean;
-	isAiStreaming: boolean;
+	isInlineAiStreaming: boolean;
 	textareaRef: React.RefObject<HTMLTextAreaElement>;
 	onContextAction: (
 		actionType: 'summarize' | 'rewrite' | 'translate',
@@ -58,7 +47,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	onChange,
 	activeUsers,
 	isConnected,
-	isAiStreaming,
+	isInlineAiStreaming,
 	textareaRef,
 	onContextAction,
 	remoteCursors,
@@ -157,60 +146,85 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
 	const styles = {
 		mainArea: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' as const, height: '100%', minHeight: 0, backgroundColor: editorTheme.background, overflow: 'hidden' },
-		topHeader: { height: editorTheme.headerHeight, boxSizing: 'border-box' as const, borderBottom: `1px solid ${editorTheme.border}`, padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', backgroundColor: editorTheme.background, flexShrink: 0 },
-		avatarGroup: { display: 'flex', alignItems: 'center', gap: '6px' },
-		avatarBubble: (bg: string, text: string) => ({ width: '26px', height: '26px', borderRadius: '50%', border: '2px solid #0D1117', backgroundColor: bg, color: text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' as const, fontSize: '11px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)', cursor: 'help' }),
+		topHeader: { height: editorTheme.headerHeight, boxSizing: 'border-box' as const, borderBottom: `1px solid ${editorTheme.border}`, padding: '0 clamp(10px, 2vw, 24px)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, backgroundColor: editorTheme.background, flexShrink: 0 },
+		avatarGroup: { display: 'flex', alignItems: 'center', gap: '6px', maxWidth: 'min(88px, 18vw)', overflow: 'hidden' },
+		avatarBubble: (bg: string, text: string) => ({ width: '26px', height: '26px', flexShrink: 0, borderRadius: '50%', border: '2px solid #0D1117', backgroundColor: bg, color: text, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' as const, fontSize: '11px', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }),
 		scrollView: { flex: 1, minHeight: 0, overflowY: 'auto' as const },
 		canvasWrapper: { maxWidth: '800px', width: '100%', boxSizing: 'border-box' as const, marginLeft: 'auto', marginRight: 'auto', padding: '52px 32px 80px', display: 'flex', flexDirection: 'column' as const },
-		titleInput: { width: '100%', fontSize: '34px', fontWeight: 700, color: editorTheme.text, border: 'none', outline: 'none', backgroundColor: 'transparent', marginBottom: '18px', fontFamily: 'inherit', letterSpacing: '-0.5px' },
+		titleText: { gridArea: '1 / 1', width: '100%', minWidth: 0, padding: 0, border: 0, boxSizing: 'border-box' as const, fontSize: '34px', fontWeight: 700, lineHeight: 1.2, fontFamily: 'inherit', letterSpacing: '-0.5px', whiteSpace: 'pre-wrap' as const, overflowWrap: 'anywhere' as const },
 		editorContainer: { position: 'relative' as const, width: '100%', minHeight: '400px' },
 		editorTextarea: { width: '100%', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '16px', lineHeight: '1.8', padding: '0px', margin: '0px', border: 'none', outline: 'none', resize: 'none' as const, wordBreak: 'break-word' as const, whiteSpace: 'pre-wrap' as const, backgroundColor: 'transparent', color: editorTheme.text, caretColor: editorTheme.accent },
 		contextMenu: (x: number, y: number) => ({ position: 'fixed' as const, top: `${y}px`, left: `${x}px`, zIndex: 100, backgroundColor: 'rgba(17, 24, 32, 0.98)', backdropFilter: 'blur(12px)', border: `1px solid ${editorTheme.border}`, borderRadius: '10px', padding: '6px 0', width: '210px', boxShadow: 'rgba(0, 0, 0, 0.4) 0px 16px 48px -8px' }),
 		contextItem: { width: '100%', border: 'none', background: 'transparent', padding: '8px 14px', textAlign: 'left' as const, color: editorTheme.text, fontSize: '13px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' },
 		submenu: { position: 'absolute' as const, top: '0', left: '100%', marginLeft: '2px', backgroundColor: 'rgba(17, 24, 32, 0.98)', border: `1px solid ${editorTheme.border}`, borderRadius: '10px', padding: '6px 0', width: '150px', boxShadow: 'rgba(0, 0, 0, 0.4) 0px 16px 48px -8px' },
 	};
-
+	const { user: currentUser, avatarImageUrl } = useAuth();
 	return (
 		<main style={styles.mainArea}>
 			<header style={styles.topHeader}>
-				<div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: editorTheme.muted }}>
-                    {!isDocumentSidebarVisible && onToggleDocumentSidebar && (
-                      <button type="button" className="docflow-panel-toggle" style={panelToggleStyle}
-                        onClick={onToggleDocumentSidebar} aria-label="Show document sidebar" title="Show document sidebar"
-                        aria-expanded={isDocumentSidebarVisible} aria-controls="docflow-document-sidebar">
-                        <PanelLeftOpen size={18} />
-                      </button>
-                    )}
-					<span>Workspace</span>
-					<span>/</span>
-					<span style={{ color: editorTheme.text, fontWeight: 600 }}>{title || 'Untitled'}</span>
+				<div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1, fontSize: '12px', color: editorTheme.muted }}>
+					{!isDocumentSidebarVisible && onToggleDocumentSidebar && (
+						<button type="button" className="docflow-panel-toggle" style={{ ...panelToggleStyle, flexShrink: 0 }}
+							onClick={onToggleDocumentSidebar} aria-label="Show document sidebar" title="Show document sidebar"
+							aria-expanded={isDocumentSidebarVisible} aria-controls="docflow-document-sidebar">
+							<PanelLeftOpen size={18} />
+						</button>
+					)}
+					<span className="max-[600px]:hidden">Workspace</span>
+					<span className="max-[600px]:hidden">/</span>
+					<span className="min-w-0 truncate" title={title || 'Untitled'}
+						style={{ color: editorTheme.text, fontWeight: 600 }}>{title || 'Untitled'}</span>
 				</div>
 
-				<div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-					<div style={styles.avatarGroup}>
+				<div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+					<div className="max-[480px]:!hidden" style={styles.avatarGroup}>
 						{activeUsers.map((user) => {
 							const tint = getTintForUser(user.userId);
+							const photo = user.userId === currentUser?.id ? avatarImageUrl : null;
+
 							return (
-								<div key={user.userId} title={`${user.username} is editing`} style={styles.avatarBubble(tint.bg, tint.text)}>
-									{user.username.substring(0, 2).toUpperCase()}
+								<div
+									key={user.userId}
+									style={{ ...styles.avatarBubble(tint.bg, tint.text), overflow: "hidden" }}
+								>
+									{photo ? (
+										<img src={photo} alt="" className="block h-full w-full object-cover" />
+									) : (
+										user.username.substring(0, 2).toUpperCase()
+									)}
 								</div>
 							);
 						})}
 					</div>
-					{activeUsers.length > 0 && <span style={{ fontSize: '10px', color: editorTheme.muted, fontWeight: 600 }}>{activeUsers.length} online</span>}
-                    {!isAiSidebarVisible && onToggleAiSidebar && (
-                      <button type="button" className="docflow-panel-toggle" style={panelToggleStyle}
-                        onClick={onToggleAiSidebar} aria-label="Show AI sidebar" title="Show AI sidebar"
-                        aria-expanded={isAiSidebarVisible} aria-controls="docflow-ai-sidebar">
-                        <PanelRightOpen size={18} />
-                      </button>
-                    )}
+					{activeUsers.length > 0 && <span style={{ fontSize: '10px', color: editorTheme.muted, fontWeight: 600, whiteSpace: 'nowrap' }}>{activeUsers.length} online</span>}
+					{!isAiSidebarVisible && onToggleAiSidebar && (
+						<button type="button" className="docflow-panel-toggle" style={{ ...panelToggleStyle, flexShrink: 0 }}
+							onClick={onToggleAiSidebar} aria-label="Show AI sidebar" title="Show AI sidebar"
+							aria-expanded={isAiSidebarVisible} aria-controls="docflow-ai-sidebar">
+							<PanelRightOpen size={18} />
+						</button>
+					)}
 				</div>
 			</header>
 
 			<div style={styles.scrollView}>
 				<article style={styles.canvasWrapper}>
-					<input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Page" style={styles.titleInput} />
+					<div className="mb-[18px] grid min-w-0 grid-cols-[minmax(0,1fr)]">
+						{/* The invisible text gives the title field enough height to wrap. */}
+						<div aria-hidden="true" style={{ ...styles.titleText, visibility: 'hidden' }}>
+							{title || 'Untitled Page'}{'\u200b'}
+						</div>
+						<textarea
+							aria-label="Document title"
+							rows={1}
+							value={title}
+							onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
+							onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault(); }}
+							placeholder="Untitled Page"
+							readOnly={!canEdit || !isConnected}
+							style={{ ...styles.titleText, minHeight: 0, resize: 'none', overflow: 'hidden', outline: 'none', background: 'transparent', color: editorTheme.text }}
+						/>
+					</div>
 
 					<div style={{
 						display: 'flex',
@@ -222,11 +236,11 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 					}}>
 						<div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: editorTheme.muted }}>
 							<span role="status" aria-live="polite" style={{ color: saveStatus?.status === 'error' ? '#ff777c' : undefined }}>
-                                {saveStatus?.status === 'error' ? `Not saved: ${saveStatus.message ?? 'Keep a copy of your changes.'}`
-                                    : saveStatus?.status === 'pending' ? 'Changes pending'
-                                    : saveStatus?.status === 'saving' ? 'Saving…'
-                                    : saveStatus?.status === 'saved' ? 'Saved' : 'Loaded'}
-                            </span><span>•</span><span>Team Workspace</span>
+								{saveStatus?.status === 'error' ? `Not saved: ${saveStatus.message ?? 'Keep a copy of your changes.'}`
+									: saveStatus?.status === 'pending' ? 'Changes pending'
+										: saveStatus?.status === 'saving' ? 'Saving…'
+											: saveStatus?.status === 'saved' ? 'Saved' : 'Loaded'}
+							</span><span>•</span><span>Team Workspace</span>
 						</div>
 
 						{lockedBy && (
@@ -295,38 +309,40 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							}}
 							onContextMenu={handleTextAreaContextMenu}
 							onSelect={(e) => sendCursorPosition(e.currentTarget.selectionStart, e.currentTarget.value)} // --- NEW: Include text ---
-							readOnly={!canEdit || !isConnected || isAiStreaming || !!lockedBy}
+							readOnly={!canEdit || !isConnected || isInlineAiStreaming || !!lockedBy}
 							placeholder={isConnected ? 'Start writing...' : 'Connecting to server...'}
 							disabled={!isConnected}
 							style={{
 								...styles.editorTextarea,
-								opacity: (isAiStreaming || !!lockedBy) ? 0.7 : 1,
+								opacity: (isInlineAiStreaming || !!lockedBy) ? 0.7 : 1,
 							}}
 						/>
 					</div>
 				</article>
 			</div>
 
-			{contextMenu?.visible && (
-				<div style={styles.contextMenu(contextMenu.x, contextMenu.y)}>
-					<div style={{ padding: '6px 14px 4px 14px', fontSize: '9px', fontWeight: 700, color: editorTheme.muted, textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: `1px solid ${editorTheme.border}`, marginBottom: '4px' }}>
-						Ask AI Copilot
-					</div>
-					<button onClick={() => handleActionClick('summarize')} style={styles.contextItem}><span>📝</span> Summarize</button>
-					<button onClick={() => handleActionClick('rewrite')} style={styles.contextItem}><span>✍️</span> Correct & Enhance</button>
+			{
+				contextMenu?.visible && (
+					<div style={styles.contextMenu(contextMenu.x, contextMenu.y)}>
+						<div style={{ padding: '6px 14px 4px 14px', fontSize: '9px', fontWeight: 700, color: editorTheme.muted, textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: `1px solid ${editorTheme.border}`, marginBottom: '4px' }}>
+							Ask AI Copilot
+						</div>
+						<button onClick={() => handleActionClick('summarize')} style={styles.contextItem}><span>📝</span> Summarize</button>
+						<button onClick={() => handleActionClick('rewrite')} style={styles.contextItem}><span>✍️</span> Correct & Enhance</button>
 
-					<div onMouseEnter={() => setSubmenuVisible(true)} onMouseLeave={() => setSubmenuVisible(false)} style={{ position: 'relative' }}>
-						<button style={styles.contextItem}><span>🌐</span> Translate to...<span style={{ marginLeft: 'auto', fontSize: '9px', color: editorTheme.muted }}>▶</span></button>
-						{submenuVisible && (
-							<div style={styles.submenu}>
-								<button onClick={() => handleActionClick('translate', 'EN')} style={styles.contextItem}>🇬🇧 English</button>
-								<button onClick={() => handleActionClick('translate', 'FR')} style={styles.contextItem}>🇫🇷 French</button>
-								<button onClick={() => handleActionClick('translate', 'AR')} style={styles.contextItem}>🇸🇦 Arabic</button>
-							</div>
-						)}
+						<div onMouseEnter={() => setSubmenuVisible(true)} onMouseLeave={() => setSubmenuVisible(false)} style={{ position: 'relative' }}>
+							<button style={styles.contextItem}><span>🌐</span> Translate to...<span style={{ marginLeft: 'auto', fontSize: '9px', color: editorTheme.muted }}>▶</span></button>
+							{submenuVisible && (
+								<div style={styles.submenu}>
+									<button onClick={() => handleActionClick('translate', 'EN')} style={styles.contextItem}>🇬🇧 English</button>
+									<button onClick={() => handleActionClick('translate', 'FR')} style={styles.contextItem}>🇫🇷 French</button>
+									<button onClick={() => handleActionClick('translate', 'AR')} style={styles.contextItem}>🇸🇦 Arabic</button>
+								</div>
+							)}
+						</div>
 					</div>
-				</div>
-			)}
-		</main> 
+				)
+			}
+		</main >
 	);
 };

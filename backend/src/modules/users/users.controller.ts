@@ -5,7 +5,6 @@ import {
   Get,
   Patch,
   Post,
-  Req,
   Res,
   UploadedFile,
   UseGuards,
@@ -13,30 +12,30 @@ import {
 } from "@nestjs/common";
 import { UsersService } from "./users.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
-import type { Request } from "express";
 import { UpdateUserDto } from "./dto/updateUser.dto";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
 import type { Response } from "express";
+import { CurrentUser } from "src/common/decorators/current-user.decorator";
+
 @Controller("users")
+@UseGuards(JwtAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @UseGuards(JwtAuthGuard)
   @Get("me")
-  getMe(@Req() req: Request) {
-    const user = req.user as { userId: string };
-    return this.usersService.findUserByID(user.userId);
+  getMe(@CurrentUser("userId") userId: string) {
+    return this.usersService.findUserByID(userId);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Patch("me")
-  updateUser(@Req() req: Request, @Body() dto: UpdateUserDto) {
-    const user = req.user as { userId: string };
-    return this.usersService.updateUserProfile(user.userId, dto);
+  updateUser(
+    @CurrentUser("userId") userId: string,
+    @Body() dto: UpdateUserDto,
+  ) {
+    return this.usersService.updateUserProfile(userId, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Post("me/avatar")
   @UseInterceptors(
     FileInterceptor("avatar", {
@@ -44,28 +43,25 @@ export class UsersController {
       limits: { fileSize: 2 * 1024 * 1024 },
     }),
   )
-  uploadAvatar(@Req() req: Request, @UploadedFile() file: Express.Multer.File) {
-    const user = req.user as { userId: string };
-    return this.usersService.uploadAvatar(user.userId, file);
+  uploadAvatar(
+    @CurrentUser("userId") userId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.usersService.uploadAvatar(userId, file);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get("me/avatar")
-  async getAvatar(@Req() req: Request, @Res() res: Response) {
-    const user = req.user as { userId: string };
-    const avatar = await this.usersService.getAvatar(user.userId);
+  async getAvatar(@CurrentUser("userId") userId: string, @Res() res: Response) {
+    const avatar = await this.usersService.getAvatar(userId);
 
     res.setHeader("Content-Type", avatar.mimeType);
-    res.setHeader("Content-Length", avatar.data.length);
     res.setHeader("Cache-Control", "private, no-store");
 
     return res.send(avatar.data);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Delete("me/avatar")
-  deleteAvatar(@Req() req: Request) {
-    const user = req.user as { userId: string };
-    return this.usersService.deleteAvatar(user.userId);
+  deleteAvatar(@CurrentUser("userId") userId: string) {
+    return this.usersService.deleteAvatar(userId);
   }
 }
