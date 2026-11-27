@@ -61,6 +61,7 @@ model User {
 
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
+
   documents               Document[] // Links to Person 1's Document model
   memberships             Membership[]
   activities              Activity[]               @relation("ActivityActor")
