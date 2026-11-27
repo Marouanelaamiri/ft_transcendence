@@ -49,13 +49,17 @@ enum ActivityType {
 // Core account record
 model User {
   id                  String               @id @default(uuid())
-  name                String //aykassim add name to register page
+  name                String
   email               String               @unique
+  emailVerified       Boolean              @default(false)
+
   passwordHash        String
+  
   twoFactorSecret     String?
   twoFactorEnabled    Boolean              @default(false)
+
   avatarUrl           String?
-  avatar              UserAvatar?
+  
   passwordResetTokens PasswordResetToken[]
   documents        Document[] // Links to Person 1's Document model
   memberships      Membership[]
@@ -74,6 +78,18 @@ model User {
   messages Message[] @relation("ChatMessageSender")
 }
 
+model EmailVerificationToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
 model PasswordResetToken {
   id        String   @id @default(uuid())
   tokenHash String   @unique
@@ -84,17 +100,6 @@ model PasswordResetToken {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-}
-
-model UserAvatar {
-  id        String   @id @default(uuid())
-  data      Bytes
-  mimeType  String
-  size      Int
-  updatedAt DateTime @updatedAt
-
-  userId String @unique
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// [start] iaskour part
