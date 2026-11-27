@@ -26,9 +26,8 @@ function csvToCell(value: string): string {
 export async function exportDocument(
   documentId: string,
   format: ExportFormat,
-  accessToken: string,
 ) {
-  const doc = await getDocument(documentId, accessToken);
+  const doc = await getDocument(documentId);
   const name =
     doc.title
       .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")

@@ -106,7 +106,7 @@ export function useLiveEditorSocket({
 		const handlePresence = (payload: RoomPresencePayload) => {
 			// 1. Use an early return to reduce nesting
 			if (payload.documentId !== documentId) return;
-
+			
 			setActiveUsers(payload.activeUsers);
 
 			// 2. Use a Set for O(1) lookups instead of .includes()

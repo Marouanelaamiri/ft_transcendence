@@ -44,15 +44,11 @@ type Invitation = {
   expiresAt: string;
 };
 
-async function api<T>(
-  path: string,
-  token: string,
-  options: RequestInit = {},
-): Promise<T> {
+async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
+    credentials: "include",
     headers: {
-      Authorization: `Bearer ${token}`,
       ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...options.headers,
     },
@@ -77,7 +73,7 @@ async function api<T>(
 export default function WorkspaceDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, accessToken } = useAuth();
+  const { user } = useAuth();
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -114,27 +110,27 @@ export default function WorkspaceDetails() {
   }, [setPageName, setSectionName]);
 
   const loadWorkspace = useCallback(async () => {
-    if (!id || !accessToken) return;
+    if (!id) return;
 
     try {
-      const data = await api<Workspace>(`/workspace/${id}`, accessToken);
+      const data = await api<Workspace>(`/workspace/${id}`);
       setWorkspace(data);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load workspace");
     }
-  }, [id, accessToken]);
+  }, [id]);
 
   useEffect(() => {
     void loadWorkspace();
   }, [loadWorkspace]);
 
   useEffect(() => {
-    if (!id || !accessToken) return;
+    if (!id) return;
 
     let active = true;
 
-    api<Member[]>(`/workspace/${id}/members`, accessToken)
+    api<Member[]>(`/workspace/${id}/members`)
       .then((data) => {
         if (active) setMembers(data);
       })
@@ -148,17 +144,17 @@ export default function WorkspaceDetails() {
     return () => {
       active = false;
     };
-  }, [id, accessToken]);
+  }, [id]);
 
   useEffect(() => {
-    if (!id || !accessToken || !isAdmin) {
+    if (!id || !isAdmin) {
       setInvitations([]);
       return;
     }
 
     let active = true;
 
-    api<Invitation[]>(`/workspace/${id}/invitations`, accessToken)
+    api<Invitation[]>(`/workspace/${id}/invitations`)
       .then((data) => {
         if (active) setInvitations(data);
       })
@@ -169,12 +165,12 @@ export default function WorkspaceDetails() {
     return () => {
       active = false;
     };
-  }, [id, accessToken, isAdmin]);
+  }, [id, isAdmin]);
 
   async function changeRole(userId: string, role: Role) {
-    if (!id || !accessToken) throw new Error("Not authenticated");
+    if (!id) throw new Error("Workspace ID is missing");
 
-    await api(`/workspace/${id}/members/${userId}/role`, accessToken, {
+    await api(`/workspace/${id}/members/${userId}/role`, {
       method: "PATCH",
       body: JSON.stringify({ role }),
     });
@@ -187,9 +183,9 @@ export default function WorkspaceDetails() {
   }
 
   async function removeMember(userId: string) {
-    if (!id || !accessToken) throw new Error("Not authenticated");
+    if (!id) throw new Error("Workspace ID is missing");
 
-    await api(`/workspace/${id}/members/${userId}`, accessToken, {
+    await api(`/workspace/${id}/members/${userId}`, {
       method: "DELETE",
     });
 
@@ -201,22 +197,18 @@ export default function WorkspaceDetails() {
   }
 
   async function inviteMember() {
-    if (!id || !accessToken) throw new Error("Not authenticated");
+    if (!id) throw new Error("Workspace ID is missing");
 
     setInviteMessage("");
 
     try {
-      const invitation = await api<Invitation>(
-        `/workspace/${id}/invitations`,
-        accessToken,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            email: inviteEmail.trim(),
-            role: inviteRole,
-          }),
-        },
-      );
+      const invitation = await api<Invitation>(`/workspace/${id}/invitations`, {
+        method: "POST",
+        body: JSON.stringify({
+          email: inviteEmail.trim(),
+          role: inviteRole,
+        }),
+      });
 
       setInvitations((current) => [invitation, ...current]);
       setInviteEmail("");
@@ -231,9 +223,9 @@ export default function WorkspaceDetails() {
   }
 
   async function cancelInvitation(invitationId: string) {
-    if (!id || !accessToken) throw new Error("Not authenticated");
+    if (!id) throw new Error("Workspace ID is missing");
 
-    await api(`/workspace/${id}/invitations/${invitationId}`, accessToken, {
+    await api(`/workspace/${id}/invitations/${invitationId}`, {
       method: "DELETE",
     });
 
@@ -243,9 +235,9 @@ export default function WorkspaceDetails() {
   }
 
   async function renameWorkspace(name: string) {
-    if (!id || !accessToken) throw new Error("Not authenticated");
+    if (!id) throw new Error("Workspace ID is missing");
 
-    const updated = await api<Workspace>(`/workspace/${id}`, accessToken, {
+    const updated = await api<Workspace>(`/workspace/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ name: name.trim() }),
     });
@@ -255,9 +247,9 @@ export default function WorkspaceDetails() {
   }
 
   async function deleteWorkspace() {
-    if (!id || !accessToken) throw new Error("Not authenticated");
+    if (!id) throw new Error("Workspace ID is missing");
 
-    await api(`/workspace/${id}`, accessToken, {
+    await api(`/workspace/${id}`, {
       method: "DELETE",
     });
 

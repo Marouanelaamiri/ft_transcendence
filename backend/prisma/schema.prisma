@@ -52,18 +52,16 @@ model User {
   name                String
   email               String               @unique
   emailVerified       Boolean              @default(false)
-  emailVerificationTokens EmailVerificationToken[]
   passwordHash        String
-  
   twoFactorSecret     String?
-  twoFactorEnabled    Boolean              @default(false)
-
+  twoFactorEnabled    Boolean @default(false)
   avatarUrl           String?
-  
   passwordResetTokens PasswordResetToken[]
-  documents        Document[] // Links to Person 1's Document model
-  memberships      Membership[]
-  activities       Activity[]   @relation("ActivityActor")
+  emailVerificationTokens EmailVerificationToken[]
+
+  documents               Document[] // Links to Person 1's Document model
+  memberships             Membership[]
+  activities              Activity[]               @relation("ActivityActor")
 
   // mozinedd part
   sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")

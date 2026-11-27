@@ -156,7 +156,7 @@ export function Sidebar({
 	onToggle,
 	onCurrentDocumentRenamed,
 }: SidebarProps) {
-	const { accessToken, user } = useAuth();
+	const { user } = useAuth();
 	const userId = user?.id;
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -194,13 +194,12 @@ export function Sidebar({
 
 		async function load() {
 			try {
-				const current = await getDocument(documentId, accessToken);
+				const current = await getDocument(documentId);
 				if (!active) return;
 				if (userId) rememberOpenedDocument(userId, current);
-
 				const [docs, userRole] = await Promise.all([
-					listDocuments(current.workspaceId, accessToken),
-					getWorkspaceRole(current.workspaceId, accessToken),
+					listDocuments(current.workspaceId),
+					getWorkspaceRole(current.workspaceId),
 				]);
 
 				if (!active) return;
@@ -224,7 +223,7 @@ export function Sidebar({
 		return () => {
 			active = false;
 		};
-	}, [documentId, accessToken, userId]);
+	}, [documentId]);
 
 	function openDocument(id: string) {
 		if (id === documentId) return;
@@ -245,7 +244,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const created = await createDocument(workspaceId, name, accessToken);
+			const created = await createDocument(workspaceId, name);
 			setCreating(false);
 			setNewTitle('');
 			openDocument(created.id);
@@ -269,7 +268,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const updated = await renameDocument(document.id, name, accessToken);
+			const updated = await renameDocument(document.id, name);
 			if (userId) renameRecentDocument(userId, updated);
 
 			setDocuments((previous) =>
@@ -306,7 +305,7 @@ export function Sidebar({
 		setDeleteError('');
 
 		try {
-			await deleteDocument(document.id, accessToken);
+			await deleteDocument(document.id);
 			if (userId) forgetRecentDocument(userId, document.id);
 			const remaining = documents.filter(
 				(item) => item.id !== document.id

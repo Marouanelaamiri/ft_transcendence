@@ -45,7 +45,7 @@ export default function DashboardTopbar({
           to="/workspace"
           className="flex size-8 shrink-0 items-center justify-center rounded-lg  hover:bg-[#242C39] hover:text-white"
           title="Back to Workspaces"
-          aria-lable="Back to Workspaces"
+          aria-label="Back to Workspaces"
           >
             <ArrowLeft size={20}/>
           </Link>
