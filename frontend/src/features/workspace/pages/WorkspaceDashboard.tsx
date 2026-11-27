@@ -1,9 +1,9 @@
+
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Search, X, CircleAlert, FolderOpen } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Plus, Search, X, FolderOpen } from "lucide-react";
 
 import { API_BASE_URL } from "../config/api";
-import DashboardLayout from "../components/DashboardLayout";
+import { useAuth } from "../../../context/AuthContext";
 import WorkspaceCard from "../components/WorkspaceCard";
 import {
   WORKSPACE_ICONS,
@@ -11,89 +11,60 @@ import {
   type WorkspaceIconId,
 } from "../components/WorkspaceIcon";
 
-import "./WorkspaceDashboard.css";
-
-// aykssim : tp pass the accessToken
-import { useAuth } from "../../../context/AuthContext";
-
 type Workspace = {
-    id: string;
-    name: string;
-    icon?: string | null;
-    createdAt: string;
-    updatedAt: string;
-    role: "ADMIN" | "EDITOR" | "VIEWER";
-
-    membersCount: number;
-    documentsCount: number;
-    memberInitials: string[];
+  id: string;
+  name: string;
+  icon?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  role: "ADMIN" | "EDITOR" | "VIEWER";
+  membersCount: number;
+  documentsCount: number;
+  memberInitials: string[];
 };
 
 type SortOption = "newest" | "oldest" | "name";
 
+const primaryButton =
+  "flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50 cursor-pointer";
+
+const secondaryButton =
+  "rounded-lg border border-gray-600 px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 disabled:opacity-50 cursor-pointer";
+
 export default function WorkspaceDashboard() {
+  const { accessToken } = useAuth();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [workspacename, setWorkspaceName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-
-  const [isCreating, setIsCreating] = useState(false);
-  const [createError, setCreateError] = useState("");
-
-  const [isCreatedOpen, setIsCreatedOpen] = useState(false);
-  const createWorkspaceRef = useRef<HTMLDialogElement>(null);
-
-  const [selectedIcon, setSelectedIcon] = useState<WorkspaceIconId>("folder");
-  const [isIconPickerOpen, setIsIconPickerOpen] = useState(true);
-
-  const [searchQuery, setSearchQuery] = useState("");
-
+  const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("newest");
 
-  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [icon, setIcon] = useState<WorkspaceIconId>("folder");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
 
-  //[start] aykassim : include the accessToken from the context
-  const { accessToken } = useAuth();
-  // [END]
-
-  function openCreateWorkspaceDialog() {
-    setWorkspaceName("");
-    setSelectedIcon("folder");
-    setIsIconPickerOpen(true);
-    setCreateError("");
-    setIsCreatedOpen(true);
-  }
-
-  useEffect(() => {
-    const dialog = createWorkspaceRef.current;
-    if (!dialog) return;
-
-    if (isCreatedOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isCreatedOpen && dialog.open) {
-      dialog.close();
-    }
-  }, [isCreatedOpen]);
-
+  // 1. Load workspaces
   const loadWorkspaces = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError("");
+    if (!accessToken) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
 
     try {
-      //[START] aykassim change this
-      // const response = await fetch(`${API_BASE_URL}/workspace`);
-      // to:
-      // send the accessToken with rwquest
       const response = await fetch(`${API_BASE_URL}/workspace`, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
       });
-      // [END]
-      if (!response.ok) {
-        throw new Error(`Failed to load workspaces: ${response.status}`);
-      }
+
+      if (!response.ok) throw new Error("Failed to load workspaces");
 
       const data = await response.json();
 
@@ -101,374 +72,285 @@ export default function WorkspaceDashboard() {
         throw new Error("Invalid workspaces response");
       }
 
-
-      console.log("workspaces loaded: ", JSON.stringify(data, null, 2));
       setWorkspaces(data);
-    } catch (error) {
-      console.error("Failed to load workspaces:", error);
-
-      setLoadError(
-        error instanceof Error ? error.message : "Something went wrong",
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Something went wrong"
       );
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-    // pass the accessToken
   }, [accessToken]);
 
   useEffect(() => {
     void loadWorkspaces();
   }, [loadWorkspaces]);
 
-  async function handleCreateWorkspace() {
-    const name = workspacename.trim();
-
-    if (isCreating) return;
-
-    if (!name) {
-      setCreateError("Workspace name cannot be empty");
-      return;
-    }
-
-    if (!selectedIcon) {
-      setCreateError("Please select an icon for the workspace");
-      return;
-    }
-
-    setIsCreating(true);
+  // 2. Open create dialog
+  function openDialog() {
+    setName("");
+    setIcon("folder");
     setCreateError("");
+    dialogRef.current?.showModal();
+  }
+
+  // 3. Create workspace
+  async function createWorkspace() {
+    if (creating) return;
+
+    if (!name.trim()) {
+      setCreateError("Workspace name is required");
+      return;
+    }
+
+    setCreating(true);
+    setCreateError("");
+
     try {
-      //[START] aykassim
       const response = await fetch(`${API_BASE_URL}/workspace`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          // ADD just this line
           Authorization: `Bearer ${accessToken}`,
-          ///////
         },
         body: JSON.stringify({
-          name,
-          icon: selectedIcon,
+          name: name.trim(),
+          icon,
         }),
       });
-      //[END]
 
-      const data = await response.json();
-
-      console.log("create workspace response: ", data);
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        const message = Array.isArray(data.message)
-          ? data.message.join(", ")
-          : data.message || "Failed to create workspace";
-        throw new Error(message);
+        throw new Error(
+          Array.isArray(data.message)
+            ? data.message.join(", ")
+            : data.message || "Failed to create workspace"
+        );
       }
 
+      dialogRef.current?.close();
       await loadWorkspaces();
-      setWorkspaceName("");
-      setSelectedIcon("folder");
-      setIsIconPickerOpen(true);
-      setCreateError("");
-      setIsCreatedOpen(false);
-    } catch (error) {
+    } catch (err) {
       setCreateError(
-        error instanceof Error ? error.message : "Something went wrong",
+        err instanceof Error ? err.message : "Something went wrong"
       );
     } finally {
-      setIsCreating(false);
+      setCreating(false);
     }
   }
 
-  const totalWorkspaces = workspaces.length;
+  // 4. Search and sort
+  const filteredWorkspaces = workspaces
+    .filter((workspace) =>
+      workspace.name.toLowerCase().includes(search.toLowerCase())
+    )
+    .sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name);
 
-  const adminWorkspaces = workspaces.filter(
-    (workspace) => workspace.role === "ADMIN",
-  ).length;
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
 
-  const editorWorkspaces = workspaces.filter(
-    (workspace) => workspace.role === "EDITOR",
-  ).length;
+      return sortBy === "oldest" ? dateA - dateB : dateB - dateA;
+    });
 
-  const filteredWorkspaces = workspaces.filter((workspace) =>
-    workspace.name.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
-
-  const sortedWorkspaces = [...filteredWorkspaces].sort((a, b) => {
-    if (sortBy === "name") {
-      return a.name.localeCompare(b.name);
-    }
-
-    if (sortBy === "oldest") {
-      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-    }
-
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
+  const adminCount = workspaces.filter((w) => w.role === "ADMIN").length;
+  const editorCount = workspaces.filter((w) => w.role === "EDITOR").length;
 
   return (
-    <DashboardLayout>
-      {/* PAGE HEADER */}
-      <div className="df-workspaces-heading">
+    <div className="w-full text-white">
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1>My Workspaces</h1>
-          <p>Organize your documents and collaborate with your team.</p>
+          <h1 className="text-2xl font-bold">My Workspaces</h1>
+          <p className="mt-2 text-sm text-gray-400">
+            Organize your documents and collaborate with your team.
+          </p>
         </div>
 
-        <button
-          type="button"
-          className="df-primary-button"
-          onClick={openCreateWorkspaceDialog}
-        >
-          <Plus size={17} />
+        <button className={primaryButton} onClick={openDialog}>
+          <Plus size={18} />
           Create Workspace
         </button>
       </div>
 
-      {/* SEARCH + SORT */}
-      <div className="df-workspaces-toolbar">
-        <label className="df-workspaces-search">
-          <Search size={18} aria-hidden="true" />
-          <span className="df-sr-only">Search workspaces</span>
-
+      {/* SEARCH AND SORT */}
+      <div className="mb-6 flex flex-wrap gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-gray-700 bg-[#192029] px-4">
+          <Search size={18} className="shrink-0 text-gray-400" />
           <input
             type="search"
             placeholder="Search workspaces..."
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
+            aria-label="Search workspaces"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-transparent py-3 text-sm outline-none"
           />
-        </label>
-        <label className="df-workspaces-sort">
-          Sort by
-          <select
-            value={sortBy}
-            onChange={(event) => setSortBy(event.target.value as SortOption)}
-          >
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-            <option value="name">Name</option>
-          </select>
-        </label>
+        </div>
+
+        <select
+          value={sortBy}
+          aria-label="Sort workspaces"
+          onChange={(e) => setSortBy(e.target.value as SortOption)}
+          className="rounded-lg border border-gray-700 bg-[#192029] px-4 text-sm"
+        >
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="name">Name</option>
+        </select>
       </div>
 
-      {/* WORKSPACES STATES */}
-
-      {isLoading ? (
-        <div className="df-workspaces-loading" role="status">
-          <p>Loading workspaces...</p>
-        </div>
-      ) : loadError ? (
-        /* 2. ERROR STATE */
-        <section className="df-workspaces-empty" role="alert">
-          <CircleAlert size={22} />
-
-          <h2>Something didn't load</h2>
-
-          <p>We couldn't load your workspaces. Your existing data is safe.</p>
-
-          <button
-            type="button"
-            className="df-primary-button"
-            onClick={() => void loadWorkspaces()}
-          >
+      {/* WORKSPACES */}
+      {loading ? (
+        <p className="py-10 text-center text-gray-400">
+          Loading workspaces...
+        </p>
+      ) : error ? (
+        <div className="rounded-xl border border-gray-700 p-10 text-center">
+          <p className="mb-4 text-red-400" role="alert">{error}</p>
+          <button className={primaryButton + " mx-auto"} onClick={() => void loadWorkspaces()}>
             Try again
           </button>
-        </section>
+        </div>
       ) : workspaces.length === 0 ? (
-        /* 3. EMPTY STATE */
-        <section className="df-workspaces-empty">
-          <FolderOpen size={23} />
-
-          <h2>Your next project starts here</h2>
-
-          <p>Create a workspace and invite your team.</p>
-
-          <button
-            type="button"
-            className="df-primary-button"
-            onClick={openCreateWorkspaceDialog}
-          >
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-gray-700 p-10 text-center">
+          <FolderOpen size={32} className="text-violet-400" />
+          <h2 className="text-lg font-semibold">Your next project starts here</h2>
+          <p className="text-sm text-gray-400">
+            Create a workspace and invite your team.
+          </p>
+          <button className={primaryButton} onClick={openDialog}>
             Create Workspace
           </button>
-        </section>
+        </div>
       ) : filteredWorkspaces.length === 0 ? (
-        /* 4. NO SEARCH RESULTS */
-        <section className="df-workspaces-empty">
-          <Search size={23} />
-
-          <h2>No matching workspaces</h2>
-
-          <p>Try another name or clear your search.</p>
-
-          <button
-            type="button"
-            className="df-secondary-button"
-            onClick={() => setSearchQuery("")}
-          >
+        <div className="rounded-xl border border-gray-700 p-10 text-center">
+          <p className="mb-4 text-gray-400">No matching workspaces</p>
+          <button className={secondaryButton} onClick={() => setSearch("")}>
             Clear search
           </button>
-        </section>
+        </div>
       ) : (
-        /* 5. NORMAL STATE */
-        <div className="workspace-grid">
-          {sortedWorkspaces.map((workspace) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {filteredWorkspaces.map((workspace) => (
             <WorkspaceCard key={workspace.id} workspace={workspace} />
           ))}
         </div>
       )}
 
       {/* SUMMARY */}
-
-      {!isLoading && !loadError && (
-        <p className="df-workspaces-summary">
-          {totalWorkspaces} workspaces
-          <span> . </span>
-          {adminWorkspaces} admin
-          <span> . </span>
-          {editorWorkspaces} editor
+      {!loading && !error && (
+        <p className="mt-6 text-sm text-gray-400">
+          {workspaces.length} workspaces · {adminCount} admin · {editorCount} editor
         </p>
       )}
 
-      {/* CREATE WORKSPACE MODAL */}
+      {/* CREATE WORKSPACE DIALOG */}
       <dialog
-        ref={createWorkspaceRef}
-        className="df-create-dialog"
-        onClose={() => setIsCreatedOpen(false)}
-        aria-labelledby="df-create-title"
+        ref={dialogRef}
+        aria-labelledby="create-workspace-title"
+        onCancel={(e) => {
+          if (creating) e.preventDefault();
+        }}
+        className="m-auto w-full max-w-md rounded-2xl border border-gray-700 bg-[#151D26] p-6 text-white backdrop:bg-black/70"
       >
-        <div className="df-dialog-heading">
-          <h2 id="df-create-title">Create Workspace</h2>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 id="create-workspace-title" className="text-xl font-semibold">
+            Create Workspace
+          </h2>
+
           <button
             type="button"
-            className="df-dialog-close"
+            disabled={creating}
             aria-label="Close dialog"
-            disabled={isCreating}
-            onClick={() => setIsCreatedOpen(false)}
+            onClick={() => dialogRef.current?.close()}
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
 
-        <p className="df-dialog-description">
+        <p className="mb-6 text-sm text-gray-400">
           A shared home for your documents and your team.
         </p>
 
         <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleCreateWorkspace();
+          onSubmit={(e) => {
+            e.preventDefault();
+            void createWorkspace();
           }}
         >
           {/* WORKSPACE ICON */}
-          <div className="df-dialog-icon-header">
-            <span>Workspace icon</span>
-            <small>Required</small>
-          </div>
+          <label className="mb-3 block text-sm font-medium">
+            Workspace icon
+          </label>
 
-          {/* ICON PREVIEW */}
-          <div className="df-dialog-icon-preview">
-            <div className="df-dialog-selected-icon">
-              <WorkspaceIconGraphic icon={selectedIcon} size={25} />
-            </div>
-            <div className="df-dialog-icon-description">
-              <strong>
-                {selectedIcon
-                  ? WORKSPACE_ICONS.find((item) => item.id === selectedIcon)
-                      ?.label
-                  : "No icon selected"}
-              </strong>
-
+          <div className="mb-4 grid grid-cols-5 gap-3">
+            {WORKSPACE_ICONS.map((option) => (
               <button
+                key={option.id}
                 type="button"
-                className="df-dialog-icon-toggle"
-                aria-expanded={isIconPickerOpen}
-                aria-controls="df-icon-options"
-                disabled={isCreating}
-                onClick={() => setIsIconPickerOpen((current) => !current)}
+                title={option.label}
+                aria-label={option.label}
+                aria-pressed={icon === option.id}
+                disabled={creating}
+                onClick={() => setIcon(option.id)}
+                className={`flex items-center justify-center rounded-lg border p-3 ${
+                  icon === option.id
+                    ? "border-violet-500 bg-violet-900"
+                    : "border-gray-700 bg-[#192029]"
+                }`}
               >
-                {isIconPickerOpen ? "Hide icons" : "Choose icon"}
+                <WorkspaceIconGraphic icon={option.id} size={24} />
               </button>
-            </div>
+            ))}
           </div>
 
-          {/* ICON PICKER */}
-          {isIconPickerOpen && (
-            <div
-              id="df-icon-options"
-              className="df-dialog-icon-grid"
-              role="group"
-              aria-label="Choose workspace icon"
-            >
-              {WORKSPACE_ICONS.map((option) => (
-                <button
-                  type="button"
-                  key={option.id}
-                  className={`df-dialog-icon-option ${
-                    selectedIcon === option.id ? "selected" : ""
-                  }`}
-                  aria-label={option.label}
-                  aria-pressed={selectedIcon === option.id}
-                  disabled={isCreating}
-                  title={option.label}
-                  onClick={() => {
-                    setSelectedIcon(option.id);
-                    setCreateError("");
-                  }}
-                >
-                  <WorkspaceIconGraphic icon={option.id} size={25} />
-                </button>
-              ))}
-            </div>
-          )}
-
-          <p className="df-dialog-icon-hint">
-            Choose an icon that represent your workspace
-          </p>
-
-          <label htmlFor="df-workspace-name">Workspace Name</label>
+          {/* WORKSPACE NAME */}
+          <label htmlFor="workspace-name" className="mb-2 block text-sm">
+            Workspace name
+          </label>
 
           <input
-            id="df-workspace-name"
-            className="df-create-input"
+            id="workspace-name"
             type="text"
-            placeholder="Workspace Name"
-            value={workspacename}
-            autoFocus
+            placeholder="Enter workspace name"
+            value={name}
             maxLength={100}
-            disabled={isCreating}
-            onChange={(event) => {
-              setWorkspaceName(event.target.value);
+            disabled={creating}
+            onChange={(e) => {
+              setName(e.target.value);
               setCreateError("");
             }}
+            className="mb-4 w-full rounded-lg border border-gray-700 bg-[#192029] p-3 text-sm outline-none focus:border-violet-500"
           />
 
           {createError && (
-            <p className="df-dialog-error" role="alert">
-              {" "}
+            <p className="mb-4 text-sm text-red-400" role="alert">
               {createError}
             </p>
           )}
 
-          <div className="df-dialog-actions">
+          {/* ACTIONS */}
+          <div className="mt-6 flex justify-end gap-3">
             <button
               type="button"
-              className="df-secondary-button"
-              disabled={isCreating}
-              onClick={() => setIsCreatedOpen(false)}
+              className={secondaryButton}
+              disabled={creating}
+              onClick={() => dialogRef.current?.close()}
             >
               Cancel
             </button>
+
             <button
               type="submit"
-              className="df-primary-button"
-              disabled={isCreating}
+              className={primaryButton}
+              disabled={creating}
             >
-              {isCreating ? "Creating..." : "Create Workspace"}
+              {creating ? "Creating..." : "Create Workspace"}
             </button>
           </div>
         </form>
       </dialog>
-    </DashboardLayout>
+    </div>
   );
 }

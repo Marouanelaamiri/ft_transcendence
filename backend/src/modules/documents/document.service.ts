@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { UserPresence } from '../../../shared/types/shared-websocket-types';
-
+import { ActivityType, type Document } from '@prisma/client';
 @Injectable()
 export class DocumentService {
 	private roomPresences = new Map<string, UserPresence[]>();
@@ -103,12 +103,12 @@ export class DocumentService {
 	async listDocuments(workspaceId: string) {
 		return this.prisma.document.findMany({
 			where: {
-				orgId: workspaceId,
+				workspaceId: workspaceId,
 			},
 			select: {
 				id: true,
 				title: true,
-				orgId: true,
+				workspaceId: true,
 				updatedAt: true,
 			},
 			orderBy: {
@@ -121,13 +121,29 @@ export class DocumentService {
 		userId: string,
 		title: string,
 	) {
-		return this.prisma.document.create({
-			data: {
-				title: title.trim(),
-				content: '',
-				orgId: workspaceId,
-				authorId: userId,
-			},
+		return this.prisma.$transaction(async (tx) => {
+			const document = await tx.document.create({
+				data: {
+					title: title.trim(),
+					content: '',
+					workspaceId: workspaceId,
+					authorId: userId,
+				},
+			});
+
+			await tx.activity.create({
+				data: {
+					type: ActivityType.DOCUMENT_CREATED,
+					actorId: userId,
+					workspaceId: document.workspaceId,
+					documentId: document.id,
+					metadata: {
+						documentTitle: document.title,
+					},
+				},
+			});
+
+			return document;
 		});
 	}
 	async deleteDocument(documentId: string) {
@@ -137,22 +153,90 @@ export class DocumentService {
 			},
 		});
 	}
-	async updateDocumentText(documentId: string, content: string) {
-		return this.prisma.$transaction([
-			this.prisma.document.update({
+	async updateDocumentText(
+		documentId: string,
+		content: string,
+		actorId: string,
+		activityId: string,
+	) {
+		return this.prisma.$transaction(async (tx) => {
+			// A previous attempt may have committed before its response was lost.
+			const recorded = await tx.activity.findUnique({
+				where: { id: activityId },
+				select: { id: true },
+			});
+
+			if (recorded) return; 
+
+			const document = await tx.document.update({
 				where: { id: documentId },
 				data: { content },
-			}),
-			this.prisma.documentRevision.create({
+			});
+
+			const revision = await tx.documentRevision.create({
 				data: { documentId, content },
-			}),
-		]);
+			});
+
+			await tx.activity.create({
+				data: {
+					id: activityId,
+					type: ActivityType.DOCUMENT_EDITED,
+					actorId,
+					workspaceId: document.workspaceId,
+					documentId: document.id,
+					metadata: {
+						revisionId: revision.id,
+						contentLength: content.length,
+					},
+				},
+			});
+		});
 	}
 
-	async updateDocumentTitle(documentId: string, title: string) {
-		return this.prisma.document.update({
-			where: { id: documentId },
-			data: { title },
+	async updateDocumentTitle(
+		documentId: string,
+		title: string,
+		actorId: string,
+	) {
+		return this.prisma.$transaction(async (tx) => {
+			// Keep the previous title consistent during concurrent renames.
+			const [previous] = await tx.$queryRaw<Document[]>`
+      SELECT * FROM "Document"
+      WHERE "id" = ${documentId}
+      FOR UPDATE
+    `;
+
+			if (!previous) {
+				throw new NotFoundException(
+					`Document ${documentId} not found`,
+				);
+			}
+
+			const newTitle = title.trim();
+
+			if (previous.title === newTitle) {
+				return previous;
+			}
+
+			const document = await tx.document.update({
+				where: { id: documentId },
+				data: { title: newTitle },
+			});
+
+			await tx.activity.create({
+				data: {
+					type: ActivityType.DOCUMENT_RENAMED,
+					actorId,
+					workspaceId: document.workspaceId,
+					documentId: document.id,
+					metadata: {
+						oldTitle: previous.title,
+						newTitle: document.title,
+					},
+				},
+			});
+
+			return document;
 		});
 	}
 }

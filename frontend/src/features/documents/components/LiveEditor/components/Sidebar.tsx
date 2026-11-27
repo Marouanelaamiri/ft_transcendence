@@ -1,5 +1,5 @@
 import { useAuth } from '../../../../../context/AuthContext';
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
 	ArrowLeft,
@@ -13,6 +13,7 @@ import {
 	PanelLeftClose,
 } from 'lucide-react';
 import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
+import { forgetRecentDocument, rememberOpenedDocument, renameRecentDocument } from '../../utils/recentDocuments';
 
 import {
 	getDocument,
@@ -28,8 +29,6 @@ import {
 type SidebarProps = {
 	documentId: string;
 	title: string;
-	username: string;
-	isConnected: boolean;
 	isVisible?: boolean;
 	onToggle?: () => void;
 	onCurrentDocumentRenamed?: (title: string) => void;
@@ -153,13 +152,12 @@ const styles: Record<string, CSSProperties> = {
 export function Sidebar({
 	documentId,
 	title,
-	username,
-	isConnected,
 	isVisible = true,
 	onToggle,
 	onCurrentDocumentRenamed,
 }: SidebarProps) {
-	const { accessToken } = useAuth();
+	const { accessToken, user } = useAuth();
+	const userId = user?.id;
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -177,6 +175,9 @@ export function Sidebar({
 
 	const [renamingId, setRenamingId] = useState<string | null>(null);
 	const [renameTitle, setRenameTitle] = useState('');
+	const [documentToDelete, setDocumentToDelete] = useState<DocumentSummary | null>(null);
+	const [deleteError, setDeleteError] = useState('');
+	const deleteDialogRef = useRef<HTMLDialogElement>(null);
 
 	const canEdit = role === 'ADMIN' || role === 'EDITOR';
 	const canDelete = role === 'ADMIN';
@@ -194,14 +195,17 @@ export function Sidebar({
 		async function load() {
 			try {
 				const current = await getDocument(documentId, accessToken);
+				if (!active) return;
+				if (userId) rememberOpenedDocument(userId, current);
+
 				const [docs, userRole] = await Promise.all([
-					listDocuments(current.orgId, accessToken),
-					getWorkspaceRole(current.orgId, accessToken),
+					listDocuments(current.workspaceId, accessToken),
+					getWorkspaceRole(current.workspaceId, accessToken),
 				]);
 
 				if (!active) return;
 
-				setWorkspaceId(current.orgId);
+				setWorkspaceId(current.workspaceId);
 				setDocuments(docs);
 				setRole(userRole);
 			} catch (err) {
@@ -220,13 +224,13 @@ export function Sidebar({
 		return () => {
 			active = false;
 		};
-	}, [documentId, accessToken]);
+	}, [documentId, accessToken, userId]);
 
 	function openDocument(id: string) {
 		if (id === documentId) return;
 
 		navigate({
-			pathname: `/document/${id}`,
+			pathname: `/workspace/document/${id}`,
 			search: location.search,
 		});
 	}
@@ -266,6 +270,7 @@ export function Sidebar({
 
 		try {
 			const updated = await renameDocument(document.id, name, accessToken);
+			if (userId) renameRecentDocument(userId, updated);
 
 			setDocuments((previous) =>
 				previous.map((item) =>
@@ -285,23 +290,30 @@ export function Sidebar({
 		}
 	}
 
-	async function handleDelete(document: DocumentSummary) {
+	function requestDelete(document: DocumentSummary) {
 		if (!canDelete || busy) return;
+		setDeleteError('');
+		setDocumentToDelete(document);
+		deleteDialogRef.current?.showModal();
+	}
 
-		if (!window.confirm(`Delete "${document.title}" permanently?`)) {
-			return;
-		}
+	async function handleDelete() {
+		const document = documentToDelete;
+		if (!document || !canDelete || busy) return;
 
 		setBusy(true);
 		setError('');
+		setDeleteError('');
 
 		try {
 			await deleteDocument(document.id, accessToken);
+			if (userId) forgetRecentDocument(userId, document.id);
 			const remaining = documents.filter(
 				(item) => item.id !== document.id
 			);
 
 			setDocuments(remaining);
+			deleteDialogRef.current?.close();
 
 			if (document.id === documentId) {
 				if (remaining.length > 0) {
@@ -311,7 +323,7 @@ export function Sidebar({
 				}
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Deletion failed');
+			setDeleteError(err instanceof Error ? err.message : 'Deletion failed');
 		} finally {
 			setBusy(false);
 		}
@@ -326,10 +338,7 @@ export function Sidebar({
 			style={{ ...styles.sidebar, display: isVisible ? 'flex' : 'none' }}>
 			{/* Header */}
 			<div style={styles.header}>
-				<div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-					<span style={styles.badge}>DF</span>
-					<span>DocFlow</span>
-				</div>
+				<span>Documents</span>
 				{onToggle && (
 					<button type="button" className="docflow-panel-toggle" style={panelToggleStyle}
 						onClick={onToggle} aria-label="Hide document sidebar" title="Hide document sidebar"
@@ -527,7 +536,7 @@ export function Sidebar({
 										}}
 										onClick={() => openDocument(document.id)}
 									>
-										<FileText size={15} />
+										<FileText size={15} style={{ flexShrink: 0 }} aria-hidden="true" />
 										<span style={{
 											overflow: 'hidden',
 											textOverflow: 'ellipsis',
@@ -560,7 +569,7 @@ export function Sidebar({
 											disabled={busy}
 											title="Delete"
 											aria-label={`Delete ${document.title}`}
-											onClick={() => void handleDelete(document)}
+											onClick={() => requestDelete(document)}
 										>
 											<Trash2 size={14} />
 										</button>
@@ -571,25 +580,32 @@ export function Sidebar({
 					);
 				})}
 			</div>
-
-			{/* User and Connection Status */}
-			<div style={styles.footer}>
-				<div style={{ minWidth: 0, overflow: 'hidden' }}>
-					<strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{username}</strong>
-					<div style={{ color: editorTheme.muted, fontSize: 11 }}>
-						{role ?? 'Workspace member'}
-					</div>
+			<dialog
+				ref={deleteDialogRef}
+				aria-labelledby="docflow-delete-title"
+				aria-describedby="docflow-delete-description"
+				onCancel={(event) => { if (busy) event.preventDefault(); }}
+				onClose={() => { setDocumentToDelete(null); setDeleteError(''); }}
+				className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-[#354151] bg-[#192029] p-5 text-[#F2F3F7] shadow-xl backdrop:bg-black/65"
+			>
+				<h2 id="docflow-delete-title" className="text-lg font-semibold">Delete document?</h2>
+				<p id="docflow-delete-description" className="mt-2 text-sm text-[#ABB7C9] [overflow-wrap:anywhere]">
+					<strong className="text-[#F2F3F7]">{documentToDelete?.title}</strong> will be permanently deleted.
+				</p>
+				{deleteError && <p role="alert" className="mt-3 text-sm text-[#FFB0BC]">{deleteError}</p>}
+				<div className="mt-5 flex justify-end gap-2">
+					<button type="button" autoFocus disabled={busy}
+						className="rounded-md border border-[#354151] px-3 py-2 text-sm disabled:opacity-50"
+						onClick={() => deleteDialogRef.current?.close()}>
+						Cancel
+					</button>
+					<button type="button" disabled={busy || !canDelete || !documentToDelete}
+						className="rounded-md bg-[#A72D43] px-3 py-2 text-sm font-semibold text-white hover:enabled:bg-[#BA3850] disabled:opacity-50"
+						onClick={() => void handleDelete()}>
+						{busy ? 'Deleting…' : 'Delete document'}
+					</button>
 				</div>
-
-				<span style={{
-					fontSize: 11,
-					flexShrink: 0,
-					color: isConnected ? '#8cddb5' : '#ff777c',
-				}}>
-					{isConnected ? 'Online' : 'Offline'}
-				</span>
-			</div>
+			</dialog>
 		</aside>
 	);
 }
-
