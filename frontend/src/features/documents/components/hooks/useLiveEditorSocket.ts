@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Socket } from 'socket.io-client';
+import { renameRecentDocument } from '../utils/recentDocuments';
 
 import {
 	AIStreamChunkPayload,
@@ -259,6 +260,7 @@ export function useLiveEditorSocket({
 		};
 
 		const handleRenameSync = (newTitle: string) => {
+			if (userId) renameRecentDocument(userId, { id: documentId, title: newTitle });
 			if (onTitleChange) {
 				onTitleChange(newTitle);
 			}
