@@ -54,7 +54,6 @@ type ActiveAiRequest = {
 	client: DocumentSocket;
 	userId: string;
 	documentId: string;
-	requestId: string;
 	controller: AbortController;
 	timer?: NodeJS.Timeout;
 };
@@ -453,7 +452,7 @@ export class DocumentGateway
 		client.to(documentId).emit('doc:sync', safePayload);
 
 		// 6. Save to PostgreSQL after 2 seconds of inactivity
-		if (changes?.text) this.scheduleSave(documentId, 2000);
+		this.scheduleSave(documentId, 2000);
 	}
 
 	private scheduleSave(documentId: string, delay: number) {
@@ -630,7 +629,7 @@ export class DocumentGateway
 			return;
 		}
 		const job: ActiveAiRequest = {
-			client, userId: user.id, documentId, requestId,
+			client, userId: user.id, documentId,
 			controller: new AbortController(),
 		};
 		this.activeAiRequests.set(user.id, job);
@@ -680,11 +679,29 @@ export class DocumentGateway
 
 			// 5. Moderate all AI prompts before sending them to Gemini.
 			stage = 'moderation';
-			const result = await this.moderationService.check(prompt, job.controller.signal);
+
+			const moderationStarted = Date.now();
+
+			const result = await this.moderationService.check(
+				prompt,
+				job.controller.signal,
+			);
+
+			console.log(
+				`[AI timing] Moderation: ${Date.now() - moderationStarted} ms`,
+			);
+
 			if (!this.isActiveAiRequest(job)) return;
-			console.log(`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`);
+
+			console.log(
+				`[Moderation] Category: ${result.category}, Score: ${result.score.toFixed(3)}`,
+			);
+
 			if (result.blocked) {
-				replyError('MODERATION_BLOCKED', 'Your prompt was blocked by AI content moderation.');
+				replyError(
+					'MODERATION_BLOCKED',
+					'Your prompt was blocked by AI content moderation.',
+				);
 				// Stop here. Do not send the prompt to Gemini.
 				return;
 			}
