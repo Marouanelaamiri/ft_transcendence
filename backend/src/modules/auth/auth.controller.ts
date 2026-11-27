@@ -16,10 +16,12 @@ import { ChangePasswordDto } from "./dto/changePassword.dto";
 import { VerifyTwoFactorDto } from "./dto/verifyTwoFactor.dto";
 import { ForgotPasswordDto } from "./dto/forgotPassword.dto";
 import { ResetPasswordDto } from "./dto/resetPassword.dto";
+import { ResendVerificationDto } from "./dto/resend-verification.dto";
 
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { SkipThrottle, Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { CurrentUser } from "src/common/decorators/current-user.decorator";
+import { VerifyEmailDto } from "./dto/verifyEmail.dto";
 
 @Controller("auth")
 @UseGuards(ThrottlerGuard)
@@ -67,14 +69,20 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("2fa/disable")
-  disableTwoFactor(@CurrentUser("userId") userId: string, @Body() dto: VerifyTwoFactorDto) {
+  disableTwoFactor(
+    @CurrentUser("userId") userId: string,
+    @Body() dto: VerifyTwoFactorDto,
+  ) {
     return this.authService.disableTwoFactor(userId, dto.code);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("change-password")
-  changePassword(@CurrentUser("userId") userId: string, @Body() dto: ChangePasswordDto) {
+  changePassword(
+    @CurrentUser("userId") userId: string,
+    @Body() dto: ChangePasswordDto,
+  ) {
     return this.authService.changePassword(
       userId,
       dto.currentPassword,
@@ -94,5 +102,19 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.newPassword);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("verify-email")
+  @HttpCode(HttpStatus.OK)
+  verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.authService.verifyEmail(dto.token);
+  }
+
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post("resend-verification")
+  @HttpCode(HttpStatus.OK)
+  resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.authService.resendVerification(dto.email);
   }
 }

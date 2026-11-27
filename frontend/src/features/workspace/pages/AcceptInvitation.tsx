@@ -1,445 +1,328 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Mail } from "lucide-react";
 import { API_BASE_URL } from "../config/api";
 import { useAuth } from "../../../context/AuthContext";
 
-import "./AcceptInvitation.css";
-
-type InvitationPreview = {
+type Invitation = {
   workspaceName: string;
   role: "ADMIN" | "EDITOR" | "VIEWER";
   expiresAt: string;
 };
 
-type AcceptStatus =
+type Status =
   | "idle"
-  | "loading"
+  | "accepting"
   | "declining"
-  | "success"
+  | "accepted"
   | "declined"
-  | "unauthorized"
   | "error";
 
-type AcceptResponse = {
-  message?: string | string[];
-  membership?: {
-    workspaceId: string;
-  };
-};
+const primaryButton =
+  "flex w-full items-center justify-center rounded-lg bg-[#7048FF] p-3 text-sm font-semibold text-white hover:bg-[#8059FF] disabled:opacity-50 cursor-pointer";
 
-function getErrorMessage(data: AcceptResponse, fallback: string) {
-  if (Array.isArray(data.message)) {
-    return data.message.join(", ");
-  }
+const secondaryButton =
+  "mt-3 w-full rounded-lg border border-[#354151] p-3 text-sm text-gray-400 hover:bg-[#202936] disabled:opacity-50 cursor-pointer";
 
-  return typeof data.message === "string" ? data.message : fallback;
-}
+const rowStyle = "flex justify-between gap-4 border-b border-[#26303D] py-3";
 
 export default function AcceptInvitation() {
   const { token } = useParams();
-  const [preview, setPreview] = useState<InvitationPreview | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(true);
-  const [previewError, setPreviewError] = useState("");
-
-  const [status, setStatus] = useState<AcceptStatus>("idle");
-  const [message, setMessage] = useState("");
-  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
-
   const navigate = useNavigate();
   const { isAuthenticated, accessToken, user, logout } = useAuth();
-  const loginPath = token
-    ? `/login?next=${encodeURIComponent(
-        `/workspace/invitations/${token}/accept`,
-      )}`
-    : "/login";
 
-  const [isRecipient, setIsRecipient] = useState<boolean | null>(null);
-  const [recipientCheckError, setRecipientCheckError] = useState<string | null>(
-    null,
-  );
+  const [invitation, setInvitation] = useState<Invitation | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const [accessError, setAccessError] = useState("");
+  const [status , setStatus] = useState<Status>("idle");
+  const [message, setMessage] = useState("");
+  const [workspaceId, setWorkspaceId] = useState("");
 
-  // am gonna load invitation details without accepting it
+  const loginPath = `/login?next=${encodeURIComponent(
+    `/workspace/invitations/${token}/accept`
+  )}`;
+
+  const busy = status === "accepting" || status === "declining";
+  const finished = status === "accepted" || status === "declined";
+
   useEffect(() => {
-    if (!token) {
-      setPreviewLoading(false);
-      setPreviewError("Invalid invitation token.");
-      return;
-    }
-
     const controller = new AbortController();
 
-    async function loadInvitation() {
-      setPreviewLoading(true);
-      setPreviewError("");
-      setPreview(null);
+    async function load() {
+      setLoading(true);
+      setInvitation(null);
+      setMessage("");
+
+      if (!token) {
+        setMessage("Invalid invitation link.");
+        setLoading(false);
+        return;
+      }
 
       try {
-        const response = await fetch(
+        const res = await fetch(
           `${API_BASE_URL}/workspace/invitations/${token}/preview`,
-          { signal: controller.signal },
+          { signal: controller.signal }
         );
-        const data = await response.json().catch(() => ({}));
 
-        if (!response.ok) {
-          throw new Error(
-            getErrorMessage(data, "Failed to load invitation details."),
-          );
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error("Invitation not found or expired.");
         }
 
         if (
           typeof data.workspaceName !== "string" ||
-          typeof data.role !== "string" ||
+          !["ADMIN", "EDITOR", "VIEWER"].includes(data.role) ||
           typeof data.expiresAt !== "string"
         ) {
-          throw new Error("Invalid invitation data.");
+          throw new Error("Invalid invitation details.");
         }
+
         if (!controller.signal.aborted) {
-          setPreview(data as InvitationPreview);
+          setInvitation(data);
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          setPreviewError(
-            error instanceof Error ? error.message : "Something went wrong.",
+          setMessage(
+            error instanceof Error ? error.message : "Failed to load invitation."
           );
         }
       } finally {
-        if (!controller.signal.aborted) {
-          setPreviewLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
-    void loadInvitation();
 
-    return () => {
-      controller.abort();
-    };
+    void load();
+    return () => controller.abort();
   }, [token]);
 
   useEffect(() => {
-    if (!token || !isAuthenticated || !accessToken) {
-      setIsRecipient(null);
+    if (!token || !accessToken || !isAuthenticated) {
+      setAllowed(null);
       return;
     }
-    let active = true;
-    setIsRecipient(null);
-    setRecipientCheckError(null);
 
-    async function checkRecipient() {
+    const controller = new AbortController();
+    setAllowed(null);
+    setAccessError("");
+
+    async function check() {
       try {
-        const response = await fetch(
+        const res = await fetch(
           `${API_BASE_URL}/workspace/invitations/${token}/eligibility`,
           {
-            method: "GET",
-            headers: {
-              authorization: `Bearer ${accessToken}`,
-            },
-          },
+            headers: { Authorization: `Bearer ${accessToken}` },
+            signal: controller.signal,
+          }
         );
 
-        if (response.status == 403){
-            if (active){
-                setIsRecipient(false);
-                setRecipientCheckError("");
-            }
-            return;
+        if (res.status === 403) {
+          if (!controller.signal.aborted) setAllowed(false);
+          return;
         }
 
-        if (!response.ok) {
-          throw new Error("Failed to verify invitation recipient");
-        }
+        if (!res.ok) throw new Error("Failed to verify invitation access.");
 
-        const data = await response.json();
+        const data = await res.json();
 
         if (typeof data.isRecipient !== "boolean") {
-          throw new Error("Invalid response from response");
+          throw new Error("Invalid eligibility response.");
         }
-        if (active) {
-          setIsRecipient(data.isRecipient);
-        }
+
+        if (!controller.signal.aborted) setAllowed(data.isRecipient);
       } catch (error) {
-        if (active) {
-          setRecipientCheckError(
-            error instanceof Error ? error.message : "Verification failed",
+        if (!controller.signal.aborted) {
+          setAccessError(
+            error instanceof Error ? error.message : "Verification failed."
           );
         }
       }
     }
-    void checkRecipient();
-    return () => {
-      active = false;
-    };
-  }, [token, isAuthenticated, accessToken]);
 
-  async function handleAcceptInvitation() {
-    if (
-      !token ||
-      !isAuthenticated ||
-      !accessToken ||
-      status === "loading" ||
-      status === "success"
-    )
-      return;
+    void check();
+    return () => controller.abort();
+  }, [token, accessToken, isAuthenticated]);
 
-    setStatus("loading");
+  async function handleAction(action: "accept" | "decline") {
+    if (!token || !accessToken || !isAuthenticated || allowed !== true || busy || finished) return;
+
+    setStatus(action === "accept" ? "accepting" : "declining");
     setMessage("");
 
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/workspace/invitations/${token}/accept`,
+      const res = await fetch(
+        `${API_BASE_URL}/workspace/invitations/${token}/${action}`,
         {
           method: "POST",
-          headers: {
-            authorization: `Bearer ${accessToken}`,
-          },
-        },
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
       );
 
-      const data: AcceptResponse = await response.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
 
-      if (!response.ok) {
-        if (response.status === 403) {
-          setStatus("unauthorized");
-          setMessage(
-            "This invitation was sent to a different email address. Please sign in with the invited account.",
-          );
-          return;
-        }
+      if (res.status === 403) {
+        setAllowed(false);
+        setStatus("idle");
+        return;
+      }
+
+      if (!res.ok) {
+        const error = Array.isArray(data.message)
+          ? data.message.join(", ")
+          : data.message;
+
         throw new Error(
-          Array.isArray(data.message)
-            ? data.message.join(", ")
-            : typeof data.message === "string"
-              ? data.message
-              : `Failed to accept invitation`,
+          typeof error === "string" ? error : `Failed to ${action} invitation.`
         );
       }
 
-      setWorkspaceId(data.membership?.workspaceId || null);
-      setStatus("success");
-      setMessage("Invitation accepted successfully!");
+      if (action === "accept") {
+        setWorkspaceId(data.membership?.workspaceId ?? "");
+      }
+
+      setStatus(action === "accept" ? "accepted" : "declined");
+      setMessage(`Invitation ${action === "accept" ? "accepted" : "declined"} successfully.`);
     } catch (error) {
       setStatus("error");
       setMessage(
-        error instanceof Error ? error.message : "Something went wrong.",
+        error instanceof Error ? error.message : "Something went wrong."
       );
     }
   }
 
-  async function handleDeclineInvitation() {
-    if (
-      !token ||
-      !isAuthenticated ||
-      !accessToken ||
-      status === "loading" ||
-      status === "declining" ||
-      status === "declined"
-    )
-      return;
-
-    setStatus("declining");
-    setMessage("");
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/workspace/invitations/${token}/decline`,
-        {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${accessToken}`,
-          },
-        },
-      );
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        if (response.status === 403) {
-          setStatus("unauthorized");
-          setMessage(
-            "This invitation was sent to a different email address. Please sign in with the invited account.",
-          );
-          return;
-        }
-        throw new Error(
-          typeof data.message === "string"
-            ? data.message
-            : `Failed to decline invitation`,
-        );
-      }
-
-      setStatus("declined");
-      setMessage("Invitation declined successfully.");
-    } catch (error) {
-      setStatus("error");
-      setMessage(
-        error instanceof Error ? error.message : "Something went wrong.",
-      );
-    }
+  function switchAccount() {
+    logout();
+    navigate(loginPath);
   }
+
   return (
-    <main className="df-accept-page">
-      <section className="df-accept-card">
-        <div className="df-accept-icon" aria-hidden="true">
-          ✉
+    <main className="flex min-h-screen items-center justify-center bg-[#0D1117] p-4 text-white">
+      <section className="w-full max-w-[480px] rounded-2xl border border-[#354151] bg-[#151D26] p-6 text-center">
+
+        <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-[#30265C] text-[#C6B2FF]">
+          <Mail size={28} />
         </div>
 
-        {status === "success" ? (
+        {finished ? (
           <>
-            <h1>You're part of the team!</h1>
-            <p className="df-accept-description">
-              You have joined {preview?.workspaceName ?? "the workspace"}.
+            <h1 className="mb-3 text-2xl font-bold">
+              {status === "accepted" ? "You're part of the team!" : "Invitation Declined"}
+            </h1>
+
+            <p className="mb-6 text-sm text-gray-400">
+              {status === "accepted" ? "You joined" : "You declined"}{" "}
+              {invitation?.workspaceName ?? "the workspace"}.
             </p>
 
-            <p className="df-accept-success" role="status">
+            <p className="mb-4 text-sm text-green-400" role="status">
               {message}
             </p>
 
             <Link
-              className="df-accept-primary"
-              to={workspaceId ? `/workspace/${workspaceId}` : "/workspace"}
+              className={primaryButton}
+              to={workspaceId && status === "accepted"
+                ? `/workspace/${workspaceId}`
+                : "/workspace"}
             >
-              Go to Workspace →
-            </Link>
-          </>
-        ) : status === "declined" ? (
-          <>
-            <h1>Invitation Declined</h1>
-            <p className="df-accept-description">
-              You have declined the invitation to join{" "}
-              <strong>{preview?.workspaceName ?? "the workspace"}</strong>.
-            </p>
-            <p className="df-accept-success" role="status">
-              {message}
-            </p>
-
-            <Link className="df-accept-primary" to="/workspace">
-              Go to Workspace →
+              Go to Workspace
             </Link>
           </>
         ) : (
           <>
-            <h1>You're invited!</h1>
+            <h1 className="mb-3 text-2xl font-bold">You're invited!</h1>
 
-            <p className="df-accept-description">
+            <p className="mb-6 text-sm text-gray-400">
               You've been invited to collaborate in a DocFlow workspace.
             </p>
 
-            {previewLoading && (
-              <p role="status" className="df-accept-muted">
-                Loading invitation...
-              </p>
-            )}
+            {loading && <p className="text-sm text-gray-400">Loading invitation...</p>}
 
-            {previewError && (
-              <p style={{ color: "#FF777C" }} role="alert">
-                {previewError}
-              </p>
-            )}
-
-            {preview && !previewLoading && (
+            {invitation && !loading && (
               <>
-                <div className="df-accept-details">
-                  <div className="df-accept-detail-row">
-                    <span>Workspace</span>
-                    <strong>{preview.workspaceName}</strong>
+                {/* Invitation details */}
+                <div className="mb-6 rounded-lg border border-[#26303D] bg-[#111820] p-4 text-left text-sm">
+
+                  <div className={rowStyle}>
+                    <span className="text-gray-400">Workspace</span>
+                    <strong className="min-w-0 break-words text-right">
+                      {invitation.workspaceName}
+                    </strong>
                   </div>
 
-                  <div className="df-accept-detail-row">
-                    <span>Your role</span>
-                    <strong className="df-accept-role">{preview.role}</strong>
+                  <div className={rowStyle}>
+                    <span className="text-gray-400">Role</span>
+                    <span className="rounded-md bg-[#30265C] px-3 py-1 text-xs text-[#C6B2FF]">
+                      {invitation.role}
+                    </span>
                   </div>
 
-                  <div className="df-accept-detail-row">
-                    <span>Expires</span>
-                    <strong>
-                      {new Date(preview.expiresAt).toLocaleString()}
+                  <div className="flex justify-between gap-4 pt-3">
+                    <span className="text-gray-400">Expires</span>
+                    <strong className="text-right">
+                      {new Date(invitation.expiresAt).toLocaleString()}
                     </strong>
                   </div>
                 </div>
 
                 {!isAuthenticated || !accessToken ? (
                   <>
-                    <p className="df-accept-description">
-                      Sign in with the invited account to response.
+                    <p className="mb-4 text-sm text-gray-400">
+                      Sign in with the invited account to continue.
                     </p>
-
-                    <Link className="df-accept-primary" to={loginPath}>
-                      Sign In to continue
+                    <Link className={primaryButton} to={loginPath}>
+                      Sign In
                     </Link>
                   </>
+                ) : allowed === false ? (
+                  <>
+                    <p className="mb-4 text-sm text-red-400" role="alert">
+                      This invitation belongs to another email address.
+                    </p>
+                    <button className={primaryButton} onClick={switchAccount}>
+                      Use another account
+                    </button>
+                  </>
+                ) : allowed === null ? (
+                  <p className="text-sm text-gray-400" role="status">
+                    {accessError || "Checking invitation access..."}
+                  </p>
                 ) : (
                   <>
-                    <p className="df-accept-description">
+                    <p className="mb-4 text-sm text-gray-400">
                       Signed in as <strong>{user?.email}</strong>
                     </p>
-                    {status === "unauthorized" || isRecipient === false ? (
-                      <>
-                        <p className="df-accept-error" role="alert">
-                          This invitation was sent to a different email address.
-                          Please sign in with the invited account.
-                        </p>
 
-                        <button
-                          type="button"
-                          className="df-accept-primary"
-                          onClick={() => {
-                            logout();
-                            navigate(loginPath);
-                          }}
-                        >
-                          Use another email
-                        </button>
-                      </>
-                    ) : isRecipient === null ? (
-                     <p className="df-accept-muted" role="status">
-                        {recipientCheckError || "Checking invitation access..."}
-                    </p>
-                    ) : (
-                      <>
-                        <button
-                          className="df-accept-primary"
-                          type="button"
-                          onClick={() => void handleAcceptInvitation()}
-                          disabled={
-                            status === "loading" || status === "declining"
-                          }
-                        >
-                          {status === "loading"
-                            ? "Accepting..."
-                            : "Accept Invitation"}
-                        </button>
+                    <button
+                      className={primaryButton}
+                      disabled={busy}
+                      onClick={() => void handleAction("accept")}
+                    >
+                      {status === "accepting" ? "Accepting..." : "Accept Invitation"}
+                    </button>
 
-                        <button
-                          type="button"
-                          className="df-accept-decline"
-                          onClick={() => void handleDeclineInvitation()}
-                          disabled={
-                            status === "loading" || status === "declining"
-                          }
-                        >
-                          {status === "declining"
-                            ? "Declining..."
-                            : "Decline Invitation"}
-                        </button>
+                    <button
+                      className={secondaryButton}
+                      disabled={busy}
+                      onClick={() => void handleAction("decline")}
+                    >
+                      {status === "declining" ? "Declining..." : "Decline Invitation"}
+                    </button>
 
-                        <button
-                          type="button"
-                          className="df-accept-decline"
-                          onClick={() => {
-                            logout();
-                            navigate(loginPath);
-                          }}
-                        >
-                          Sign in with another account
-                        </button>
-                      </>
-                    )}
+                    <button className={secondaryButton} onClick={switchAccount} disabled={busy}>
+                      Use another account
+                    </button>
                   </>
                 )}
-                {status === "error" && (
-                  <p className="df-accept-error" role="alert">
-                    {message}
-                  </p>
-                )}
               </>
+            )}
+
+            {message && (
+              <p className="mt-4 text-sm text-red-400" role="alert">
+                {message}
+              </p>
             )}
           </>
         )}

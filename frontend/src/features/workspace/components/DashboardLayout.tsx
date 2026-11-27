@@ -1,27 +1,38 @@
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 import DashboardTopbar from "./DashboardTopbar";
-import { Outlet, useMatch } from "react-router-dom";
+import { Pathname, useLocation, Outlet} from "react-router";
 
 export default function DashboardLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const isEditor = Boolean(useMatch("/workspace/document/:documentId"));
+  const [pageName, setPageName] = useState("");
+  const [sectionName, setSectionName] = useState("");
+
+  const { pathname } = useLocation();
+
+  let defaultPage = "My Workspaces";
+
+  if (pathname === "/messages") {
+    defaultPage = "Messages";
+  } else if (pathname === "/notifications") {
+    defaultPage = "Notifications";
+  } else if (pathname === "/account/settings") {
+    defaultPage = "Account Settings";
+  }
+
   return (
     <div
       className={`
-          relative flex w-full overflow-hidden
+          flex h-screen w-full overflow-hidden
           bg-[#0D1117] text-[#F2F3F7] font-[system-ui]
           max-[900px]:flex-col
-          ${isEditor
-            ? "h-dvh"
-            : "h-screen max-[900px]:h-auto max-[900px]:min-h-dvh max-[900px]:overflow-visible"}
-          dashboard-layout
-          ${isSidebarOpen ? "mobile-sidebar-open" : ""}
+          max-[900px]:h-auto
+          max-[900px]:min-h-dvh
+          max-[900px]:overflow-visible
         `}
     >
       <div
-        className={`shrink-0 max-[900px]:hidden
-          ${isEditor ? "max-[900px]:absolute max-[900px]:inset-x-0 max-[900px]:top-12 max-[900px]:bottom-0 max-[900px]:z-[110] max-[900px]:overflow-y-auto max-[900px]:bg-[#111820]" : ""}
+        className={`max-[900px]:hidden
           ${isSidebarOpen ? "max-[900px]:!flex" : ""}`}
       >
         <Sidebar
@@ -32,23 +43,35 @@ export default function DashboardLayout() {
       </div>
 
       <div
-        className={`flex flex-1 flex-col min-w-0 min-h-0 max-[900px]:w-full
-          ${isEditor ? "" : "h-full max-[900px]:h-auto max-[900px]:flex-none max-[900px]:overflow-visible"}`}
+        className="
+        flex flex-1 flex-col min-w-0 min-h-0 h-full
+        max-[900px]:w-full
+        max-[900px]:h-auto
+        max-[900px]:flex-none
+        max-[900px]:overflow-visible
+      "
       >
-        <div className="shrink-0">
-          <DashboardTopbar
-            isSidebarOpen={isSidebarOpen}
-            onToggleSidebar={() => setIsSidebarOpen((current) => !current)}
-          />
-        </div>
+        <DashboardTopbar
+          isSidebarOpen={isSidebarOpen}
+          onToggleSidebar={() => setIsSidebarOpen((current) => !current)}
+          pageName={pageName || defaultPage}
+          sectionName={sectionName}
+        />
+
         <main
-          className={`dashboard-content flex-1 min-w-0 min-h-0 bg-[#0D1117] max-[900px]:w-full
-            ${isEditor
-              ? "flex overflow-hidden"
-              : "p-6 overflow-y-auto overflow-x-hidden max-[900px]:h-auto max-[900px]:flex-none max-[900px]:px-4 max-[900px]:py-5 max-[900px]:overflow-visible"}
-            ${isEditor && isSidebarOpen ? "max-[900px]:invisible" : ""}`}
+          className="
+          dashboard-content flex-1 min-w-0 min-h-0 p-6
+          bg-[#0D1117]
+          overflow-y-auto overflow-x-hidden
+          max-[900px]:w-full
+          max-[900px]:h-auto
+          max-[900px]:flex-none
+          max-[900px]:px-4
+          max-[900px]:py-5
+          max-[900px]:overflow-visible
+        "
         >
-          <Outlet />
+          <Outlet context={{ setPageName, setSectionName }} />
         </main>
       </div>
     </div>
