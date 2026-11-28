@@ -168,11 +168,11 @@ export class WorkspaceService {
 
     return this.prisma.$transaction(async (tx) => {
       //  Delete all memberships associated with the workspace
-      await tx.message.deleteMany({
-        where: {
-          workspaceId: id,
-        },
-      });
+      // await tx.message.deleteMany({
+      //   where: {
+      //     workspaceId: id,
+      //   },
+      // });
       await tx.document.deleteMany({
         where: {
           workspaceId: id,

@@ -2,9 +2,7 @@
 /** @jsx React.createElement */
 /** @jsxFrag React.Fragment */
 
-//need some changes after person4 finish authentication and authorization
-
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
 import { useLiveEditorSocket } from '../hooks/useLiveEditorSocket';
@@ -13,7 +11,8 @@ import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
 import { editorTheme } from '../utils/editorTheme';
 import { useAuth } from '../../../../context/AuthContext';
-import AppSidebar from '../../../workspace/components/Sidebar';
+
+const NARROW_EDITOR = '(max-width: 1100px)';
 
 export default function LiveEditor() {
 	const {
@@ -42,6 +41,7 @@ export default function LiveEditor() {
 		activeUsers,
 		aiResponse,
 		isAiStreaming,
+		isInlineAiStreaming,
 		systemAlert,
 		textareaRef,
 		handleEditorChange,
@@ -68,69 +68,77 @@ export default function LiveEditor() {
 		updateDocumentTitle(newTitle);
 	};
 
-	// Sidebar visibility and hover states
-	const [isAiSidebarVisible, setIsAiSidebarVisible] = useState<boolean>(true);
-	const [isDocumentSidebarVisible, setIsDocumentSidebarVisible] = useState<boolean>(true);
+	// Keep desktop visibility preferences separate from temporary narrow-window panels.
+	const [isNarrow, setIsNarrow] = useState(() => window.matchMedia(NARROW_EDITOR).matches);
+	const [showDesktopAi, setShowDesktopAi] = useState(true);
+	const [showDesktopDocuments, setShowDesktopDocuments] = useState(true);
+	const [narrowPanel, setNarrowPanel] = useState<'documents' | 'ai' | null>(null);
+
+	useEffect(() => {
+		const mediaQuery = window.matchMedia(NARROW_EDITOR);
+		const update = () => {
+			setIsNarrow(mediaQuery.matches);
+			setNarrowPanel(null);
+		};
+		mediaQuery.addEventListener('change', update);
+		return () => mediaQuery.removeEventListener('change', update);
+	}, []);
+
+	useEffect(() => setNarrowPanel(null), [activeDocumentId]);
+
+	const isAiSidebarVisible = isNarrow ? narrowPanel === 'ai' : showDesktopAi;
+	const isDocumentSidebarVisible = isNarrow ? narrowPanel === 'documents' : showDesktopDocuments;
+	const toggleAiSidebar = () => {
+		if (isNarrow) setNarrowPanel(current => current === 'ai' ? null : 'ai');
+		else setShowDesktopAi(visible => !visible);
+	};
+	const toggleDocumentSidebar = () => {
+		if (isNarrow) setNarrowPanel(current => current === 'documents' ? null : 'documents');
+		else setShowDesktopDocuments(visible => !visible);
+	};
 
 	const containerStyle: React.CSSProperties = {
 		display: 'flex',
-		height: '100dvh',
-		width: '100vw',
+		flex: 1,
+		height: '100%',
+		width: '100%',
+		minHeight: 0,
+		minWidth: 0,
 		backgroundColor: editorTheme.background,
 		color: editorTheme.text,
+		colorScheme: 'dark',
 		fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
 		overflow: 'hidden',
 		position: 'relative',
 	};
-
-	const globalResetCss = `
-    html, body, #root {
-      margin: 0 !important;
-      padding: 0 !important;
-      background-color: ${editorTheme.background} !important;
-      overflow: hidden !important;
-      height: 100% !important;
-      width: 100% !important;
+	const editorCss = `
+    .docflow-editor * {
+      scrollbar-color: #465169 transparent;
+      scrollbar-width: thin;
     }
     .docflow-editor button:focus-visible {
-      outline: 2px solid ${editorTheme.accent}; outline-offset: 3px;
+      outline: 2px solid ${editorTheme.accent};
+      outline-offset: 3px;
     }
     .docflow-editor .docflow-panel-toggle:hover {
       background: ${editorTheme.surface} !important;
       color: ${editorTheme.text} !important;
     }
-	  .docflow-editor > .dashboard-sidebar {
-  flex: 0 0 200px;
-  width: 200px;
-  height: 100%;
-  min-height: 0;
-  border-right: 1px solid #2a323d;
-}
-
-.docflow-editor > .dashboard-sidebar .df-sidebar-close {
-  display: none;
-}
-  .docflow-editor > .dashboard-sidebar {
-  background: ${editorTheme.background};
-  padding: 0 12px 0;
-  gap: 20px;
-  border-right: 1px solid ${editorTheme.border};
-}
-
-.docflow-editor > .dashboard-sidebar > .df-brand {
-  height: ${editorTheme.headerHeight}px;
-  min-height: ${editorTheme.headerHeight}px;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  margin: 0 -12px;
-  padding: 0 16px;
-  border-bottom: 1px solid ${editorTheme.border};
-}
+    @media ${NARROW_EDITOR} {
+      .docflow-editor > aside {
+        position: absolute !important;
+        inset-block: 0;
+        z-index: 105;
+        max-width: calc(100% - 24px);
+      }
+      .docflow-editor > #docflow-document-sidebar { left: 0; }
+      .docflow-editor > #docflow-ai-sidebar { right: 0; }
+    }
   `;
 
 	return (
 		<div className="docflow-editor" style={containerStyle}>
-			<style dangerouslySetInnerHTML={{ __html: globalResetCss }} />
+			<style>{editorCss}</style>
 			{connectionError && (
 				<div
 					role="alert"
@@ -189,19 +197,17 @@ export default function LiveEditor() {
 
 			<Sidebar
 				isVisible={isDocumentSidebarVisible}
-				onToggle={() => setIsDocumentSidebarVisible(visible => !visible)}
+				onToggle={toggleDocumentSidebar}
 				documentId={activeDocumentId}
 				title={title}
-				username={activeUsername}
-				isConnected={isConnected}
 				onCurrentDocumentRenamed={setTitle}
 			/>
 
 			<EditorCanvas
 				isDocumentSidebarVisible={isDocumentSidebarVisible}
 				isAiSidebarVisible={isAiSidebarVisible}
-				onToggleDocumentSidebar={() => setIsDocumentSidebarVisible(visible => !visible)}
-				onToggleAiSidebar={() => setIsAiSidebarVisible(visible => !visible)}
+				onToggleDocumentSidebar={toggleDocumentSidebar}
+				onToggleAiSidebar={toggleAiSidebar}
 				canEdit={canEdit}
 				lockedBy={lockedBy}
 				remoteCursors={remoteCursors}
@@ -215,7 +221,8 @@ export default function LiveEditor() {
 				isConnected={isConnected}
 				textareaRef={textareaRef}
 				onContextAction={sendContextAction}
-				isAiStreaming={isAiStreaming}
+
+				isInlineAiStreaming={isInlineAiStreaming}
 			/>
 
 			{/* Edge Hover Zone & Toggle Button */}
@@ -223,7 +230,7 @@ export default function LiveEditor() {
 
 			<AiAssistant
 				isVisible={isAiSidebarVisible}
-				onToggle={() => setIsAiSidebarVisible(visible => !visible)}
+				onToggle={toggleAiSidebar}
 				aiResponse={aiResponse}
 				isAiStreaming={isAiStreaming}
 				onSendPrompt={sendAiPrompt}

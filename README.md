@@ -14,7 +14,6 @@ This project is a real-time collaborative web application that allows multiple u
 * Real-time notifications and user activity analytics.
 
 ---
-
 ## Instructions
 
 ### Prerequisites
