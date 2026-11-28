@@ -53,6 +53,7 @@ export default function WorkspaceDashboard() {
       setLoading(false);
       return;
     }
+    console.log("access token is :", accessToken);
 
     setLoading(true);
     setError("");

@@ -20,6 +20,56 @@ enum InvitationStatus {
   EXPIRED
 }
 
+enum GlobalRole {
+  SUPER_ADMIN
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  BANNED
+  DELETED
+}
+
+enum WorkspaceStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum AdminAction {
+  USER_CREATED
+  USER_UPDATED
+  USER_DELETED
+  USER_BANNED
+  USER_UNBANNED
+
+  WORKSPACE_SUSPENDED
+  WORKSPACE_RESTORED
+  WORKSPACE_DELETED
+
+  MEMBER_ROLE_UPDATED
+}
+
+enum AdminTargetType {
+  USER
+  WORKSPACE
+}
+
+model AdminAuditLog {
+  id         String          @id @default(uuid())
+  adminId    String
+  action     AdminAction
+  targetType AdminTargetType
+  targetId   String
+  targetName String
+  reason     String?
+  createAt   DateTime        @default(now())
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([createAt])
+}
+
 // enum FriendRequestStatus
 enum FriendRequestStatus {
   PENDING
@@ -34,7 +84,6 @@ enum NotificationType {
   CHAT_MESSAGE_RECEIVED
 }
 
-
 // Actvity enum
 enum ActivityType {
   WORKSPACE_CREATED
@@ -48,34 +97,47 @@ enum ActivityType {
 
 // Core account record
 model User {
-  id                  String               @id @default(uuid())
-  name                String
-  email               String               @unique
-  emailVerified       Boolean              @default(false)
+  id            String  @id @default(uuid())
+  name          String
+  email         String  @unique
+  emailVerified Boolean @default(false)
 
-  passwordHash        String
-  
-  twoFactorSecret     String?
-  twoFactorEnabled    Boolean              @default(false)
+  passwordHash String
 
-  avatarUrl           String?
-  
-  passwordResetTokens PasswordResetToken[]
-  documents        Document[] // Links to Person 1's Document model
-  memberships      Membership[]
-  activities       Activity[]   @relation("ActivityActor")
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean @default(false)
+
+  avatarUrl String?
+
+  /// [start] iaskour
+  globalRole GlobalRole @default(USER)
+  status     UserStatus @default(ACTIVE)
+  banReason  String?
+  bannedAt   DateTime?
+  deletedAt  DateTime?
+  ///[end]
+
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  documents               Document[] // Links to Person 1's Document model
+  memberships             Membership[]
+  activities              Activity[]               @relation("ActivityActor")
 
   // mozinedd part
   sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
   receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
-  friendshipsAsUserA Friendship[] @relation("FriendshipUserA")
-  friendshipsAsUserB Friendship[] @relation("FriendshipUserB")
-  notificationsReceived  Notification[] @relation("ReceivedNotifications")
-  notificationsTriggered Notification[] @relation("TriggeredNotifications")
+  friendshipsAsUserA     Friendship[]    @relation("FriendshipUserA")
+  friendshipsAsUserB     Friendship[]    @relation("FriendshipUserB")
+  notificationsReceived  Notification[]  @relation("ReceivedNotifications")
+  notificationsTriggered Notification[]  @relation("TriggeredNotifications")
 
   conversationsAsUserA Conversation[] @relation("ConversationUserA")
   conversationsAsUserB Conversation[] @relation("ConversationUserB")
-  messages Message[] @relation("ChatMessageSender")
+  messages             Message[]      @relation("ChatMessageSender")
+
+  /// [iaskour]
+  adminAuditLogs AdminAuditLog[]
+  ///[end]
 }
 
 model EmailVerificationToken {
@@ -84,8 +146,8 @@ model EmailVerificationToken {
   expiresAt DateTime
   createdAt DateTime @default(now())
 
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
@@ -104,9 +166,14 @@ model PasswordResetToken {
 
 /// [start] iaskour part
 model Workspace {
-  id        String   @id @default(uuid())
-  name      String
-  icon      String   @default("folder")
+  id   String @id @default(uuid())
+  name String
+  icon String @default("folder")
+
+  status           WorkspaceStatus @default(ACTIVE)
+  suspensionReason String?
+  suspendedAt      DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
@@ -141,8 +208,7 @@ model Document {
   author    User     @relation(fields: [authorId], references: [id])
 
   workspaceId String
-  workspace   Workspace @relation(fields: [workspaceId], references: [id])
-
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   // Link to revisions
   revisions  DocumentRevision[]
@@ -156,7 +222,8 @@ model DocumentRevision {
   content    String
   createdAt  DateTime @default(now())
 }
- // [end]
+
+// [end]
 
 model Invitation {
   id     String           @id @default(uuid())
@@ -193,7 +260,6 @@ model Activity {
   @@index([type, createdAt])
 }
 
-
 // Real-time chat history managed by Person 1's Socket Hub
 // model Message {
 //   id          String    @id @default(uuid())
@@ -208,30 +274,28 @@ model Activity {
 //model FriendRequest
 
 model FriendRequest {
-  id         String              @id @default(uuid())
+  id String @id @default(uuid())
 
   senderId   String
   receiverId String
 
-  status     FriendRequestStatus @default(PENDING)
+  status FriendRequestStatus @default(PENDING)
 
-  createdAt  DateTime            @default(now())
-  updatedAt  DateTime            @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  sender     User @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
-  receiver   User @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
-
+  sender   User @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
 
   @@unique([senderId, receiverId])
   @@index([receiverId, status])
 }
 
-
 model Friendship {
-  id        String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  userAId   String
-  userBId   String
+  userAId String
+  userBId String
 
   createdAt DateTime @default(now())
 
@@ -245,30 +309,29 @@ model Friendship {
 // model notification
 
 model Notification {
-  id          String           @id @default(uuid())
-  userId      String
-  actorId     String?
+  id      String  @id @default(uuid())
+  userId  String
+  actorId String?
 
   type        NotificationType
   referenceId String?
 
-  isRead      Boolean          @default(false)
-  createdAt   DateTime         @default(now())
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
 
-  user        User             @relation("ReceivedNotifications", fields: [userId], references: [id], onDelete: Cascade)
-  actor       User?            @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: SetNull)
+  user  User  @relation("ReceivedNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([userId, isRead, createdAt])
 }
 
 //model conversation
 
-
 model Conversation {
-  id        String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  userAId   String
-  userBId   String
+  userAId String
+  userBId String
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -276,20 +339,19 @@ model Conversation {
   userA User @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
   userB User @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
 
+  messages Message[]
+
   @@unique([userAId, userBId])
   @@index([userBId])
-
-  messages Message[]
 }
 
 // model message
 
-
 model Message {
-  id             String   @id @default(uuid())
-  content        String
-  createdAt      DateTime @default(now())
-  readAt         DateTime?
+  id        String    @id @default(uuid())
+  content   String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
 
   senderId       String
   conversationId String
@@ -300,4 +362,3 @@ model Message {
   @@index([conversationId, createdAt])
   @@index([conversationId, readAt])
 }
-

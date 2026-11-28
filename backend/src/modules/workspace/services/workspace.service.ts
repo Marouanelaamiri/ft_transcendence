@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { Role, ActivityType } from "@prisma/client";
+import { Role, ActivityType, UserStatus } from "@prisma/client";
 import { PrismaService } from "../../../../prisma/prisma.service";
 
 @Injectable()
@@ -29,6 +29,7 @@ export class WorkspaceService {
             user: {
               select: {
                 name: true,
+                status: true,
               },
             },
           },
@@ -36,6 +37,11 @@ export class WorkspaceService {
       },
     });
     return workspaces.map((workspace) => {
+      const hasActiveAdmin = workspace.memberships.some(
+        (member) =>
+          member.role === Role.ADMIN &&
+          member.user.status === UserStatus.ACTIVE,
+      );
       const currentMember = workspace.memberships.find(
         (membership) => membership.userId === userId,
       );
@@ -61,58 +67,14 @@ export class WorkspaceService {
         membersCount: workspace._count.memberships,
         documentsCount: workspace._count.documents,
         memberInitials,
+
+        status: workspace.status,
+        suspensionReason: workspace.suspensionReason,
+        suspendedAt: workspace.suspendedAt,
+
+        isUnmanaged: !hasActiveAdmin,
       };
     });
-  }
-
-  async getWorkspace(id: string) {
-    const workspace = await this.prisma.workspace.findUnique({
-      where: {
-        id,
-      },
-      include: {
-        _count: {
-          select: {
-            memberships: true,
-            documents: true,
-          },
-        },
-        memberships: {
-          orderBy: { createdAt: "asc" },
-          take: 3,
-          select: {
-            user: {
-              select: { name: true },
-            },
-          },
-        },
-      },
-    });
-
-    if (!workspace) {
-      throw new NotFoundException("Workspace not found");
-    }
-
-    const memberInitials = workspace.memberships.map((member) => {
-      const words = member.user.name.trim().split(/\s+/).filter(Boolean);
-      if (words.length === 0) {
-        return "?";
-      }
-
-      if (words.length === 1) {
-        return words[0].slice(0, 2).toUpperCase();
-      }
-
-      return (words[0][0] + words[words.length - 1][0]).toUpperCase();
-    });
-
-    const { memberships, _count, ...workspaceData } = workspace;
-    return {
-      ...workspaceData,
-      membersCount: _count.memberships,
-      documentsCount: _count.documents,
-      memberInitials,
-    };
   }
 
   async createWorkspace(
@@ -155,7 +117,16 @@ export class WorkspaceService {
   }
 
   async updateWorkspace(id: string, name: string) {
-    await this.getWorkspace(id);
+    const workspace = await this.prisma.workspace.findUnique({
+      where: {
+        id,
+      },
+      select: { id: true },
+    });
+
+    if (!workspace) {
+      throw new NotFoundException("Workspace not found");
+    }
 
     return this.prisma.workspace.update({
       where: { id },
@@ -164,25 +135,17 @@ export class WorkspaceService {
   }
 
   async deleteWorkspace(id: string) {
-    await this.getWorkspace(id);
-
-    return this.prisma.$transaction(async (tx) => {
-      //  Delete all memberships associated with the workspace
-      // await tx.message.deleteMany({
-      //   where: {
-      //     workspaceId: id,
-      //   },
-      // });
-      await tx.document.deleteMany({
-        where: {
-          workspaceId: id,
-        },
-      });
-      return tx.workspace.delete({
-        where: {
-          id,
-        },
-      });
+    const workspace = await this.prisma.workspace.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!workspace) {
+      throw new NotFoundException("Workspace not found");
+    }
+    return this.prisma.workspace.delete({
+      where: {
+        id,
+      },
     });
   }
 }
