@@ -10,7 +10,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - /home/aykassim/goinfre/pgdata:/var/lib/postgresql/data
+      - ${HOME}/goinfre/pgdata:/var/lib/postgresql/data
 
   backend:
     build:
@@ -25,6 +25,10 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - JWT_SECRET=${JWT_SECRET}
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - SMTP_SECURE=false
+      - MAIL_FROM=DocFlow <no-reply@docflow.test>
     depends_on:
       - database
     volumes:
@@ -52,14 +56,21 @@ services:
 
   nginx:
     build:
-     context: ./nginx
+      context: ./nginx
     container_name: ft_nginx
     restart: always
     ports:
-    - "8080:80"
+      - "8080:80"
     depends_on:
-    - frontend
-    - backend
+      - frontend
+      - backend
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ft_mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+      - "1025:1025"
 
   moderation:
     build: ./moderation

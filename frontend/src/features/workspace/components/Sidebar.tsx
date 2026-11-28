@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link,NavLink } from "react-router-dom";
 import {
   PanelsTopLeft,
   MessageCircle,
@@ -8,16 +8,19 @@ import {
   X,
 } from "lucide-react";
 
-import "./Sidebar.css";
-
 import { useAuth } from "../../../context/AuthContext";
 
 type SidebarProps = {
   title: string;
+  isSidebarOpen: boolean;
   onClose?: () => void;
 };
 
-export default function Sidebar({ title, onClose }: SidebarProps) {
+export default function Sidebar({
+  title,
+  isSidebarOpen,
+  onClose,
+}: SidebarProps) {
   {
     /* start */
   }
@@ -26,14 +29,36 @@ export default function Sidebar({ title, onClose }: SidebarProps) {
     /* END */
   }
   return (
-    <aside id="docflow-sidebar" className="dashboard-sidebar">
+    <aside
+      id="docflow-sidebar"
+      className={`
+         flex flex-col
+          w-[220px] h-full shrink-0
+          box-border px-[14px] py-5
+          bg-linear-to-br from-[#111820] to-[#0F151B]
+          border-r border-[#26303D]
+          overflow-y-auto
+          max-[900px]:w-full
+          max-[900px]:h-auto
+          max-[900px]:border-r-0
+          max-[900px]:border-b
+          max-[900px]:overflow-visible
+          ${isSidebarOpen ? "max-[900px]:flex" : "max-[900px]:hidden"}
+      `}
+    >
       {/* LOGO */}
-      <div className="df-brand">
-        <span className="df-brand-logo">DF</span>
-        <span>{title}</span>
+      <div className="mb-8 flex  items-center gap-3">
+        <Link
+          to="/workspace"
+          onClick={onClose}
+          className="flex items-center gap-3 no-underline"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#382765] text-sm font-bold text-[#C4AEFF]">DF</span>
+          <span className="text-lg font-semibold text-[#F2F3F7]">{title}</span>
+        </Link>
         <button
           type="button"
-          className="df-sidebar-close"
+          className="ml-auto hidden max-[900px]:inline-flex size-8 items-center justify-center rounded-lg text-[#ABB7C9] hover:bg-[#242C39]"
           onClick={onClose}
           aria-label="Close sidebar"
         >
@@ -42,23 +67,59 @@ export default function Sidebar({ title, onClose }: SidebarProps) {
       </div>
 
       {/* NAVIGATION */}
-      <nav className="df-nav" aria-label="Main navigation">
-        <NavLink to="/workspace" className="df-nav-item">
+      <nav className="flex flex-col gap-1" aria-label="Main navigation">
+        <NavLink
+          to="/workspace"
+          className={({ isActive }) => `
+          flex items-center gap-3
+          rounded-lg px-3 py-2.5 text-sm
+          transition-colors duration-200
+          ${
+            isActive
+              ? "bg-[#2B2358] text-[#F0EAFF]"
+              : "text-[#C8D1E1] hover:bg-[#1E2734]"
+          }
+        `}
+        >
           <PanelsTopLeft size={18} />
           <span>My Workspaces</span>
         </NavLink>
 
-        {/* [START] mohsin par  nav is ther */}
-        <NavLink to="/messages" className="df-nav-item df-nav-disabled">
+         <NavLink
+          to="/messages"
+          onClick={onClose}
+          className={({ isActive }) => `
+            flex items-center gap-3 rounded-lg
+            px-3 py-2.5 text-sm
+            transition-colors duration-200
+            ${
+              isActive
+                ? "bg-[#2B2358] text-[#F0EAFF]"
+                : "text-[#C8D1E1] hover:bg-[#1E2734]"
+            }
+          `}
+        >
           <MessageCircle size={18} />
           <span>Messages</span>
         </NavLink>
 
-        <NavLink to="/notifications" className="df-nav-item df-nav-disabled">
+        <NavLink
+          to="/notifications"
+          onClick={onClose}
+          className={({ isActive }) => `
+            flex items-center gap-3 rounded-lg
+            px-3 py-2.5 text-sm
+            transition-colors duration-200
+            ${
+              isActive
+                ? "bg-[#2B2358] text-[#F0EAFF]"
+                : "text-[#C8D1E1] hover:bg-[#1E2734]"
+            }
+          `}
+        >
           <Bell size={18} />
           <span>Notifications</span>
         </NavLink>
-        {/* [END] mohsin par  nav is ther */}
       </nav>
 
       {/* PROFILE */}
@@ -99,40 +160,3 @@ export default function Sidebar({ title, onClose }: SidebarProps) {
     </aside>
   );
 }
-
-// type SidebarItem = {
-//   label: string;
-//   path?: string;
-// };
-
-// const sidebarItems: SidebarItem[] = [
-//   { label: "My Workspaces", path: "/workspace" },
-//   { label: "Account Settings" },
-// ];
-
-// export default function Sidebar({ title }: SidebarProps) {
-//   return (
-//     <aside className="dashboard-sidebar">
-//       <h2 className="sidebar-title">{title}</h2>
-
-//       <p className="sidebar-section-title">WORKSPACE</p>
-
-//       <nav aria-label="Workspace navigation">
-//         {sidebarItems.map((item) =>
-//           item.path ? (
-//             <NavLink key={item.label} to={item.path} end>
-//               {item.label}
-//             </NavLink>
-//           ) : (
-//             <span
-//               key={item.label}
-//               className="sidebar-placeholder"
-//             >
-//               {item.label}
-//             </span>
-//           )
-//         )}
-//       </nav>
-//     </aside>
-//   );
-// }

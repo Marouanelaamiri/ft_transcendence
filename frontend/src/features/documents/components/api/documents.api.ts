@@ -1,7 +1,7 @@
 export type DocumentSummary = {
 	id: string;
 	title: string;
-	orgId: string;
+	workspaceId: string;
 	updatedAt: string;
 };
 

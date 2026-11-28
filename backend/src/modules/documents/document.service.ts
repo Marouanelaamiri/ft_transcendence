@@ -103,12 +103,12 @@ export class DocumentService {
 	async listDocuments(workspaceId: string) {
 		return this.prisma.document.findMany({
 			where: {
-				orgId: workspaceId,
+				workspaceId: workspaceId,
 			},
 			select: {
 				id: true,
 				title: true,
-				orgId: true,
+				workspaceId: true,
 				updatedAt: true,
 			},
 			orderBy: {
@@ -126,7 +126,7 @@ export class DocumentService {
 				data: {
 					title: title.trim(),
 					content: '',
-					orgId: workspaceId,
+					workspaceId: workspaceId,
 					authorId: userId,
 				},
 			});
@@ -135,7 +135,7 @@ export class DocumentService {
 				data: {
 					type: ActivityType.DOCUMENT_CREATED,
 					actorId: userId,
-					orgId: document.orgId,
+					workspaceId: document.workspaceId,
 					documentId: document.id,
 					metadata: {
 						documentTitle: document.title,
@@ -182,7 +182,7 @@ export class DocumentService {
 					id: activityId,
 					type: ActivityType.DOCUMENT_EDITED,
 					actorId,
-					orgId: document.orgId,
+					workspaceId: document.workspaceId,
 					documentId: document.id,
 					metadata: {
 						revisionId: revision.id,
@@ -227,7 +227,7 @@ export class DocumentService {
 				data: {
 					type: ActivityType.DOCUMENT_RENAMED,
 					actorId,
-					orgId: document.orgId,
+					workspaceId: document.workspaceId,
 					documentId: document.id,
 					metadata: {
 						oldTitle: previous.title,

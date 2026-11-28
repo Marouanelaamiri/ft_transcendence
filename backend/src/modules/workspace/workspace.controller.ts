@@ -9,7 +9,9 @@ import {
   Req,
   ParseUUIDPipe,
 } from "@nestjs/common";
-import { WorkspaceService } from "./workspace.service";
+import { WorkspaceService } from "./services/workspace.service";
+import { MembershipService } from "./services/membership.service";
+import { InvitationService } from "./services/invitation.service";
 import { UseGuards } from "@nestjs/common";
 import { AdminGuard } from "../permissions/admin.guard";
 import { MemberGuard } from "../permissions/member.guard";
@@ -17,34 +19,26 @@ import { InviteMemberDto } from "./dto/invite-member-dto";
 import { ChangeMemberRoleDto } from "./dto/change-member-role.dto";
 import { CreateWorkspaceDto } from "./dto/create-workspace.dto";
 import { UpdateWorkspaceDto } from "./dto/update-workspace.dto";
-
-// import { CURRENT_USER_ID } from "./constants/current-user";
-
-//[START] aykassim
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
-import { Request } from "express";
-
-interface AuthenticatedRequest extends Request {
-  user: {
-    userId: string;
-    email: string;
-  };
-}
-//[END]
+import { CurrentUser } from "src/common/decorators/current-user.decorator";
+import { userInfo } from "node:os";
 
 @Controller("workspace")
 export class WorkspaceController {
-  constructor(private readonly workspaceService: WorkspaceService) {}
-
+  constructor(
+    private readonly workspaceService: WorkspaceService,
+    private readonly membershipService: MembershipService,
+    private readonly invitationService: InvitationService,
+  ) {}
 
   @UseGuards(JwtAuthGuard)
   @Get("invitations/:token/eligibility")
-    checkInvitationRecipient(
-        @Param("token", new ParseUUIDPipe()) token: string,
-        @Req() req: AuthenticatedRequest
-    ){
-        return this.workspaceService.checkInvitationRecipient(token, req.user.userId);
-    }
+  checkInvitationRecipient(
+    @Param("token", new ParseUUIDPipe()) token: string,
+    @CurrentUser("userId") userId: string,
+  ) {
+    return this.invitationService.checkInvitationRecipient(token, userId);
+  }
 
   //  [START] change this
   //   @Get()
@@ -56,8 +50,8 @@ export class WorkspaceController {
   // JWT authentication guard before calling the controller method
   @UseGuards(JwtAuthGuard)
   @Get()
-  getWorkspaces(@Req() req: AuthenticatedRequest) {
-    return this.workspaceService.getWorkspaces(req.user.userId);
+  getWorkspaces(@CurrentUser("userId") userId: string) {
+    return this.workspaceService.getWorkspaces(userId);
   }
   /// [end]
 
@@ -82,13 +76,9 @@ export class WorkspaceController {
   @Post()
   createWorkspace(
     @Body() body: CreateWorkspaceDto,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser("userId") userId: string,
   ) {
-    return this.workspaceService.createWorkspace(
-      body.name,
-      body.icon,
-      req.user.userId,
-    );
+    return this.workspaceService.createWorkspace(body.name, body.icon, userId);
   }
   //[END]
 
@@ -110,18 +100,18 @@ export class WorkspaceController {
   @UseGuards(JwtAuthGuard, MemberGuard)
   @Get(":id/members")
   getMembers(@Param("id") id: string) {
-    return this.workspaceService.getMemebers(id);
+    return this.membershipService.getMemebers(id);
   }
 
   //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Delete(":id/members/:userId")
   removeMember(
-    @Param("id") id: string, 
+    @Param("id") id: string,
     @Param("userId") userId: string,
-    @Req() req: AuthenticatedRequest
+    @CurrentUser("userId") actorId: string,
   ) {
-    return this.workspaceService.removeMember(id, userId, req.user.userId);
+    return this.membershipService.removeMember(id, userId, actorId);
   }
 
   //   @UseGuards(AdminGuard)
@@ -131,51 +121,60 @@ export class WorkspaceController {
     @Param("id") id: string,
     @Param("userId") userId: string,
     @Body() body: ChangeMemberRoleDto,
-    @Req() req: AuthenticatedRequest
+    @CurrentUser("userId") actorId: string,
   ) {
-    return this.workspaceService.changeMemberRole(id, userId, body.role, req.user.userId);
+    return this.membershipService.changeMemberRole(
+      id,
+      userId,
+      body.role,
+      actorId,
+    );
   }
 
   //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Post(":id/invitations")
   inviteMember(
-    @Param("id") id: string, 
+    @Param("id") id: string,
     @Body() body: InviteMemberDto,
-    @Req() req: AuthenticatedRequest,
+    @CurrentUser("userId") userId: string,
   ) {
-    return this.workspaceService.inviteMember(id, body.email, body.role, req.user.userId);
+    return this.invitationService.inviteMember(
+      id,
+      body.email,
+      body.role,
+      userId,
+    );
   }
 
   @Get("invitations/:token/preview")
   getInvitationPreview(@Param("token", new ParseUUIDPipe()) token: string) {
-    return this.workspaceService.getInvitationPreview(token);
+    return this.invitationService.getInvitationPreview(token);
   }
 
   @UseGuards(JwtAuthGuard)
   @Post("invitations/:token/decline")
   declineInvitation(
     @Param("token", new ParseUUIDPipe()) token: string,
-    @Req() req: AuthenticatedRequest
-) {
-    return this.workspaceService.declineInvitation(token, req.user.userId);
+    @CurrentUser("userId") userId: string,
+  ) {
+    return this.invitationService.declineInvitation(token, userId);
   }
 
-
-@UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Post("invitations/:token/accept")
   acceptInvitation(
     @Param("token", new ParseUUIDPipe()) token: string,
-    @Req() req: AuthenticatedRequest
-) {
-    return this.workspaceService.acceptInvitation(token, req.user.userId);
+    @CurrentUser("userId") userId: string,
+  ) {
+    return this.invitationService.acceptInvitation(token, userId);
   }
 
   //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Get(":id/invitations")
   getPendingInvitations(@Param("id") id: string) {
-    return this.workspaceService.getPendingInvitations(id);
+    return this.invitationService.getPendingInvitations(id);
   }
 
   //   @UseGuards(AdminGuard)
@@ -185,6 +184,6 @@ export class WorkspaceController {
     @Param("id") id: string,
     @Param("invitationId", new ParseUUIDPipe()) invitationId: string,
   ) {
-    return this.workspaceService.cancelInvitation(id, invitationId);
+    return this.invitationService.cancelInvitation(id, invitationId);
   }
 }
