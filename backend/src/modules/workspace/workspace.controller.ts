@@ -21,7 +21,6 @@ import { CreateWorkspaceDto } from "./dto/create-workspace.dto";
 import { UpdateWorkspaceDto } from "./dto/update-workspace.dto";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { CurrentUser } from "src/common/decorators/current-user.decorator";
-import { userInfo } from "node:os";
 
 @Controller("workspace")
 export class WorkspaceController {
@@ -55,23 +54,6 @@ export class WorkspaceController {
   }
   /// [end]
 
-  //   @UseGuards(MemberGuard)
-  @UseGuards(JwtAuthGuard, MemberGuard)
-  @Get(":id")
-  getWorkspace(@Param("id") id: string) {
-    return this.workspaceService.getWorkspace(id);
-  }
-
-  //  [START] change this
-  //   @Post()
-  //   createWorkspace(@Body() body: CreateWorkspaceDto) {
-  //     return this.workspaceService.createWorkspace(
-  //       body.name,
-  //       body.icon,
-  //       CURRENT_USER_ID,
-  //     );
-  //   }
-  // to
   @UseGuards(JwtAuthGuard)
   @Post()
   createWorkspace(
