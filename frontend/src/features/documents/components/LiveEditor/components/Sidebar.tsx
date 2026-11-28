@@ -155,7 +155,6 @@ export function Sidebar({
 	onToggle,
 	onCurrentDocumentRenamed,
 }: SidebarProps) {
-	const { accessToken } = useAuth();
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -192,10 +191,10 @@ export function Sidebar({
 
 		async function load() {
 			try {
-				const current = await getDocument(documentId, accessToken);
+				const current = await getDocument(documentId);
 				const [docs, userRole] = await Promise.all([
-					listDocuments(current.workspaceId, accessToken),
-					getWorkspaceRole(current.workspaceId, accessToken),
+					listDocuments(current.workspaceId),
+					getWorkspaceRole(current.workspaceId),
 				]);
 
 				if (!active) return;
@@ -219,7 +218,7 @@ export function Sidebar({
 		return () => {
 			active = false;
 		};
-	}, [documentId, accessToken]);
+	}, [documentId]);
 
 	function openDocument(id: string) {
 		if (id === documentId) return;
@@ -240,7 +239,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const created = await createDocument(workspaceId, name, accessToken);
+			const created = await createDocument(workspaceId, name);
 			setCreating(false);
 			setNewTitle('');
 			openDocument(created.id);
@@ -264,7 +263,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const updated = await renameDocument(document.id, name, accessToken);
+			const updated = await renameDocument(document.id, name);
 
 			setDocuments((previous) =>
 				previous.map((item) =>
@@ -300,7 +299,7 @@ export function Sidebar({
 		setDeleteError('');
 
 		try {
-			await deleteDocument(document.id, accessToken);
+			await deleteDocument(document.id);
 			const remaining = documents.filter(
 				(item) => item.id !== document.id
 			);

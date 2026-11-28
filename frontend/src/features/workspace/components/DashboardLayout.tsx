@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 import DashboardTopbar from "./DashboardTopbar";
-import { Pathname, useLocation, Outlet} from "react-router";
+import { Pathname, useLocation, Outlet } from "react-router";
 
 export default function DashboardLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);

@@ -39,6 +39,12 @@ export class WorkspaceController {
     return this.invitationService.checkInvitationRecipient(token, userId);
   }
 
+  @UseGuards(JwtAuthGuard, MemberGuard)
+  @Get(":id")
+  getWorkspace(@Param("id") id: string) {
+    return this.workspaceService.getWorkspace(id);
+  }
+
   //  [START] change this
   //   @Get()
   //   getWorkspaces() {
