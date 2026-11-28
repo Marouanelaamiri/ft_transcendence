@@ -6,6 +6,7 @@ import {
   Post,
   UseGuards,
   Get,
+  Res,
 } from "@nestjs/common";
 
 import { AuthService } from "./auth.service";
@@ -16,10 +17,14 @@ import { ChangePasswordDto } from "./dto/changePassword.dto";
 import { VerifyTwoFactorDto } from "./dto/verifyTwoFactor.dto";
 import { ForgotPasswordDto } from "./dto/forgotPassword.dto";
 import { ResetPasswordDto } from "./dto/resetPassword.dto";
+import { ResendVerificationDto } from "./dto/resend-verification.dto";
 
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { SkipThrottle, Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { CurrentUser } from "src/common/decorators/current-user.decorator";
+import { VerifyEmailDto } from "./dto/verifyEmail.dto";
+
+import type { Response } from "express";
 
 @Controller("auth")
 @UseGuards(ThrottlerGuard)
@@ -36,8 +41,33 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("login")
   @HttpCode(HttpStatus.OK)
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  async login(
+    @Body() dto: LoginDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { access_token, user } = await this.authService.login(dto);
+
+    res.cookie("access_token", access_token, {
+      httpOnly: true, // JavaScript cannot read the JWT
+      secure: process.env.NODE_ENV === "production", //HTTPS in production; works on local HTTP
+      sameSite: "lax", //Good baseline CSRF mitigation
+      path: "/", //Cookie available across the app
+    });
+
+    return { user };
+  }
+
+  @Post("logout")
+  @HttpCode(HttpStatus.OK)
+  logout(@Res({ passthrough: true }) res: Response) {
+    res.clearCookie("access_token", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
+
+    return { message: "Logged out successfully." };
   }
 
   @SkipThrottle()
@@ -67,14 +97,20 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("2fa/disable")
-  disableTwoFactor(@CurrentUser("userId") userId: string, @Body() dto: VerifyTwoFactorDto) {
+  disableTwoFactor(
+    @CurrentUser("userId") userId: string,
+    @Body() dto: VerifyTwoFactorDto,
+  ) {
     return this.authService.disableTwoFactor(userId, dto.code);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("change-password")
-  changePassword(@CurrentUser("userId") userId: string, @Body() dto: ChangePasswordDto) {
+  changePassword(
+    @CurrentUser("userId") userId: string,
+    @Body() dto: ChangePasswordDto,
+  ) {
     return this.authService.changePassword(
       userId,
       dto.currentPassword,
@@ -94,5 +130,19 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.token, dto.newPassword);
+  }
+
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post("verify-email")
+  @HttpCode(HttpStatus.OK)
+  verifyEmail(@Body() dto: VerifyEmailDto) {
+    return this.authService.verifyEmail(dto.token);
+  }
+
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Post("resend-verification")
+  @HttpCode(HttpStatus.OK)
+  resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.authService.resendVerification(dto.email);
   }
 }

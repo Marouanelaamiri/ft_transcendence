@@ -9,7 +9,6 @@ import {
 type DocumentSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type Connection = {
   socket: DocumentSocket;
-  token: string;
   userId: string;
   connected: boolean;
   error: string | null;
@@ -19,12 +18,12 @@ type Connection = {
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || window.location.origin;
 
 export function useSocket() {
-  const { accessToken, user } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const userId = user?.id;
   const [connection, setConnection] = useState<Connection | null>(null);
 
   useEffect(() => {
-    if (!accessToken || !userId) {
+    if (!isAuthenticated || !userId) {
       setConnection(null);
       return;
     }
@@ -33,9 +32,8 @@ export function useSocket() {
     const socket: DocumentSocket = io(BACKEND_URL, {
       autoConnect: false,
       withCredentials: true,
-      auth: { token: accessToken },
     });
-    setConnection({ socket, token: accessToken, userId, connected: false, error: null, authRequired: false });
+    setConnection({ socket, userId, connected: false, error: null, authRequired: false });
 
     const update = (changes: Partial<Connection>) => {
       setConnection(current => current?.socket === socket ? { ...current, ...changes } : current);
@@ -71,10 +69,11 @@ export function useSocket() {
       socket.off('system:error', onSystemError);
       socket.disconnect();
     };
-  }, [accessToken, userId]);
+  }, [isAuthenticated, userId]);
 
   // Do not expose the previous account's socket while React runs effect cleanup.
-  const current = connection?.token === accessToken && connection?.userId === userId ? connection : null;
+  // const current = connection?.token === accessToken && connection?.userId === userId ? connection : null;
+  const current = isAuthenticated && connection?.userId === userId ? connection : null;
   return {
     socket: current?.socket ?? null,
     isConnected: !!current?.connected && !!current.socket.connected,

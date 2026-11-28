@@ -1,5 +1,5 @@
 import { useAuth } from '../../../../../context/AuthContext';
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
 	ArrowLeft,
@@ -28,8 +28,6 @@ import {
 type SidebarProps = {
 	documentId: string;
 	title: string;
-	username: string;
-	isConnected: boolean;
 	isVisible?: boolean;
 	onToggle?: () => void;
 	onCurrentDocumentRenamed?: (title: string) => void;
@@ -153,13 +151,10 @@ const styles: Record<string, CSSProperties> = {
 export function Sidebar({
 	documentId,
 	title,
-	username,
-	isConnected,
 	isVisible = true,
 	onToggle,
 	onCurrentDocumentRenamed,
 }: SidebarProps) {
-	const { accessToken } = useAuth();
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -177,6 +172,9 @@ export function Sidebar({
 
 	const [renamingId, setRenamingId] = useState<string | null>(null);
 	const [renameTitle, setRenameTitle] = useState('');
+	const [documentToDelete, setDocumentToDelete] = useState<DocumentSummary | null>(null);
+	const [deleteError, setDeleteError] = useState('');
+	const deleteDialogRef = useRef<HTMLDialogElement>(null);
 
 	const canEdit = role === 'ADMIN' || role === 'EDITOR';
 	const canDelete = role === 'ADMIN';
@@ -193,10 +191,10 @@ export function Sidebar({
 
 		async function load() {
 			try {
-				const current = await getDocument(documentId, accessToken);
+				const current = await getDocument(documentId);
 				const [docs, userRole] = await Promise.all([
-					listDocuments(current.workspaceId, accessToken),
-					getWorkspaceRole(current.workspaceId, accessToken),
+					listDocuments(current.workspaceId),
+					getWorkspaceRole(current.workspaceId),
 				]);
 
 				if (!active) return;
@@ -220,13 +218,13 @@ export function Sidebar({
 		return () => {
 			active = false;
 		};
-	}, [documentId, accessToken]);
+	}, [documentId]);
 
 	function openDocument(id: string) {
 		if (id === documentId) return;
 
 		navigate({
-			pathname: `/document/${id}`,
+			pathname: `/workspace/document/${id}`,
 			search: location.search,
 		});
 	}
@@ -241,7 +239,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const created = await createDocument(workspaceId, name, accessToken);
+			const created = await createDocument(workspaceId, name);
 			setCreating(false);
 			setNewTitle('');
 			openDocument(created.id);
@@ -265,7 +263,7 @@ export function Sidebar({
 		setError('');
 
 		try {
-			const updated = await renameDocument(document.id, name, accessToken);
+			const updated = await renameDocument(document.id, name);
 
 			setDocuments((previous) =>
 				previous.map((item) =>
@@ -285,23 +283,29 @@ export function Sidebar({
 		}
 	}
 
-	async function handleDelete(document: DocumentSummary) {
+	function requestDelete(document: DocumentSummary) {
 		if (!canDelete || busy) return;
+		setDeleteError('');
+		setDocumentToDelete(document);
+		deleteDialogRef.current?.showModal();
+	}
 
-		if (!window.confirm(`Delete "${document.title}" permanently?`)) {
-			return;
-		}
+	async function handleDelete() {
+		const document = documentToDelete;
+		if (!document || !canDelete || busy) return;
 
 		setBusy(true);
 		setError('');
+		setDeleteError('');
 
 		try {
-			await deleteDocument(document.id, accessToken);
+			await deleteDocument(document.id);
 			const remaining = documents.filter(
 				(item) => item.id !== document.id
 			);
 
 			setDocuments(remaining);
+			deleteDialogRef.current?.close();
 
 			if (document.id === documentId) {
 				if (remaining.length > 0) {
@@ -311,7 +315,7 @@ export function Sidebar({
 				}
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Deletion failed');
+			setDeleteError(err instanceof Error ? err.message : 'Deletion failed');
 		} finally {
 			setBusy(false);
 		}
@@ -524,7 +528,7 @@ export function Sidebar({
 										}}
 										onClick={() => openDocument(document.id)}
 									>
-										<FileText size={15} />
+										<FileText size={15} style={{ flexShrink: 0 }} aria-hidden="true" />
 										<span style={{
 											overflow: 'hidden',
 											textOverflow: 'ellipsis',
@@ -557,7 +561,7 @@ export function Sidebar({
 											disabled={busy}
 											title="Delete"
 											aria-label={`Delete ${document.title}`}
-											onClick={() => void handleDelete(document)}
+											onClick={() => requestDelete(document)}
 										>
 											<Trash2 size={14} />
 										</button>
@@ -568,7 +572,32 @@ export function Sidebar({
 					);
 				})}
 			</div>
+			<dialog
+				ref={deleteDialogRef}
+				aria-labelledby="docflow-delete-title"
+				aria-describedby="docflow-delete-description"
+				onCancel={(event) => { if (busy) event.preventDefault(); }}
+				onClose={() => { setDocumentToDelete(null); setDeleteError(''); }}
+				className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-[#354151] bg-[#192029] p-5 text-[#F2F3F7] shadow-xl backdrop:bg-black/65"
+			>
+				<h2 id="docflow-delete-title" className="text-lg font-semibold">Delete document?</h2>
+				<p id="docflow-delete-description" className="mt-2 text-sm text-[#ABB7C9] [overflow-wrap:anywhere]">
+					<strong className="text-[#F2F3F7]">{documentToDelete?.title}</strong> will be permanently deleted.
+				</p>
+				{deleteError && <p role="alert" className="mt-3 text-sm text-[#FFB0BC]">{deleteError}</p>}
+				<div className="mt-5 flex justify-end gap-2">
+					<button type="button" autoFocus disabled={busy}
+						className="rounded-md border border-[#354151] px-3 py-2 text-sm disabled:opacity-50"
+						onClick={() => deleteDialogRef.current?.close()}>
+						Cancel
+					</button>
+					<button type="button" disabled={busy || !canDelete || !documentToDelete}
+						className="rounded-md bg-[#A72D43] px-3 py-2 text-sm font-semibold text-white hover:enabled:bg-[#BA3850] disabled:opacity-50"
+						onClick={() => void handleDelete()}>
+						{busy ? 'Deleting…' : 'Delete document'}
+					</button>
+				</div>
+			</dialog>
 		</aside>
 	);
 }
-
