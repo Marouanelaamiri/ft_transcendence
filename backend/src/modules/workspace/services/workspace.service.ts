@@ -5,6 +5,70 @@ import { PrismaService } from "../../../../prisma/prisma.service";
 @Injectable()
 export class WorkspaceService {
   constructor(private readonly prisma: PrismaService) {}
+  
+  async getWorkspace(id: string) {
+    const workspace = await this.prisma.workspace.findUnique({
+        where: {
+            id,
+        },
+        include: {
+            _count: {
+                select: {
+                    memberships: true,
+                    documents: true,
+                },
+            },
+            memberships: {
+                orderBy: { createdAt: "asc" },
+                take: 3,
+                select: {
+                    user: {
+                        select: { name: true },
+                    },
+                },
+            },
+        },
+    });
+
+    if (!workspace) {
+        throw new NotFoundException("Workspace not found");
+    }
+
+    const activeAdmins = await this.prisma.membership.count({
+        where: {
+            workspaceId: id,
+            role: Role.ADMIN,
+            user: {
+                status: UserStatus.ACTIVE,
+            },
+        },
+    });
+
+    const memberInitials = workspace.memberships.map((member) => {
+        const words = member.user.name.trim().split(/\s+/).filter(Boolean);
+
+        if (words.length === 0) {
+            return "?";
+        }
+
+        if (words.length === 1) {
+            return words[0].slice(0, 2).toUpperCase();
+        }
+
+        return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+    });
+
+    const { memberships, _count, ...workspaceData } = workspace;
+
+    return {
+        ...workspaceData,
+        membersCount: _count.memberships,
+        documentsCount: _count.documents,
+        memberInitials,
+        isUnmanaged: activeAdmins === 0,
+    };
+}
+
   async getWorkspaces(userId: string) {
     const workspaces = await this.prisma.workspace.findMany({
       where: {
@@ -112,6 +176,7 @@ export class WorkspaceService {
       return {
         ...workspace,
         role: Role.ADMIN,
+        isUnmanaged: false,
       };
     });
   }
@@ -124,7 +189,7 @@ export class WorkspaceService {
       select: { id: true },
     });
 
-    if (!workspace) {
+    if (!workspace){
       throw new NotFoundException("Workspace not found");
     }
 

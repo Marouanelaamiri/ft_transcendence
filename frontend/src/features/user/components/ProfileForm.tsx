@@ -15,8 +15,7 @@ import {
 } from "../services/userService";
 
 export default function ProfileForm() {
-  const { user, accessToken, updateUser, avatarImageUrl, setAvatarImageUrl } =
-    useAuth();
+  const { user, updateUser, avatarImageUrl, setAvatarImageUrl } = useAuth();
 
   const [name, setName] = useState(user?.name || "");
   const [isUploading, setIsUploading] = useState(false);
@@ -39,7 +38,7 @@ export default function ProfileForm() {
 
   async function handleAvatarChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !accessToken) return;
+    if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setError("Only JPEG, PNG and WebP are allowed.");
@@ -56,8 +55,8 @@ export default function ProfileForm() {
     setSuccess("");
 
     try {
-      await uploadMyAvatar(accessToken, file);
-      const blob = await getMyAvatar(accessToken);
+      await uploadMyAvatar(file);
+      const blob = await getMyAvatar();
       setAvatarImageUrl(URL.createObjectURL(blob));
       setSuccess("Avatar uploaded successfully.");
     } catch {
@@ -71,10 +70,8 @@ export default function ProfileForm() {
   async function handleDeleteAvatar() {
     setError("");
     setSuccess("");
-    if (!accessToken) return;
-
     try {
-      await deleteMyAvatar(accessToken);
+      await deleteMyAvatar();
       setAvatarImageUrl(null);
       setSuccess("Avatar deleted successfully.");
     } catch {
@@ -98,15 +95,10 @@ export default function ProfileForm() {
       return;
     }
 
-    if (!accessToken) {
-      setError("You must be logged in.");
-      return;
-    }
-
     setIsSaving(true);
 
     try {
-      const updatedUser = await updateMyProfile(accessToken, {
+      const updatedUser = await updateMyProfile({
         name: name.trim(),
       });
 

@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Search, X, FolderOpen } from "lucide-react";
 
@@ -32,7 +31,7 @@ const secondaryButton =
   "rounded-lg border border-gray-600 px-4 py-3 text-sm text-gray-300 hover:bg-gray-700 disabled:opacity-50 cursor-pointer";
 
 export default function WorkspaceDashboard() {
-  const { accessToken } = useAuth();
+  const { isAuthenticated } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -49,20 +48,17 @@ export default function WorkspaceDashboard() {
 
   // 1. Load workspaces
   const loadWorkspaces = useCallback(async () => {
-    if (!accessToken) {
+    if (!isAuthenticated) {
       setLoading(false);
       return;
     }
-    console.log("access token is :", accessToken);
 
     setLoading(true);
     setError("");
 
     try {
       const response = await fetch(`${API_BASE_URL}/workspace`, {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+        credentials: "include",
       });
 
       if (!response.ok) throw new Error("Failed to load workspaces");
@@ -75,13 +71,11 @@ export default function WorkspaceDashboard() {
 
       setWorkspaces(data);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Something went wrong"
-      );
+      setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setLoading(false);
     }
-  }, [accessToken]);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     void loadWorkspaces();
@@ -110,9 +104,9 @@ export default function WorkspaceDashboard() {
     try {
       const response = await fetch(`${API_BASE_URL}/workspace`, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           name: name.trim(),
@@ -126,7 +120,7 @@ export default function WorkspaceDashboard() {
         throw new Error(
           Array.isArray(data.message)
             ? data.message.join(", ")
-            : data.message || "Failed to create workspace"
+            : data.message || "Failed to create workspace",
         );
       }
 
@@ -134,7 +128,7 @@ export default function WorkspaceDashboard() {
       await loadWorkspaces();
     } catch (err) {
       setCreateError(
-        err instanceof Error ? err.message : "Something went wrong"
+        err instanceof Error ? err.message : "Something went wrong",
       );
     } finally {
       setCreating(false);
@@ -144,7 +138,7 @@ export default function WorkspaceDashboard() {
   // 4. Search and sort
   const filteredWorkspaces = workspaces
     .filter((workspace) =>
-      workspace.name.toLowerCase().includes(search.toLowerCase())
+      workspace.name.toLowerCase().includes(search.toLowerCase()),
     )
     .sort((a, b) => {
       if (sortBy === "name") return a.name.localeCompare(b.name);
@@ -160,7 +154,6 @@ export default function WorkspaceDashboard() {
 
   return (
     <div className="w-full text-white">
-
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">My Workspaces</h1>
@@ -203,20 +196,25 @@ export default function WorkspaceDashboard() {
 
       {/* WORKSPACES */}
       {loading ? (
-        <p className="py-10 text-center text-gray-400">
-          Loading workspaces...
-        </p>
+        <p className="py-10 text-center text-gray-400">Loading workspaces...</p>
       ) : error ? (
         <div className="rounded-xl border border-gray-700 p-10 text-center">
-          <p className="mb-4 text-red-400" role="alert">{error}</p>
-          <button className={primaryButton + " mx-auto"} onClick={() => void loadWorkspaces()}>
+          <p className="mb-4 text-red-400" role="alert">
+            {error}
+          </p>
+          <button
+            className={primaryButton + " mx-auto"}
+            onClick={() => void loadWorkspaces()}
+          >
             Try again
           </button>
         </div>
       ) : workspaces.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-xl border border-gray-700 p-10 text-center">
           <FolderOpen size={32} className="text-violet-400" />
-          <h2 className="text-lg font-semibold">Your next project starts here</h2>
+          <h2 className="text-lg font-semibold">
+            Your next project starts here
+          </h2>
           <p className="text-sm text-gray-400">
             Create a workspace and invite your team.
           </p>
@@ -242,7 +240,8 @@ export default function WorkspaceDashboard() {
       {/* SUMMARY */}
       {!loading && !error && (
         <p className="mt-6 text-sm text-gray-400">
-          {workspaces.length} workspaces · {adminCount} admin · {editorCount} editor
+          {workspaces.length} workspaces · {adminCount} admin · {editorCount}{" "}
+          editor
         </p>
       )}
 
@@ -342,11 +341,7 @@ export default function WorkspaceDashboard() {
               Cancel
             </button>
 
-            <button
-              type="submit"
-              className={primaryButton}
-              disabled={creating}
-            >
+            <button type="submit" className={primaryButton} disabled={creating}>
               {creating ? "Creating..." : "Create Workspace"}
             </button>
           </div>

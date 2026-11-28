@@ -4,5 +4,5 @@ export class BanUserDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
-  reason: string;
+  reason!: string;
 }
