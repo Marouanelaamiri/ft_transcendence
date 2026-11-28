@@ -13,13 +13,13 @@ export class PermissionsService {
     // this function awnser this question : What role does this user have in this workspace?
     async getUserRole(
         userId: string,
-        orgId: string,
+        workspaceId: string,
     ){
         const membership = await this.prisma.membership.findUnique({
             where: {
-                userId_orgId: {
+                userId_workspaceId: {
                     userId,
-                    orgId,
+                    workspaceId,
                 },
             },
         });
@@ -28,19 +28,19 @@ export class PermissionsService {
     }
 
     // check if user is admin or not
-    async isAdmin(userId: string, orgId: string){
-        const role = await this.getUserRole(userId, orgId);
+    async isAdmin(userId: string, workspaceId: string){
+        const role = await this.getUserRole(userId, workspaceId);
         return role === Role.ADMIN;
     }
 
 
     // Returns true if the user can edit the workspace.
-    async canEditWorkspace (userId: string, orgId: string){
-        return this.isAdmin(userId, orgId);
+    async canEditWorkspace (userId: string, workspaceId: string){
+        return this.isAdmin(userId, workspaceId);
     }
 
-    async canReadWorkspace(userId: string, orgId: string){
-        const role = await this.getUserRole(userId, orgId);
+    async canReadWorkspace(userId: string, workspaceId: string){
+        const role = await this.getUserRole(userId, workspaceId);
 
         return role != null;
     }
@@ -54,13 +54,13 @@ export class PermissionsService {
                 id: documentId,
             },
             select: {
-                orgId: true,
+                workspaceId: true,
             },
         });
         if (!document)
             return false;
 
-        return this.canReadWorkspace(userId, document.orgId);
+        return this.canReadWorkspace(userId, document.workspaceId);
     }
 
     async canEditDocument(
@@ -72,13 +72,13 @@ export class PermissionsService {
                 id: documentId,
             },
             select: {
-                orgId: true,
+                workspaceId: true,
             },
         });
         if (!document)
             return false;
 
-        const role = await this.getUserRole(userId, document.orgId);
+        const role = await this.getUserRole(userId, document.workspaceId);
 
         return role === Role.ADMIN || role === Role.EDITOR;
     }
@@ -92,21 +92,21 @@ export class PermissionsService {
                 id: documentId,
             },
             select: {
-                orgId: true,
+                workspaceId: true,
             },
         });
 
         if (!document)
                 return false;
         
-        return this.isAdmin(userId, document.orgId);
+        return this.isAdmin(userId, document.workspaceId);
     }
 
     async canCreateDocument(
         userId: string,
-        orgId: string,
+        workspaceId: string,
     ){
-        const role = await this.getUserRole(userId, orgId);
+        const role = await this.getUserRole(userId, workspaceId);
 
         return role === Role.ADMIN || role === Role.EDITOR;
     }
