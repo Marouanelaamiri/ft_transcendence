@@ -130,6 +130,10 @@ export class AuthService {
         email: true,
         avatarUrl: true,
         twoFactorEnabled: true,
+        /// [iaskour] 
+        globalRole: true,
+        status: true,
+        /// [end]
       },
     });
   }
