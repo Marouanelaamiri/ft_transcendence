@@ -20,14 +20,13 @@ type User = {
 
 type AuthState = {
   user: User | null;
-  accessToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
 };
 
 type AuthAction =
   | { type: "auth/start" }
-  | { type: "auth/success"; payload: { user: User; accessToken: string } }
+  | { type: "auth/success"; payload: User }
   | { type: "auth/update-user"; payload: User }
   | { type: "auth/unavailable" }
   | { type: "logout" }
@@ -35,7 +34,7 @@ type AuthAction =
 
 type AuthContextValue = AuthState & {
   startAuth: () => void;
-  loginSuccess: (user: User, accessToken: string) => void;
+  loginSuccess: (user: User) => void;
   logout: () => void;
   authFailure: () => void;
   updateUser: (user: User) => void;
@@ -49,32 +48,9 @@ type AuthProviderProps = {
 
 const initialState: AuthState = {
   user: null,
-  accessToken: null,
   isAuthenticated: false,
-  isLoading: false,
+  isLoading: true,
 };
-
-function getInitialState(): AuthState {
-  const savedAuth = localStorage.getItem("auth");
-
-  if (savedAuth) {
-    try {
-      const { user, accessToken } = JSON.parse(savedAuth);
-
-      if (user && accessToken) {
-        return {
-          user,
-          accessToken,
-          isAuthenticated: false,
-          isLoading: true,
-        };
-      }
-    } catch {
-      localStorage.removeItem("auth");
-    }
-  }
-  return initialState;
-}
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -85,8 +61,7 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
 
     case "auth/success":
       return {
-        user: action.payload.user,
-        accessToken: action.payload.accessToken,
+        user: action.payload,
         isAuthenticated: true,
         isLoading: false,
       };
@@ -101,7 +76,6 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
     case "auth/failure":
       return {
         user: null,
-        accessToken: null,
         isAuthenticated: false,
         isLoading: false,
       };
@@ -112,43 +86,20 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
 }
 
 function AuthProvider({ children }: AuthProviderProps) {
-  const [state, dispatch] = useReducer(reducer, initialState, getInitialState);
+  const [state, dispatch] = useReducer(reducer, initialState);
   const [avatarImageUrl, setAvatarImageUrl] = useState<string | null>(null);
 
-  useEffect(function () {
-    function handleStorage(event: StorageEvent) {
-      if (event.key === "auth" && event.newValue === null) {
-        setAvatarImageUrl(null);
-        dispatch({ type: "auth/failure" });
-      }
-    }
-
-    window.addEventListener("storage", handleStorage);
-
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-    };
-  }, []);
-
+  // Restore the session when the application starts.
   useEffect(function () {
     async function checkUserAuth() {
       dispatch({ type: "auth/start" });
-      const savedAuth = localStorage.getItem("auth");
-      if (!savedAuth) {
-        dispatch({ type: "auth/failure" });
-        return;
-      }
 
-      const { accessToken } = JSON.parse(savedAuth);
       try {
         const response = await fetch(`${API_BASE_URL}/auth/me`, {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
+          credentials: "include",
         });
 
         if (response.status === 401) {
-          localStorage.removeItem("auth");
           dispatch({ type: "auth/failure" });
           return;
         }
@@ -158,35 +109,28 @@ function AuthProvider({ children }: AuthProviderProps) {
           return;
         }
 
-        const user = await response.json();
-        if (localStorage.getItem("auth") !== savedAuth) {
-          return;
-        }
+        const user: User = await response.json();
         dispatch({
           type: "auth/success",
-          payload: {
-            user,
-            accessToken,
-          },
+          payload: user,
         });
-
-        localStorage.setItem("auth", JSON.stringify({ user, accessToken }));
       } catch {
         dispatch({ type: "auth/unavailable" });
-        console.error("Check authentication failed");
       }
     }
     checkUserAuth();
   }, []);
 
+  // Load the user's avatar.
+
   useEffect(
     function () {
-      if (!state.accessToken) {
+      if (!state.isAuthenticated) {
         setAvatarImageUrl(null);
         return;
       }
 
-      getMyAvatar(state.accessToken)
+      getMyAvatar()
         .then((blob) => {
           setAvatarImageUrl(URL.createObjectURL(blob));
         })
@@ -194,20 +138,10 @@ function AuthProvider({ children }: AuthProviderProps) {
           setAvatarImageUrl(null);
         });
     },
-    [state.accessToken],
+    [state.isAuthenticated, state.user?.id],
   );
 
   function updateUser(user: User) {
-    if (!state.accessToken) return;
-
-    localStorage.setItem(
-      "auth",
-      JSON.stringify({
-        user,
-        accessToken: state.accessToken,
-      }),
-    );
-
     dispatch({ type: "auth/update-user", payload: user });
   }
 
@@ -215,19 +149,25 @@ function AuthProvider({ children }: AuthProviderProps) {
     dispatch({ type: "auth/start" });
   }
 
-  function loginSuccess(user: User, accessToken: string) {
-    localStorage.setItem("auth", JSON.stringify({ user, accessToken }));
-    dispatch({ type: "auth/success", payload: { user, accessToken } });
+  function loginSuccess(user: User) {
+    dispatch({ type: "auth/success", payload: user });
   }
 
-  function logout() {
-    localStorage.removeItem("auth");
-    setAvatarImageUrl(null);
-    dispatch({ type: "logout" });
+  async function logout() {
+    try {
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Backend may be unavailable, but local logout must still happen.
+    } finally {
+      setAvatarImageUrl(null);
+      dispatch({ type: "logout" });
+    }
   }
 
   function authFailure() {
-    localStorage.removeItem("auth");
     setAvatarImageUrl(null);
     dispatch({ type: "auth/failure" });
   }
