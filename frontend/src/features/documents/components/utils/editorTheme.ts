@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 export const editorTheme = {
-  background: '#15191e',
+  background: '#0D1117',
   surface: '#1c222a',
   border: '#2a323d',
   text: '#eef1f6',

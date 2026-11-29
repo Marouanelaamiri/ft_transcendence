@@ -13,6 +13,7 @@ import {
 	PanelLeftClose,
 } from 'lucide-react';
 import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
+import { forgetRecentDocument, rememberOpenedDocument, renameRecentDocument } from '../../utils/recentDocuments';
 
 import {
 	getDocument,
@@ -155,6 +156,8 @@ export function Sidebar({
 	onToggle,
 	onCurrentDocumentRenamed,
 }: SidebarProps) {
+	const { user } = useAuth();
+	const userId = user?.id;
 	const navigate = useNavigate();
 	const location = useLocation();
 
@@ -192,6 +195,8 @@ export function Sidebar({
 		async function load() {
 			try {
 				const current = await getDocument(documentId);
+				if (!active) return;
+				if (userId) rememberOpenedDocument(userId, current);
 				const [docs, userRole] = await Promise.all([
 					listDocuments(current.workspaceId),
 					getWorkspaceRole(current.workspaceId),
@@ -264,6 +269,7 @@ export function Sidebar({
 
 		try {
 			const updated = await renameDocument(document.id, name);
+			if (userId) renameRecentDocument(userId, updated);
 
 			setDocuments((previous) =>
 				previous.map((item) =>
@@ -300,6 +306,7 @@ export function Sidebar({
 
 		try {
 			await deleteDocument(document.id);
+			if (userId) forgetRecentDocument(userId, document.id);
 			const remaining = documents.filter(
 				(item) => item.id !== document.id
 			);
