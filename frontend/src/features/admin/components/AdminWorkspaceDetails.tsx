@@ -1,21 +1,29 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { getWorkspaceById } from "../services/adminService";
-import type { AdminWrokspaceDetails as WorkspaceDetails } from "../types/admin.types";
+import { changeMemberRole, getWorkspaceById } from "../services/adminService";
+import type {
+  AdminWrokspaceDetails as WorkspaceDetails,
+  WorkspaceRole,
+} from "../types/admin.types";
 
 type AdminWorkspaceDetailsProps = {
   workspaceId: string;
   onClose: () => void;
+  onUpadte:(workspace: WorkspaceDetails) => void;
 };
 
 export default function AdminWorkspaceDetails({
   workspaceId,
   onClose,
+  onUpadte,
 }: AdminWorkspaceDetailsProps) {
   const [workspace, setWorkspace] = useState<WorkspaceDetails | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchWorkspace() {
@@ -36,6 +44,29 @@ export default function AdminWorkspaceDetails({
 
     fetchWorkspace();
   }, [workspaceId]);
+
+  const activeAdmins =
+    workspace?.memberships.filter(
+      (member) => member.role === "ADMIN" && member.user.status === "ACTIVE",
+    ).length ?? 0;
+
+  async function handleRoleChange(userId: String, role: WorkspaceRole) {
+    setIsUpdating(true);
+    setUpdateError(null);
+
+    try {
+      await changeMemberRole(workspaceId, userId, role);
+      const data = await getWorkspaceById(workspaceId);
+      setWorkspace(data);
+      onUpadte(data);
+    } catch (error) {
+      setUpdateError(
+        error instanceof Error ? error.message : "Failed to change member role",
+      );
+    } finally {
+      setIsUpdating(false);
+    }
+  }
 
   return (
     <div
@@ -142,7 +173,31 @@ export default function AdminWorkspaceDetails({
                         </span>
                       </td>
 
-                      <td className="p-4">{member.role}</td>
+                      <td className="p-4">
+                        <select
+                          value={member.role}
+                          aria-label={`Role for ${member.user.name}`}
+                          disabled={
+                            isUpdating ||
+                            member.user.status !== "ACTIVE" ||
+                            (member.role === "ADMIN" && activeAdmins === 1)
+                          }
+                          onChange={(e) =>
+                            handleRoleChange(
+                              member.user.id,
+                              e.target.value as WorkspaceRole,
+                            )
+                          }
+                          className="rounded-lg border border-[#29313D]
+      bg-[#19212C] px-3 py-2 text-sm text-[#C8D1E1]
+      outline-none focus:border-[#A88AFF]
+      disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <option value="ADMIN">Admin</option>
+                          <option value="EDITOR">Editor</option>
+                          <option value="VIEWER">Viewer</option>
+                        </select>
+                      </td>
                     </tr>
                   ))}
 

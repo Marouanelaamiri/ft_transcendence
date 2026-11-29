@@ -1,9 +1,9 @@
 import { API_BASE_URL } from "../../workspace/config/api";
 import type {
-    adminAuditLog,
+  adminAuditLog,
   AdminUser,
   AdminWorkspace,
-  AdminWrokspaceDetails,
+  AdminWorkspaceDetails,
   WorkspaceRole,
 } from "../types/admin.types";
 
@@ -82,7 +82,7 @@ export async function getWorkspaces(): Promise<AdminWorkspace[]> {
 
 export async function getWorkspaceById(
   id: string,
-): Promise<AdminWrokspaceDetails> {
+): Promise<AdminWorkspaceDetails> {
   const response = await fetch(`${API_BASE_URL}/admin/workspaces/${id}`, {
     credentials: "include",
   });
@@ -131,7 +131,7 @@ export async function restoredWorkspace(id: string): Promise<void> {
 
 export async function deleteWorkspace(id: string): Promise<void> {
   const response = await fetch(`${API_BASE_URL}/admin/workspaces/${id}`, {
-    method: "PATCH",
+    method: "DELETE",
     credentials: "include",
   });
   if (!response.ok) {
@@ -163,12 +163,9 @@ export async function changeMemberRole(
 }
 
 export async function getAuditLogs(): Promise<adminAuditLog[]> {
-  const response = await fetch(
-    `${API_BASE_URL}/admin/audit-logs`,
-    {
-      credentials: "include",
-    },
-  );
+  const response = await fetch(`${API_BASE_URL}/admin/audit-logs`, {
+    credentials: "include",
+  });
   if (!response.ok) {
     const result = await response.json();
     throw new Error(result.message || "Failed to get audit logs");
