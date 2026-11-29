@@ -16,6 +16,8 @@ type User = {
   email: string;
   avatarUrl: string | null;
   twoFactorEnabled: boolean;
+  globalRole: "SUPER_ADMIN" |  "USER";
+  status: "ACTIVE" | "BANNED" | "DELETED";
 };
 
 type AuthState = {
