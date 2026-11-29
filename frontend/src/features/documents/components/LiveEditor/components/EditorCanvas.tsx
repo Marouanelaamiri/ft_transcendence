@@ -242,7 +242,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 											: saveStatus?.status === 'saved' ? 'Saved' : 'Loaded'}
 							</span><span>•</span><span>Team Workspace</span>
 						</div>
-
 						{lockedBy && (
 							<div style={{
 								display: 'flex',

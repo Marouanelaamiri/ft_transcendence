@@ -1,6 +1,6 @@
 import { useAuth } from '../../../../../context/AuthContext';
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router';
 import {
 	ArrowLeft,
 	FileText,
