@@ -96,7 +96,7 @@ export default function ForgotPassword() {
       </button>
 
       <p className="mt-8 text-center text-sm text-[#ABB7C9]">
-        Remember your password?{" "}
+        Remember your password?
         <Link
           to="/login"
           className="font-semibold text-[#B99DFF] transition hover:text-[#A88AFF] hover:underline"

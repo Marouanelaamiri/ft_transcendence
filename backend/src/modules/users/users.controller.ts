@@ -19,16 +19,15 @@ import type { Response } from "express";
 import { CurrentUser } from "src/common/decorators/current-user.decorator";
 
 @Controller("users")
+@UseGuards(JwtAuthGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @UseGuards(JwtAuthGuard)
   @Get("me")
   getMe(@CurrentUser("userId") userId: string) {
     return this.usersService.findUserByID(userId);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Patch("me")
   updateUser(
     @CurrentUser("userId") userId: string,
@@ -37,7 +36,6 @@ export class UsersController {
     return this.usersService.updateUserProfile(userId, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Post("me/avatar")
   @UseInterceptors(
     FileInterceptor("avatar", {
@@ -52,19 +50,16 @@ export class UsersController {
     return this.usersService.uploadAvatar(userId, file);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get("me/avatar")
   async getAvatar(@CurrentUser("userId") userId: string, @Res() res: Response) {
     const avatar = await this.usersService.getAvatar(userId);
 
     res.setHeader("Content-Type", avatar.mimeType);
-    res.setHeader("Content-Length", avatar.data.length);
     res.setHeader("Cache-Control", "private, no-store");
 
     return res.send(avatar.data);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Delete("me/avatar")
   deleteAvatar(@CurrentUser("userId") userId: string) {
     return this.usersService.deleteAvatar(userId);

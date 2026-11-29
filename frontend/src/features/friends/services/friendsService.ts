@@ -1,10 +1,8 @@
 import { API_BASE_URL } from '../../workspace/config/api';
 
-export async function getFriends(token: string) {
+export async function getFriends() {
   const response = await fetch(`${API_BASE_URL}/friends`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: 'include',
   });
 
   if (!response.ok) {
@@ -14,13 +12,11 @@ export async function getFriends(token: string) {
   return await response.json();
 }
 
-export async function searchUsers(token: string, query: string) {
+export async function searchUsers(query: string) {
   const response = await fetch(
     `${API_BASE_URL}/friends/search?q=${encodeURIComponent(query)}`,
     {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      credentials: 'include',
     },
   );
 
@@ -31,11 +27,11 @@ export async function searchUsers(token: string, query: string) {
   return await response.json();
 }
 
-export async function sendFriendRequest(token: string, receiverId: string) {
+export async function sendFriendRequest(receiverId: string) {
   const response = await fetch(`${API_BASE_URL}/friends/requests`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
-      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ receiverId }),
@@ -48,11 +44,9 @@ export async function sendFriendRequest(token: string, receiverId: string) {
   return await response.json();
 }
 
-export async function getReceivedRequests(token: string) {
+export async function getReceivedRequests() {
   const response = await fetch(`${API_BASE_URL}/friends/requests`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: 'include',
   });
 
   if (!response.ok) {
@@ -62,14 +56,12 @@ export async function getReceivedRequests(token: string) {
   return await response.json();
 }
 
-export async function acceptFriendRequest(token: string, requestId: string) {
+export async function acceptFriendRequest(requestId: string) {
   const response = await fetch(
     `${API_BASE_URL}/friends/requests/${requestId}/accept`,
     {
       method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      credentials: 'include',
     },
   );
 
@@ -80,14 +72,12 @@ export async function acceptFriendRequest(token: string, requestId: string) {
   return await response.json();
 }
 
-export async function rejectFriendRequest(token: string, requestId: string) {
+export async function rejectFriendRequest(requestId: string) {
   const response = await fetch(
     `${API_BASE_URL}/friends/requests/${requestId}/reject`,
     {
       method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      credentials: 'include',
     },
   );
 
@@ -98,12 +88,10 @@ export async function rejectFriendRequest(token: string, requestId: string) {
   return await response.json();
 }
 
-export async function removeFriend(token: string, friendUserId: string) {
+export async function removeFriend(friendUserId: string) {
   const response = await fetch(`${API_BASE_URL}/friends/${friendUserId}`, {
     method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: 'include',
   });
 
   if (!response.ok) {

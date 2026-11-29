@@ -16,17 +16,18 @@ import AcceptInvitation from './features/workspace/pages/AcceptInvitation';
 // [END]
 import LiveEditor from './features/documents/components/realtime';
 import AuthLayout from './features/auth/layouts/AuthLayout';
-import RegisterSuccess from './features/auth/pages/RegisterSuccess';
 import ProfileSettings from './features/user/pages/ProfileSettings';
 
 import ForgotPassword from './features/auth/pages/ForgotPassword';
 import ResetPassword from './features/auth/pages/ResetPassword';
 import TwoFactorLogin from './features/auth/pages/TwoFactorLogin';
-import DashboardLayout from './features/workspace/components/DashboardLayout';
+import VerifyEmail from './features/auth/pages/VerifyEmail';
 
-// MOZINEDD
-import FriendsPage from './features/friends/pages/FriendsPage';
+import DashboardLayout from './features/workspace/components/DashboardLayout';
+import VerifyEmailPending from './features/auth/pages/VerifyEmailPending';
 import ChatPage from './features/chat/page/ChatPage';
+import FriendsPage from './features/friends/pages/FriendsPage';
+import MessagesPage from './features/chat/page/MessagesPage';
 
 const routes = createBrowserRouter([
   {
@@ -45,10 +46,6 @@ const routes = createBrowserRouter([
         element: <Register />,
       },
       {
-        path: '/register/success',
-        element: <RegisterSuccess />,
-      },
-      {
         path: '/forgot-password',
         element: <ForgotPassword />,
       },
@@ -57,8 +54,16 @@ const routes = createBrowserRouter([
         element: <ResetPassword />,
       },
       {
+        path: '/verify-email',
+        element: <VerifyEmail />,
+      },
+      {
         path: '/two-factor-login',
         element: <TwoFactorLogin />,
+      },
+      {
+        path: '/verify-email-pending',
+        element: <VerifyEmailPending />,
       },
     ],
   },
@@ -79,6 +84,10 @@ const routes = createBrowserRouter([
           {
             path: '/friends',
             element: <FriendsPage />,
+          },
+          {
+            path: '/messages',
+            element: <MessagesPage />,
           },
           {
             path: '/messages/:conversationId',

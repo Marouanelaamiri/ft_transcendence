@@ -10,6 +10,7 @@ export async function loginUser(
     headers: {
       "Content-Type": "application/json",
     },
+    credentials: "include",
     body: JSON.stringify({ email, password, twoFactorCode }),
   });
 
@@ -83,6 +84,48 @@ export async function resetPassword(token: string, newPassword: string) {
       : result.message;
 
     throw new Error(message || "Failed to reset password.");
+  }
+
+  return response.json();
+}
+
+export async function verifyEmail(token: string) {
+  const response = await fetch(`${API_BASE_URL}/auth/verify-email`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ token }),
+  });
+
+  if (!response.ok) {
+    const result = await response.json();
+    const message = Array.isArray(result.message)
+      ? result.message.join(" ")
+      : result.message;
+
+    throw new Error(message || "Email verification failed.");
+  }
+
+  return response.json();
+}
+
+export async function resendVerification(email: string) {
+  const response = await fetch(`${API_BASE_URL}/auth/resend-verification`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+  });
+
+  if (!response.ok) {
+    const result = await response.json();
+    const message = Array.isArray(result.message)
+      ? result.message.join(" ")
+      : result.message;
+
+    throw new Error(message || "Failed to resend verification email.");
   }
 
   return response.json();

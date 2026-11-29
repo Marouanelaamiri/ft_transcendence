@@ -10,7 +10,7 @@ import {
 } from "../services/userService";
 
 export default function SecuritySettings() {
-  const { logout, accessToken, user, updateUser } = useAuth();
+  const { logout, user, updateUser } = useAuth();
   const navigate = useNavigate();
 
   const isTwoFactorEnabled = user?.twoFactorEnabled ?? false;
@@ -49,15 +49,10 @@ export default function SecuritySettings() {
       return;
     }
 
-    if (!accessToken) {
-      setError("You must be logged in to change your password.");
-      return;
-    }
-
     setIsChangingPassword(true);
 
     try {
-      await changeMyPassword(accessToken, {
+      await changeMyPassword({
         currentPassword,
         newPassword,
       });
@@ -76,14 +71,12 @@ export default function SecuritySettings() {
   }
 
   async function handleEnableTwoFactor() {
-    if (!accessToken) return;
-
     setTwoFactorError("");
     setTwoFactorSuccess("");
     setIsTwoFactorLoading(true);
 
     try {
-      const result = await setupTwoFactor(accessToken);
+      const result = await setupTwoFactor();
       setQrCode(result.qrCode);
     } catch (err) {
       setTwoFactorError(
@@ -95,14 +88,13 @@ export default function SecuritySettings() {
   }
 
   async function handleVerifyTwoFactor() {
-    if (!accessToken) return;
 
     setTwoFactorError("");
     setTwoFactorSuccess("");
     setIsTwoFactorLoading(true);
 
     try {
-      await verifyTwoFactor(accessToken, twoFactorCode);
+      await verifyTwoFactor(twoFactorCode);
       if (user) {
         updateUser({ ...user, twoFactorEnabled: true });
       }
@@ -119,14 +111,12 @@ export default function SecuritySettings() {
   }
 
   async function handleDisableTwoFactor() {
-    if (!accessToken) return;
-
     setTwoFactorError("");
     setTwoFactorSuccess("");
     setIsTwoFactorLoading(true);
 
     try {
-      await disableTwoFactor(accessToken, twoFactorCode);
+      await disableTwoFactor(twoFactorCode);
       if (user) {
         updateUser({ ...user, twoFactorEnabled: false });
       }
