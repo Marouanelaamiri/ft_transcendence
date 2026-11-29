@@ -34,7 +34,7 @@ export default function TwoFactorLogin() {
     try {
       const data = await loginUser(email, password, code);
 
-      loginSuccess(data.user, data.access_token);
+      loginSuccess(data.user,);
       navigate("/workspace", { replace: true });
     } catch (err) {
       authFailure();
