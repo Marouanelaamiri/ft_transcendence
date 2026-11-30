@@ -36,7 +36,7 @@ export default function AcceptInvitation() {
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [accessError, setAccessError] = useState("");
-  const [status, setStatus] = useState<Status>("idle");
+  const [status , setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
 

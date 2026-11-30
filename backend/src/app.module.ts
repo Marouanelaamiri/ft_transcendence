@@ -9,6 +9,7 @@ import { ActivityModule } from './modules/activity/activity.module';
 import { FriendsModule } from './modules/friends/friends.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { AdminModule } from './modules/admin/admin.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { ChatModule } from './modules/chat/chat.module';
     FriendsModule,
     NotificationsModule,
     ChatModule,
+    AdminModule,
   ],
   controllers: [],
   providers: [],

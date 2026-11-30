@@ -64,7 +64,7 @@ export default function Login() {
 
     try {
       const data = await loginUser(email.trim(), password);
-      loginSuccess(data.user, data.access_token);
+      loginSuccess(data.user);
     } catch (err) {
       authFailure();
 
