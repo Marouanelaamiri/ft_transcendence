@@ -1,15 +1,18 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Mail } from "lucide-react";
-import { API_BASE_URL } from "../config/api";
 import { useAuth } from "../../../context/AuthContext";
 
-type Invitation = {
-  workspaceName: string;
-  role: "ADMIN" | "EDITOR" | "VIEWER";
-  expiresAt: string;
-};
+import type {
+  InvitationAction,
+  InvitationPreview,
+} from "../types/workspaces.types";
+
+import {
+  getInvitationPreview,
+  checkInvitationEligibility,
+  respondToInvitation,
+} from "../services/workspaceServices";
 
 type Status =
   | "idle"
@@ -32,167 +35,121 @@ export default function AcceptInvitation() {
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
 
-  const [invitation, setInvitation] = useState<Invitation | null>(null);
+  const [invitation, setInvitation] = useState<InvitationPreview | null>(null);
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [accessError, setAccessError] = useState("");
-  const [status , setStatus] = useState<Status>("idle");
+  const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
 
   const loginPath = `/login?next=${encodeURIComponent(
-    `/workspace/invitations/${token}/accept`
+    `/workspace/invitations/${token}/accept`,
   )}`;
 
   const busy = status === "accepting" || status === "declining";
   const finished = status === "accepted" || status === "declined";
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
 
-    async function load() {
+    async function loadInvitation() {
       setLoading(true);
       setInvitation(null);
       setMessage("");
 
-      if (!token) {
-        setMessage("Invalid invitation link.");
-        setLoading(false);
-        return;
-      }
-
       try {
-        const res = await fetch(
-          `${API_BASE_URL}/workspace/invitations/${token}/preview`,
-          { signal: controller.signal }
-        );
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error("Invitation not found or expired.");
+        if (!token) {
+          throw new Error("Invalid invitation link.");
         }
 
-        if (
-          typeof data.workspaceName !== "string" ||
-          !["ADMIN", "EDITOR", "VIEWER"].includes(data.role) ||
-          typeof data.expiresAt !== "string"
-        ) {
-          throw new Error("Invalid invitation details.");
-        }
+        const data = await getInvitationPreview(token);
 
-        if (!controller.signal.aborted) {
+        if (active) {
           setInvitation(data);
         }
       } catch (error) {
-        if (!controller.signal.aborted) {
+        if (active) {
           setMessage(
-            error instanceof Error ? error.message : "Failed to load invitation."
+            error instanceof Error
+              ? error.message
+              : "Failed to load invitation.",
           );
         }
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
-    void load();
-    return () => controller.abort();
+    void loadInvitation();
+
+    return () => {
+      active = false;
+    };
   }, [token]);
 
   useEffect(() => {
-    if (!token || !isAuthenticated) {
-      setAllowed(null);
-      return;
-    }
-
-    const controller = new AbortController();
     setAllowed(null);
     setAccessError("");
 
-    async function check() {
+    if (!token || !isAuthenticated) return;
+
+    let active = true;
+
+    async function checkEligibility() {
+      if (!token) return;
+
       try {
-        const res = await fetch(
-          `${API_BASE_URL}/workspace/invitations/${token}/eligibility`,
-          {
-            credentials: "include",
-            signal: controller.signal,
-          }
-        );
+        const result = await checkInvitationEligibility(token);
 
-        if (res.status === 403) {
-          if (!controller.signal.aborted) setAllowed(false);
-          return;
+        if (active) {
+          setAllowed(result);
         }
-
-        if (!res.ok) throw new Error("Failed to verify invitation access.");
-
-        const data = await res.json();
-
-        if (typeof data.isRecipient !== "boolean") {
-          throw new Error("Invalid eligibility response.");
-        }
-
-        if (!controller.signal.aborted) setAllowed(data.isRecipient);
       } catch (error) {
-        if (!controller.signal.aborted) {
+        if (active) {
           setAccessError(
-            error instanceof Error ? error.message : "Verification failed."
+            error instanceof Error ? error.message : "Verification failed.",
           );
         }
       }
     }
 
-    void check();
-    return () => controller.abort();
-  }, [token, isAuthenticated]);
+    void checkEligibility();
 
-  async function handleAction(action: "accept" | "decline") {
-    if (!token || !isAuthenticated || allowed !== true || busy || finished) return;
+    return () => {
+      active = false;
+    };
+  }, [token, isAuthenticated, user?.id]);
+
+  async function handleAction(action: InvitationAction) {
+    if (!token || !isAuthenticated || allowed !== true || busy || finished) {
+      return;
+    }
 
     setStatus(action === "accept" ? "accepting" : "declining");
     setMessage("");
 
     try {
-      const res = await fetch(
-        `${API_BASE_URL}/workspace/invitations/${token}/${action}`,
-        {
-          method: "POST",
-          credentials: "include",
-        }
-      );
-
-      const data = await res.json().catch(() => ({}));
-
-      if (res.status === 403) {
-        setAllowed(false);
-        setStatus("idle");
-        return;
-      }
-
-      if (!res.ok) {
-        const error = Array.isArray(data.message)
-          ? data.message.join(", ")
-          : data.message;
-
-        throw new Error(
-          typeof error === "string" ? error : `Failed to ${action} invitation.`
-        );
-      }
+      const data = await respondToInvitation(token, action);
 
       if (action === "accept") {
-        setWorkspaceId(data.membership?.workspaceId ?? "");
+        setWorkspaceId(data?.membership?.workspaceId ?? "");
+        setStatus("accepted");
+        setMessage("Invitation accepted successfully.");
+      } else {
+        setStatus("declined");
+        setMessage("Invitation declined successfully.");
       }
-
-      setStatus(action === "accept" ? "accepted" : "declined");
-      setMessage(`Invitation ${action === "accept" ? "accepted" : "declined"} successfully.`);
     } catch (error) {
       setStatus("error");
+
       setMessage(
-        error instanceof Error ? error.message : "Something went wrong."
+        error instanceof Error ? error.message : "Something went wrong.",
       );
     }
   }
-
   function switchAccount() {
     logout();
     navigate(loginPath);
@@ -201,7 +158,6 @@ export default function AcceptInvitation() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#0D1117] p-4 text-white">
       <section className="w-full max-w-[480px] rounded-2xl border border-[#354151] bg-[#151D26] p-6 text-center">
-
         <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-[#30265C] text-[#C6B2FF]">
           <Mail size={28} />
         </div>
@@ -209,7 +165,9 @@ export default function AcceptInvitation() {
         {finished ? (
           <>
             <h1 className="mb-3 text-2xl font-bold">
-              {status === "accepted" ? "You're part of the team!" : "Invitation Declined"}
+              {status === "accepted"
+                ? "You're part of the team!"
+                : "Invitation Declined"}
             </h1>
 
             <p className="mb-6 text-sm text-gray-400">
@@ -223,9 +181,11 @@ export default function AcceptInvitation() {
 
             <Link
               className={primaryButton}
-              to={workspaceId && status === "accepted"
-                ? `/workspace/${workspaceId}`
-                : "/workspace"}
+              to={
+                workspaceId && status === "accepted"
+                  ? `/workspace/${workspaceId}`
+                  : "/workspace"
+              }
             >
               Go to Workspace
             </Link>
@@ -238,13 +198,14 @@ export default function AcceptInvitation() {
               You've been invited to collaborate in a DocFlow workspace.
             </p>
 
-            {loading && <p className="text-sm text-gray-400">Loading invitation...</p>}
+            {loading && (
+              <p className="text-sm text-gray-400">Loading invitation...</p>
+            )}
 
             {invitation && !loading && (
               <>
                 {/* Invitation details */}
                 <div className="mb-6 rounded-lg border border-[#26303D] bg-[#111820] p-4 text-left text-sm">
-
                   <div className={rowStyle}>
                     <span className="text-gray-400">Workspace</span>
                     <strong className="min-w-0 break-words text-right">
@@ -279,7 +240,7 @@ export default function AcceptInvitation() {
                 ) : allowed === false ? (
                   <>
                     <p className="mb-4 text-sm text-red-400" role="alert">
-                      This invitation belongs to another email address.
+                     You do not have permission to access this invitation.
                     </p>
                     <button className={primaryButton} onClick={switchAccount}>
                       Use another account
@@ -300,7 +261,9 @@ export default function AcceptInvitation() {
                       disabled={busy}
                       onClick={() => void handleAction("accept")}
                     >
-                      {status === "accepting" ? "Accepting..." : "Accept Invitation"}
+                      {status === "accepting"
+                        ? "Accepting..."
+                        : "Accept Invitation"}
                     </button>
 
                     <button
@@ -308,10 +271,16 @@ export default function AcceptInvitation() {
                       disabled={busy}
                       onClick={() => void handleAction("decline")}
                     >
-                      {status === "declining" ? "Declining..." : "Decline Invitation"}
+                      {status === "declining"
+                        ? "Declining..."
+                        : "Decline Invitation"}
                     </button>
 
-                    <button className={secondaryButton} onClick={switchAccount} disabled={busy}>
+                    <button
+                      className={secondaryButton}
+                      onClick={switchAccount}
+                      disabled={busy}
+                    >
                       Use another account
                     </button>
                   </>

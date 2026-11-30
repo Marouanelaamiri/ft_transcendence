@@ -4,6 +4,7 @@ import AdminTabs from "../components/AdminTabs";
 import AdminWorkspaces from "../components/AdminWorkspaces";
 import AdminUsers from "../components/AdminUsers";
 import AdminAuditLogs from "../components/AdminAuditLogs";
+import AdminOverView from "../components/AdminOverview";
 
 export default function Administration() {
   const [activeTab, setActiveTab] = useState<AdminTab>("workspaces");
@@ -18,7 +19,12 @@ export default function Administration() {
       </div>
 
       <AdminTabs activeTab={activeTab} onTabChange={setActiveTab} />
-      {activeTab === "overview" && <div> Overview </div>}
+      {activeTab === "overview" && (
+        <div>
+          {" "}
+          <AdminOverView />{" "}
+        </div>
+      )}
 
       {activeTab === "users" && (
         <div>

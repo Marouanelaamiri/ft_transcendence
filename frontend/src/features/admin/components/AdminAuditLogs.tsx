@@ -1,26 +1,33 @@
 import { useEffect, useState } from "react";
 import { AdminAction, adminAuditLog } from "../types/admin.types";
 import { getAuditLogs } from "../services/adminService";
-import { Logs, Search } from "lucide-react";
+import {
+  CircleAlert,
+  ClipboardList,
+  Logs,
+  RefreshCcw,
+  Search,
+} from "lucide-react";
+
+export const actionLabels: Record<AdminAction, string> = {
+  USER_CREATED: "Create user",
+  USER_UPDATED: "Update user",
+  USER_DELETED: "Delete user",
+  USER_BANNED: "Ban user",
+  USER_UNBANNED: "Unban user",
+  WORKSPACE_SUSPENDED: "Suspend workspace",
+  WORKSPACE_RESTORED: "Restore workspace",
+  WORKSPACE_DELETED: "Delete workspace",
+  MEMBER_ROLE_UPDATED: "Update member role",
+};
 
 export default function AdminAuditLogs() {
   const [auditLogs, setAuditLogs] = useState<adminAuditLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
 
   const [search, setSearch] = useState("");
-
-  const actionLabels: Record<AdminAction, string> = {
-    USER_CREATED: "Create user",
-    USER_UPDATED: "Update user",
-    USER_DELETED: "Delete user",
-    USER_BANNED: "Ban user",
-    USER_UNBANNED: "Unban user",
-    WORKSPACE_SUSPENDED: "Suspend workspace",
-    WORKSPACE_RESTORED: "Restore workspace",
-    WORKSPACE_DELETED: "Delete workspace",
-    MEMBER_ROLE_UPDATED: "Update member role",
-  };
 
   const query = search.trim().toLowerCase();
 
@@ -47,14 +54,38 @@ export default function AdminAuditLogs() {
     }
 
     loadAuditLogs();
-  }, []);
+  }, [retry]);
 
   if (isLoading) {
-    return <p className="text-[#8B95A7]">Loading audit logs...</p>;
+    return (
+      <div className="flex  min-h-[400px]  items-center justify-center">
+        <p className="text-[#8B95A7]">Loading Audit logs...</p>
+      </div>
+    );
   }
 
   if (error) {
-    return <p className="text-red-400">{error}</p>;
+    return (
+      <div className="flex flex-col gap-3 min-h-[400px] items-center justify-center">
+        <CircleAlert size={18} className="text-[#FCA5A5]" />
+        <h3 className="text-lg font-semibold text-[#C8D1E1]">
+          Unable to load Audit Logs
+        </h3>
+
+        <p className="text-sm text-[#8B95A7]">{error}</p>
+
+        <button
+          type="button"
+          onClick={() => setRetry((prev) => prev + 1)}
+          className="mt-2 flex items-center gap-2 rounded-lg
+               bg-[#A88AFF] px-4 py-2 text-sm font-medium
+               text-[#0D1117] hover:bg-[#9674F5]"
+        >
+          <RefreshCcw size={16} />
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -128,10 +159,21 @@ export default function AdminAuditLogs() {
               </tr>
             ))}
 
-            {auditLogs.length === 0 && (
+            {filteredLogs.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-[#8B95A7]">
-                  No audit logs found.
+                <td colSpan={5} className="p-10">
+                  <div className="flex flex-col items-center justify-center gap-3">
+                    <ClipboardList size={40} className="text-[#8B95A7]" />
+                    <h3 className="font-medium text-[#C8D1E1]">
+                      No audit logs found
+                    </h3>
+
+                    <p className="text-sm text-[#8B95A7]">
+                      {auditLogs.length === 0
+                        ? "No administrative activity has been recorded yet."
+                        : "No audit logs match your search."}
+                    </p>
+                  </div>
                 </td>
               </tr>
             )}

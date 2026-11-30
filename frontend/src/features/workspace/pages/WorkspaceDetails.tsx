@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams, useOutletContext } from "react-router-dom";
 
 import { useAuth } from "../../../context/AuthContext";
-import { API_BASE_URL } from "../config/api";
 
 import WorkspaceTabs, { type WorkspaceTab } from "../components/WorkspaceTabs";
 import WorkspaceMembers from "../components/WorkspaceMembers";
@@ -10,65 +9,25 @@ import WorkspaceInvitations from "../components/WorkspaceInvitations";
 import WorkspaceSettings from "../components/WorkspaceSettings";
 import { WorkspaceIconGraphic } from "../components/WorkspaceIcon";
 import WorkspaceDocuments from "../../documents/components/WorkspaceDocuments";
+import type {
+  Role,
+  Workspace,
+  Member,
+  Invitation,
+} from "../types/workspaces.types";
 
-type Role = "ADMIN" | "EDITOR" | "VIEWER";
-
-type Workspace = {
-  id: string;
-  name: string;
-  icon?: string | null;
-  membersCount: number;
-  documentsCount: number;
-  memberInitials: string[];
-  createdAt: string;
-  updatedAt: string;
-};
-
-type Member = {
-  id: string;
-  userId: string;
-  role: Role;
-  user: {
-    id: string;
-    email: string;
-    avatarUrl?: string | null;
-  };
-};
-
-type Invitation = {
-  id: string;
-  email: string;
-  role: Role;
-  status: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
-  token: string;
-  expiresAt: string;
-};
-
-async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    credentials: "include",
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...options.headers,
-    },
-  });
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const message = data?.message;
-    throw new Error(
-      Array.isArray(message)
-        ? message.join(", ")
-        : typeof message === "string"
-          ? message
-          : "Something went wrong",
-    );
-  }
-
-  return data as T;
-}
+import {
+  getWorkspace,
+  getMembers,
+  getInvitations,
+  changeMemberRole,
+  removeMember,
+  inviteMember,
+  cancelInvitation,
+  renameWorkspace,
+  deleteWorkspace,
+} from "../services/workspaceServices";
+import { ArrowLeft, CircleAlert } from "lucide-react";
 
 export default function WorkspaceDetails() {
   const { id } = useParams();
@@ -80,6 +39,7 @@ export default function WorkspaceDetails() {
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("documents");
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
 
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("VIEWER");
@@ -113,24 +73,31 @@ export default function WorkspaceDetails() {
     if (!id) return;
 
     try {
-      const data = await api<Workspace>(`/workspace/${id}`);
+      const data = await getWorkspace(id);
       setWorkspace(data);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load workspace");
+    } finally {
+      setIsLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
+    setIsLoading(true);
+    setWorkspace(null);
     void loadWorkspace();
   }, [loadWorkspace]);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || workspace?.id !== id) {
+      setMembers([]);
+      return;
+    }
 
     let active = true;
 
-    api<Member[]>(`/workspace/${id}/members`)
+    getMembers(id)
       .then((data) => {
         if (active) setMembers(data);
       })
@@ -144,17 +111,17 @@ export default function WorkspaceDetails() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, workspace?.id]);
 
   useEffect(() => {
-    if (!id || !isAdmin) {
+    if (!id || workspace?.id !== id || !isAdmin) {
       setInvitations([]);
       return;
     }
 
     let active = true;
 
-    api<Invitation[]>(`/workspace/${id}/invitations`)
+    getInvitations(id)
       .then((data) => {
         if (active) setInvitations(data);
       })
@@ -165,15 +132,12 @@ export default function WorkspaceDetails() {
     return () => {
       active = false;
     };
-  }, [id, isAdmin]);
+  }, [id, workspace?.id, isAdmin]);
 
-  async function changeRole(userId: string, role: Role) {
+  async function handleChangeRole(userId: string, role: Role) {
     if (!id) throw new Error("Workspace ID is missing");
 
-    await api(`/workspace/${id}/members/${userId}/role`, {
-      method: "PATCH",
-      body: JSON.stringify({ role }),
-    });
+    await changeMemberRole(id, userId, role);
 
     setMembers((current) =>
       current.map((member) =>
@@ -182,12 +146,10 @@ export default function WorkspaceDetails() {
     );
   }
 
-  async function removeMember(userId: string) {
+  async function handleRemoveMember(userId: string) {
     if (!id) throw new Error("Workspace ID is missing");
 
-    await api(`/workspace/${id}/members/${userId}`, {
-      method: "DELETE",
-    });
+    await removeMember(id, userId);
 
     setMembers((current) =>
       current.filter((member) => member.userId !== userId),
@@ -195,20 +157,13 @@ export default function WorkspaceDetails() {
 
     await loadWorkspace();
   }
-
-  async function inviteMember() {
+  async function handleInviteMember() {
     if (!id) throw new Error("Workspace ID is missing");
 
     setInviteMessage("");
 
     try {
-      const invitation = await api<Invitation>(`/workspace/${id}/invitations`, {
-        method: "POST",
-        body: JSON.stringify({
-          email: inviteEmail.trim(),
-          role: inviteRole,
-        }),
-      });
+      const invitation = await inviteMember(id, inviteEmail.trim(), inviteRole);
 
       setInvitations((current) => [invitation, ...current]);
       setInviteEmail("");
@@ -218,40 +173,32 @@ export default function WorkspaceDetails() {
       setInviteMessage(
         err instanceof Error ? err.message : "Failed to send invitation",
       );
+
       throw err;
     }
   }
 
-  async function cancelInvitation(invitationId: string) {
+  async function handleCancelInvitation(invitationId: string) {
     if (!id) throw new Error("Workspace ID is missing");
 
-    await api(`/workspace/${id}/invitations/${invitationId}`, {
-      method: "DELETE",
-    });
+    await cancelInvitation(id, invitationId);
 
     setInvitations((current) =>
       current.filter((invitation) => invitation.id !== invitationId),
     );
   }
 
-  async function renameWorkspace(name: string) {
+  async function handleRenameWorkspace(name: string) {
     if (!id) throw new Error("Workspace ID is missing");
 
-    const updated = await api<Workspace>(`/workspace/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify({ name: name.trim() }),
-    });
+    await renameWorkspace(id, name.trim());
 
-    setWorkspace(updated);
     await loadWorkspace();
   }
-
-  async function deleteWorkspace() {
+  async function handleDeleteWorkspace() {
     if (!id) throw new Error("Workspace ID is missing");
 
-    await api(`/workspace/${id}`, {
-      method: "DELETE",
-    });
+    await deleteWorkspace(id);
 
     navigate("/workspace");
   }
@@ -262,14 +209,51 @@ export default function WorkspaceDetails() {
     (workspace?.membersCount ?? 0) - initials.length,
   );
 
+  if (isLoading || (!error && workspace?.id !== id)) {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center">
+        <p className="text-sm text-[#8B95A7]">Loading...</p>
+      </div>
+    );
+  }
+
+  if (error || !workspace || workspace.id !== id) {
+    return (
+      <div
+        className="flex min-h-[400px] flex-col
+      items-center justify-center gap-4 text-center"
+      >
+        <div
+          className="flex size-20 items-center justify-center
+        rounded-full bg-[#FCA5A5]/10"
+        >
+          <CircleAlert size={36} className="text-[#FCA5A5]" />
+        </div>
+
+        <h1 className="text-2xl font-semibold text-[#C8D1E1]">
+          Workspace unavailable
+        </h1>
+
+        <p className="text-sm text-[#8B95A7]">
+          {error || "Unable to access this workspace."}
+        </p>
+
+        <button
+          type="button"
+          onClick={() => navigate("/workspace")}
+          className="flex items-center gap-2 rounded-xl
+          border border-[#29313D] px-4 py-3 text-sm
+          text-[#C8D1E1] hover:bg-[#151C24] cursor-pointer"
+        >
+          <ArrowLeft size={18} />
+          Back to workspaces
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full text-white">
-      {error && (
-        <p className="mb-4 text-sm text-red-400" role="alert">
-          {error}
-        </p>
-      )}
-
       {/* WORKSPACE HEADER */}
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -326,8 +310,8 @@ export default function WorkspaceDetails() {
           currentUserId={currentUserId}
           currentUserRole={currentUserRole}
           onInvite={() => setActiveTab("invitations")}
-          onRoleChange={changeRole}
-          onRemove={removeMember}
+          onRoleChange={handleChangeRole}
+          onRemove={handleRemoveMember}
         />
       )}
 
@@ -340,8 +324,8 @@ export default function WorkspaceDetails() {
           currentUserRole={currentUserRole}
           onEmailChange={setInviteEmail}
           onRoleChange={setInviteRole}
-          onInvite={inviteMember}
-          onCancel={cancelInvitation}
+          onInvite={handleInviteMember}
+          onCancel={handleCancelInvitation}
         />
       )}
 
@@ -349,8 +333,8 @@ export default function WorkspaceDetails() {
         <WorkspaceSettings
           workspace={workspace}
           currentUserRole={currentUserRole}
-          onRename={renameWorkspace}
-          onDelete={deleteWorkspace}
+          onRename={handleRenameWorkspace}
+          onDelete={handleDeleteWorkspace}
         />
       )}
     </div>
