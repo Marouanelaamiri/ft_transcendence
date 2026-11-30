@@ -2,6 +2,8 @@ import { useState } from "react";
 import { AdminTab } from "../types/admin.types";
 import AdminTabs from "../components/AdminTabs";
 import AdminWorkspaces from "../components/AdminWorkspaces";
+import AdminUsers from "../components/AdminUsers";
+import AdminAuditLogs from "../components/AdminAuditLogs";
 
 export default function Administration() {
   const [activeTab, setActiveTab] = useState<AdminTab>("workspaces");
@@ -18,16 +20,25 @@ export default function Administration() {
       <AdminTabs activeTab={activeTab} onTabChange={setActiveTab} />
       {activeTab === "overview" && <div> Overview </div>}
 
-      {activeTab === "users" && <div> Users </div>}
-
-      {activeTab === "workspaces" && (
+      {activeTab === "users" && (
         <div>
           {" "}
-          <AdminWorkspaces />{" "}
+          <AdminUsers />{" "}
         </div>
       )}
 
-      {activeTab === "audit-logs" && <div> Oudit Logs </div>}
+      {activeTab === "workspaces" && (
+        <div>
+          <AdminWorkspaces />
+        </div>
+      )}
+
+      {activeTab === "audit-logs" && (
+        <div>
+          {" "}
+          <AdminAuditLogs />{" "}
+        </div>
+      )}
     </div>
   );
 }
