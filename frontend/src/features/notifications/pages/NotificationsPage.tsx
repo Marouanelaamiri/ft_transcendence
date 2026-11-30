@@ -1,17 +1,8 @@
 
-import { useEffect, useState } from 'react';
+import { useNotifications } from '../context/NotificationsContext';
 
-import {
-  getNotifications,
-  getUnreadCount,
-  markNotificationAsRead,
-  markAllNotificationsAsRead,
-  type Notification,
-} from '../services/notificationsService';
+import type { Notification } from '../services/notificationsService';
 
-import { connectNotificationSocket } from '../services/notificationSocket';
-
-// Convert notification type to readable text
 function getNotificationText(notification: Notification) {
   const name = notification.actor?.name ?? 'Someone';
 
@@ -31,128 +22,17 @@ function getNotificationText(notification: Notification) {
 }
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [socketError, setSocketError] = useState('');
-  const [processingId, setProcessingId] = useState<string | null>(null);
-
-  // Load notifications + connect Socket.IO
-  useEffect(() => {
-    let active = true;
-    let requestVersion = 0;
-
-    async function loadNotifications() {
-      const version = ++requestVersion;
-
-      try {
-        const [data, count] = await Promise.all([
-          getNotifications(),
-          getUnreadCount(),
-        ]);
-
-        if (!active || version !== requestVersion) return;
-
-        setNotifications(data);
-        setUnreadCount(count.unreadCount);
-        setError('');
-      } catch {
-        if (active && version === requestVersion) {
-          setError('Failed to load notifications');
-        }
-      } finally {
-        if (active && version === requestVersion) {
-          setLoading(false);
-        }
-      }
-    }
-
-    // First load
-    void loadNotifications();
-
-    // Socket connection
-    const socket = connectNotificationSocket();
-
-    socket.on('connect', () => {
-      if (!active) return;
-
-      setSocketError('');
-      void loadNotifications();
-    });
-
-    // New notification from backend
-    socket.on('notification:new', () => {
-      if (!active) return;
-
-      void loadNotifications();
-    });
-
-    socket.on('connect_error', () => {
-      if (active) {
-        setSocketError('Real-time connection unavailable');
-      }
-    });
-
-    // Cleanup
-    return () => {
-      active = false;
-      socket.disconnect();
-    };
-  }, []);
-
-  // Mark one notification as read
-  async function handleMarkRead(notification: Notification) {
-    if (processingId !== null || notification.isRead) return;
-
-    setProcessingId(notification.id);
-    setError('');
-
-    try {
-      await markNotificationAsRead(notification.id);
-
-      setNotifications((current) =>
-        current.map((item) =>
-          item.id === notification.id
-            ? { ...item, isRead: true }
-            : item,
-        ),
-      );
-
-      // Refresh unread count from backend
-      const count = await getUnreadCount();
-      setUnreadCount(count.unreadCount);
-    } catch {
-      setError('Failed to update notification');
-    } finally {
-      setProcessingId(null);
-    }
-  }
-
-  // Mark every notification as read
-  async function handleMarkAllRead() {
-    if (processingId !== null) return;
-
-    setProcessingId('all');
-    setError('');
-
-    try {
-      await markAllNotificationsAsRead();
-
-      setNotifications((current) =>
-        current.map((item) => ({
-          ...item,
-          isRead: true,
-        })),
-      );
-
-      setUnreadCount(0);
-    } catch {
-      setError('Failed to mark all as read');
-    } finally {
-      setProcessingId(null);
-    }
-  }
+  const {
+    notifications,
+    unreadCount,
+    loading,
+    error,
+    socketError,
+    processingId,
+    refreshNotifications,
+    markRead,
+    markAllRead,
+  } = useNotifications();
 
   return (
     <div>
@@ -162,8 +42,20 @@ export default function NotificationsPage() {
 
       <button
         type="button"
-        onClick={handleMarkAllRead}
-        disabled={loading || processingId !== null || unreadCount === 0}
+        onClick={() => void refreshNotifications()}
+        disabled={loading}
+      >
+        Refresh
+      </button>
+
+      <button
+        type="button"
+        onClick={() => void markAllRead()}
+        disabled={
+          loading ||
+          processingId !== null ||
+          unreadCount === 0
+        }
       >
         {processingId === 'all'
           ? 'Updating...'
@@ -172,41 +64,50 @@ export default function NotificationsPage() {
 
       {loading && <p>Loading notifications...</p>}
 
-      {error && <p>{error}</p>}
+      {error && <p role="alert">{error}</p>}
 
-      {socketError && <p>{socketError}</p>}
+      {socketError && (
+        <p role="status">{socketError}</p>
+      )}
 
       {!loading && !error && notifications.length === 0 && (
         <p>No notifications yet</p>
       )}
 
-      {notifications.map((notification) => (
-        <div key={notification.id}>
-          <p>{getNotificationText(notification)}</p>
+      {!loading &&
+        notifications.map((notification) => (
+          <div key={notification.id}>
+            <p>
+              {getNotificationText(notification)}
+            </p>
 
-          <small>
-            {new Date(notification.createdAt).toLocaleString()}
-          </small>
+            <small>
+              {new Date(
+                notification.createdAt,
+              ).toLocaleString()}
+            </small>
 
-          <p>
-            {notification.isRead ? 'Read' : 'Unread'}
-          </p>
+            <p>
+              {notification.isRead ? 'Read' : 'Unread'}
+            </p>
 
-          {!notification.isRead && (
-            <button
-              type="button"
-              disabled={processingId !== null}
-              onClick={() => handleMarkRead(notification)}
-            >
-              {processingId === notification.id
-                ? 'Updating...'
-                : 'Mark as Read'}
-            </button>
-          )}
+            {!notification.isRead && (
+              <button
+                type="button"
+                disabled={processingId !== null}
+                onClick={() =>
+                  void markRead(notification.id)
+                }
+              >
+                {processingId === notification.id
+                  ? 'Updating...'
+                  : 'Mark as Read'}
+              </button>
+            )}
 
-          <hr />
-        </div>
-      ))}
+            <hr />
+          </div>
+        ))}
     </div>
   );
 }
