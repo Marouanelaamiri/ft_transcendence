@@ -8,7 +8,6 @@ import {
 } from "react";
 
 import { API_BASE_URL } from "../features/workspace/config/api";
-import { getMyAvatar } from "../features/user/services/userService";
 
 type User = {
   id: string;
@@ -40,8 +39,6 @@ type AuthContextValue = AuthState & {
   logout: () => void;
   authFailure: () => void;
   updateUser: (user: User) => void;
-  avatarImageUrl: string | null;
-  setAvatarImageUrl: (url: string | null) => void;
 };
 
 type AuthProviderProps = {
@@ -89,7 +86,6 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
 
 function AuthProvider({ children }: AuthProviderProps) {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [avatarImageUrl, setAvatarImageUrl] = useState<string | null>(null);
 
   // restore the session when the application starts.
   useEffect(function () {
@@ -123,26 +119,6 @@ function AuthProvider({ children }: AuthProviderProps) {
     checkUserAuth();
   }, []);
 
-  // Load the user's avatar.
-
-  useEffect(
-    function () {
-      if (!state.isAuthenticated) {
-        setAvatarImageUrl(null);
-        return;
-      }
-
-      getMyAvatar()
-        .then((blob) => {
-          setAvatarImageUrl(URL.createObjectURL(blob));
-        })
-        .catch(() => {
-          setAvatarImageUrl(null);
-        });
-    },
-    [state.isAuthenticated, state.user?.id],
-  );
-
   function updateUser(user: User) {
     dispatch({ type: "auth/update-user", payload: user });
   }
@@ -164,13 +140,11 @@ function AuthProvider({ children }: AuthProviderProps) {
     } catch {
       // Backend may be unavailable, but local logout must still happen.
     } finally {
-      setAvatarImageUrl(null);
       dispatch({ type: "logout" });
     }
   }
 
   function authFailure() {
-    setAvatarImageUrl(null);
     dispatch({ type: "auth/failure" });
   }
 
@@ -183,8 +157,6 @@ function AuthProvider({ children }: AuthProviderProps) {
         logout,
         authFailure,
         updateUser,
-        avatarImageUrl,
-        setAvatarImageUrl,
       }}
     >
       {children}

@@ -17,6 +17,7 @@ import {
   parseRecentDocuments,
   subscribeToRecentDocuments,
 } from "../../documents/components/utils/recentDocuments";
+import { API_BASE_URL } from "../config/api";
 
 type SidebarProps = {
   title: string;
@@ -29,13 +30,7 @@ export default function Sidebar({
   isSidebarOpen,
   onClose,
 }: SidebarProps) {
-  {
-    /* start */
-  }
-  const { user, avatarImageUrl } = useAuth();
-  {
-    /* END */
-  }
+  const { user } = useAuth();
   //added by malaamir
   const snapshot = useSyncExternalStore(subscribeToRecentDocuments, () =>
     getRecentDocumentsSnapshot(user?.id),
@@ -212,9 +207,9 @@ export default function Sidebar({
       {/* START : aykassim the profile part with dat in side bar*/}
       <div className="mt-auto flex items-center gap-3 border-t border-[#26303D] px-3 py-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#382765] text-sm font-semibold text-[#C4AEFF]">
-          {avatarImageUrl ? (
+          {user?.avatarUrl ? (
             <img
-              src={avatarImageUrl}
+              src={`${API_BASE_URL}/uploads/avatars/${user.avatarUrl}`}
               alt="Profile"
               className="h-full w-full object-cover"
             />

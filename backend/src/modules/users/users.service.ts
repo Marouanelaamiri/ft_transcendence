@@ -10,7 +10,9 @@ import { fileTypeFromBuffer } from "file-type";
 
 import { join } from "path";
 import { randomUUID } from "crypto";
-import { mkdir, writeFile, readFile, unlink } from "fs/promises";
+import { mkdir, writeFile, unlink } from "fs/promises";
+
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -117,51 +119,51 @@ export class UsersService {
     };
   }
 
-  async getAvatar(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { avatarUrl: true },
-    });
+  // async getAvatar(userId: string) {
+  //   const user = await this.prisma.user.findUnique({
+  //     where: { id: userId },
+  //     select: { avatarUrl: true },
+  //   });
 
-    if (!user) {
-      throw new NotFoundException("User not found.");
-    }
+  //   if (!user) {
+  //     throw new NotFoundException("User not found.");
+  //   }
 
-    if (!user.avatarUrl) {
-      throw new NotFoundException("Avatar not found.");
-    }
+  //   if (!user.avatarUrl) {
+  //     throw new NotFoundException("Avatar not found.");
+  //   }
 
-    const filePath = join(this.avatarDirectory, user.avatarUrl);
+  //   const filePath = join(this.avatarDirectory, user.avatarUrl);
 
-    let data: Buffer;
+  //   let data: Buffer;
 
-    try {
-      data = await readFile(filePath);
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "ENOENT"
-      ) {
-        throw new NotFoundException("Avatar file not found.");
-      }
+  //   try {
+  //     data = await readFile(filePath);
+  //   } catch (error) {
+  //     if (
+  //       error instanceof Error &&
+  //       "code" in error &&
+  //       error.code === "ENOENT"
+  //     ) {
+  //       throw new NotFoundException("Avatar file not found.");
+  //     }
 
-      throw error;
-    }
+  //     throw error;
+  //   }
 
-    const fileType = await fileTypeFromBuffer(data);
-    if (
-      !fileType ||
-      !["image/jpeg", "image/png", "image/webp"].includes(fileType.mime)
-    ) {
-      throw new BadRequestException("Invalid avatar file.");
-    }
-    
-    return {
-      data,
-      mimeType: fileType.mime,
-    };
-  }
+  //   const fileType = await fileTypeFromBuffer(data);
+  //   if (
+  //     !fileType ||
+  //     !["image/jpeg", "image/png", "image/webp"].includes(fileType.mime)
+  //   ) {
+  //     throw new BadRequestException("Invalid avatar file.");
+  //   }
+
+  //   return {
+  //     data,
+  //     mimeType: fileType.mime,
+  //   };
+  // }
 
   async deleteAvatar(userId: string) {
     const user = await this.prisma.user.findUnique({
