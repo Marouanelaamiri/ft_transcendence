@@ -75,4 +75,10 @@ export class FriendsController {
   ) {
     return this.friendsService.removeFriend(userId, friendUserId);
   }
+
+  // friends requested
+  @Get('requests/sent')
+  getSentRequests(@CurrentUser('userId') userId: string) {
+    return this.friendsService.getSentRequests(userId);
+  }
 }

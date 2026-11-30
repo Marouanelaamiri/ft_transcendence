@@ -10,11 +10,12 @@ import {
   acceptFriendRequest,
   rejectFriendRequest,
   removeFriend,
+  getSentRequests,
 } from '../services/friendsService';
 
 import { createConversation } from '../../chat/services/chatService';
 
-// Types dyal data li katrje3 mn Backend
+// Types dyal Backend
 interface User {
   id: string;
   name: string;
@@ -32,27 +33,33 @@ interface FriendRequest {
   sender: User;
 }
 
+interface SentFriendRequest {
+  receiverId: string;
+}
+
 export default function FriendsPage() {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // Search states
+  // Search Users
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [hasSearched, setHasSearched] = useState(false);
 
-  // Add Friend states
+  // Send Friend Request
   const [sendingTo, setSendingTo] = useState<string | null>(null);
   const [sentIds, setSentIds] = useState<string[]>([]);
+  const [sentLoading, setSentLoading] = useState(true);
+  const [sentError, setSentError] = useState('');
 
-  // Friends states
+  // Friends
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(true);
   const [friendsError, setFriendsError] = useState('');
 
-  // Friend Requests states
+  // Received Friend Requests
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestsError, setRequestsError] = useState('');
@@ -61,10 +68,10 @@ export default function FriendsPage() {
     null,
   );
 
-  // Remove Friend state
+  // Remove Friend
   const [removingFriendId, setRemovingFriendId] = useState<string | null>(null);
 
-  // Chat state
+  // Chat
   const [openingChatId, setOpeningChatId] = useState<string | null>(null);
 
   // 1. Search Users
@@ -85,6 +92,8 @@ export default function FriendsPage() {
 
     setLoading(true);
     setError('');
+    setUsers([]);
+    setHasSearched(false);
 
     try {
       const data: User[] = await searchUsers(text);
@@ -100,9 +109,25 @@ export default function FriendsPage() {
 
   // 2. Send Friend Request
   async function handleAddFriend(receiverId: string) {
+    const alreadyFriend = friends.some(
+      (friend) => friend.user.id === receiverId,
+    );
+
+    const requestReceived = requests.some(
+      (request) => request.sender.id === receiverId,
+    );
+
     if (
       !isAuthenticated ||
       sendingTo !== null ||
+      sentLoading ||
+      !!sentError ||
+      friendsLoading ||
+      !!friendsError ||
+      requestsLoading ||
+      !!requestsError ||
+      alreadyFriend ||
+      requestReceived ||
       sentIds.includes(receiverId)
     ) {
       return;
@@ -114,7 +139,9 @@ export default function FriendsPage() {
     try {
       await sendFriendRequest(receiverId);
 
-      setSentIds((current) => [...current, receiverId]);
+      setSentIds((current) =>
+        current.includes(receiverId) ? current : [...current, receiverId],
+      );
     } catch {
       setError('Failed to send friend request');
     } finally {
@@ -127,6 +154,9 @@ export default function FriendsPage() {
     if (!isAuthenticated) return;
 
     let active = true;
+
+    setFriendsLoading(true);
+    setFriendsError('');
 
     getFriends()
       .then((data: Friend[]) => {
@@ -156,6 +186,9 @@ export default function FriendsPage() {
 
     let active = true;
 
+    setRequestsLoading(true);
+    setRequestsError('');
+
     getReceivedRequests()
       .then((data: FriendRequest[]) => {
         if (active) {
@@ -178,12 +211,45 @@ export default function FriendsPage() {
     };
   }, [isAuthenticated]);
 
-  // 5. Accept / Reject Friend Request
+  // 5. Load Sent Friend Requests
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let active = true;
+
+    setSentLoading(true);
+    setSentError('');
+
+    getSentRequests()
+      .then((data: SentFriendRequest[]) => {
+        if (active) {
+          setSentIds(data.map((request) => request.receiverId));
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSentError('Failed to load sent requests');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setSentLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
+
+  // 6. Accept / Reject Friend Request
   async function handleRequestAction(
     requestId: string,
     action: 'accept' | 'reject',
   ) {
-    if (!isAuthenticated || processingRequestId !== null) return;
+    if (!isAuthenticated || processingRequestId !== null) {
+      return;
+    }
 
     setProcessingRequestId(requestId);
     setRequestsError('');
@@ -216,9 +282,11 @@ export default function FriendsPage() {
     }
   }
 
-  // 6. Remove Friend
+  // 7. Remove Friend
   async function handleRemoveFriend(friendUserId: string) {
-    if (!isAuthenticated || removingFriendId !== null) return;
+    if (!isAuthenticated || removingFriendId !== null) {
+      return;
+    }
 
     setRemovingFriendId(friendUserId);
     setFriendsError('');
@@ -236,9 +304,11 @@ export default function FriendsPage() {
     }
   }
 
-  // 7. Open Chat
+  // 8. Open Conversation
   async function handleOpenChat(friendUserId: string) {
-    if (!isAuthenticated || openingChatId !== null) return;
+    if (!isAuthenticated || openingChatId !== null) {
+      return;
+    }
 
     setOpeningChatId(friendUserId);
     setFriendsError('');
@@ -253,6 +323,15 @@ export default function FriendsPage() {
       setOpeningChatId(null);
     }
   }
+
+  // 9. Check if data dyal relationships salat loading
+  const relationshipsUnavailable =
+    sentLoading ||
+    friendsLoading ||
+    requestsLoading ||
+    !!sentError ||
+    !!friendsError ||
+    !!requestsError;
 
   return (
     <div>
@@ -280,25 +359,52 @@ export default function FriendsPage() {
 
         {error && <p>{error}</p>}
 
+        {sentError && <p>{sentError}</p>}
+
         {hasSearched && users.length === 0 && <p>No users found</p>}
 
-        {users.map((user) => (
-          <div key={user.id}>
-            <span>{user.name}</span>
+        {users.map((user) => {
+          const alreadyFriend = friends.some(
+            (friend) => friend.user.id === user.id,
+          );
 
-            <button
-              type="button"
-              onClick={() => handleAddFriend(user.id)}
-              disabled={sendingTo !== null || sentIds.includes(user.id)}
-            >
-              {sentIds.includes(user.id)
-                ? 'Request Sent'
-                : sendingTo === user.id
-                  ? 'Sending...'
-                  : 'Add Friend'}
-            </button>
-          </div>
-        ))}
+          const requestSent = sentIds.includes(user.id);
+
+          const requestReceived = requests.some(
+            (request) => request.sender.id === user.id,
+          );
+
+          return (
+            <div key={user.id}>
+              <span>{user.name}</span>
+
+              <button
+                type="button"
+                onClick={() => handleAddFriend(user.id)}
+                disabled={
+                  !isAuthenticated ||
+                  relationshipsUnavailable ||
+                  sendingTo !== null ||
+                  alreadyFriend ||
+                  requestSent ||
+                  requestReceived
+                }
+              >
+                {alreadyFriend
+                  ? 'Already Friends'
+                  : requestReceived
+                    ? 'Request Received'
+                    : requestSent
+                      ? 'Request Sent'
+                      : sendingTo === user.id
+                        ? 'Sending...'
+                        : relationshipsUnavailable
+                          ? 'Unavailable'
+                          : 'Add Friend'}
+              </button>
+            </div>
+          );
+        })}
       </section>
 
       {/* SECTION 2: My Friends */}
@@ -329,8 +435,8 @@ export default function FriendsPage() {
 
             <button
               type="button"
-              onClick={() => handleOpenChat(friend.user.id)}
               disabled={openingChatId !== null}
+              onClick={() => handleOpenChat(friend.user.id)}
             >
               {openingChatId === friend.user.id ? 'Opening...' : 'Message'}
             </button>

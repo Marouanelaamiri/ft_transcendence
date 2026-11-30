@@ -23,7 +23,7 @@ export class NotificationsController {
 
   // GET /notif
   @Get()
-  getNotifications(@CurrentUser() userId: string,) {
+  getNotifications(@CurrentUser('userId') userId: string,) {
 
     return this.notificationsService.getNotifications(
       userId,
@@ -32,7 +32,7 @@ export class NotificationsController {
 
   // GET /notif/unread-count
   @Get('unread-count')
-  getUnreadCount(@CurrentUser() userId: string,) {
+  getUnreadCount(@CurrentUser('userId') userId: string,) {
 
     return this.notificationsService.getUnreadCount(
       userId,
@@ -41,7 +41,7 @@ export class NotificationsController {
 
   // PATCH /notif/read-all
   @Patch('read-all')
-  markAllAsRead(@CurrentUser() userId: string,) {
+  markAllAsRead(@CurrentUser('userId') userId: string,) {
 
     return this.notificationsService.markAllAsRead(
       userId,
@@ -51,7 +51,7 @@ export class NotificationsController {
   // PATCH /notif/:id/read
   @Patch(':id/read')
   markAsRead(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('id', ParseUUIDPipe) notificationId: string,
   ) {
 
