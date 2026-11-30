@@ -100,3 +100,15 @@ export async function removeFriend(friendUserId: string) {
 
   return await response.json();
 }
+
+export async function getSentRequests() {
+  const response = await fetch(`${API_BASE_URL}/friends/requests/sent`, {
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to load sent requests');
+  }
+
+  return await response.json();
+}

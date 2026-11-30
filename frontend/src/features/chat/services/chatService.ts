@@ -17,11 +17,22 @@ export async function createConversation(otherUserId: string) {
   return await response.json();
 }
 
-export async function getMessages(conversationId: string) {
+export async function getMessages(
+  conversationId: string,
+  before?: string,
+  limit = 50,
+) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+  });
+
+  if (before) {
+    params.set('before', before);
+  }
+
   const response = await fetch(
-    `${API_BASE_URL}/chat/conversations/${conversationId}/messages`,
+    `${API_BASE_URL}/chat/conversations/${conversationId}/messages?${params.toString()}`,
     {
-      method: 'GET',
       credentials: 'include',
     },
   );
@@ -30,7 +41,7 @@ export async function getMessages(conversationId: string) {
     throw new Error('Failed to load messages');
   }
 
-  return await response.json();
+  return response.json();
 }
 
 export async function sendMessage(conversationId: string, content: string) {
@@ -51,4 +62,65 @@ export async function sendMessage(conversationId: string, content: string) {
   }
 
   return await response.json();
+}
+
+export interface ConversationUser {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+export interface Conversation {
+  id: string;
+  userAId: string;
+  userBId: string;
+  userA: ConversationUser;
+  userB: ConversationUser;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getConversations(): Promise<Conversation[]> {
+  const response = await fetch(`${API_BASE_URL}/chat/conversations`, {
+    method: 'GET',
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to load conversations');
+  }
+
+  return response.json();
+}
+
+export async function getUnreadMessagesCount(
+  conversationId: string,
+): Promise<number> {
+  const response = await fetch(
+    `${API_BASE_URL}/chat/conversations/${conversationId}/unread-count`,
+    { credentials: 'include' },
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to load unread messages count');
+  }
+
+  const data: { unreadCount: number } = await response.json();
+  return data.unreadCount;
+}
+
+export async function markConversationRead(
+  conversationId: string,
+): Promise<void> {
+  const response = await fetch(
+    `${API_BASE_URL}/chat/conversations/${conversationId}/read`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error('Failed to mark messages as read');
+  }
 }

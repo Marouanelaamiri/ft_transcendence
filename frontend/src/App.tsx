@@ -28,6 +28,7 @@ import VerifyEmailPending from './features/auth/pages/VerifyEmailPending';
 import ChatPage from './features/chat/page/ChatPage';
 import FriendsPage from './features/friends/pages/FriendsPage';
 import MessagesPage from './features/chat/page/MessagesPage';
+import NotificationsPage from './features/notifications/pages/NotificationsPage';
 
 const routes = createBrowserRouter([
   {
@@ -80,6 +81,10 @@ const routes = createBrowserRouter([
           {
             path: '/workspace',
             element: <WorkspaceDashboard />,
+          },
+          {
+            path: '/notifications',
+            element: <NotificationsPage />,
           },
           {
             path: '/friends',

@@ -343,4 +343,17 @@ export class FriendsService {
       };
     });
   }
+
+  // id user after request: PENDING
+  async getSentRequests(userId: string) {
+    return this.prisma.friendRequest.findMany({
+      where: {
+        senderId: userId,
+        status: 'PENDING',
+      },
+      select: {
+        receiverId: true,
+      },
+    });
+  }
 }
