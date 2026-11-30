@@ -74,10 +74,5 @@ services:
     container_name: ft_moderation
     restart: unless-stopped
     
-  mailpit:
-    image: axllent/mailpit:latest
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8025:8025"
 volumes:
     avatars_data:
