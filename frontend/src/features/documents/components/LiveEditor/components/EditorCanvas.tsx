@@ -30,9 +30,20 @@ interface EditorCanvasProps {
 		langCode?: 'EN' | 'FR' | 'AR'
 	) => void;
 	remoteCursors: Record<string, SyncCursorPayload>;
-	sendCursorPosition: (position: number, currentText?: string) => void; // <-- NEW: Signature updated
+	sendCursorPosition: (position: number, currentText?: string) => void;
 }
+const titleTextClass = [
+	'col-start-1 row-start-1 box-border w-full min-w-0 border-0 p-0',
+	'text-[34px] font-bold leading-[1.2] tracking-[-0.5px]',
+	'whitespace-pre-wrap [font-family:inherit] [overflow-wrap:anywhere]',
+].join(' ');
 
+const titleMirrorClass = `${titleTextClass} invisible`;
+
+const titleTextareaClass = [
+	titleTextClass,
+	'min-h-0 resize-none overflow-hidden bg-transparent text-[#eef1f6] [outline:none]',
+].join(' ');
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	saveStatus,
 	isDocumentSidebarVisible = true,
@@ -152,8 +163,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		scrollView: { flex: 1, minHeight: 0, overflowY: 'auto' as const },
 		canvasWrapper: { maxWidth: '800px', width: '100%', boxSizing: 'border-box' as const, marginLeft: 'auto', marginRight: 'auto', padding: '52px 32px 80px', display: 'flex', flexDirection: 'column' as const },
 		titleText: { gridArea: '1 / 1', width: '100%', minWidth: 0, padding: 0, border: 0, boxSizing: 'border-box' as const, fontSize: '34px', fontWeight: 700, lineHeight: 1.2, fontFamily: 'inherit', letterSpacing: '-0.5px', whiteSpace: 'pre-wrap' as const, overflowWrap: 'anywhere' as const },
-		editorContainer: { position: 'relative' as const, width: '100%', minHeight: '400px' },
-		editorTextarea: { width: '100%', fontFamily: 'Inter, system-ui, sans-serif', fontSize: '16px', lineHeight: '1.8', padding: '0px', margin: '0px', border: 'none', outline: 'none', resize: 'none' as const, wordBreak: 'break-word' as const, whiteSpace: 'pre-wrap' as const, backgroundColor: 'transparent', color: editorTheme.text, caretColor: editorTheme.accent },
 		contextMenu: (x: number, y: number) => ({ position: 'fixed' as const, top: `${y}px`, left: `${x}px`, zIndex: 100, backgroundColor: 'rgba(17, 24, 32, 0.98)', backdropFilter: 'blur(12px)', border: `1px solid ${editorTheme.border}`, borderRadius: '10px', padding: '6px 0', width: '210px', boxShadow: 'rgba(0, 0, 0, 0.4) 0px 16px 48px -8px' }),
 		contextItem: { width: '100%', border: 'none', background: 'transparent', padding: '8px 14px', textAlign: 'left' as const, color: editorTheme.text, fontSize: '13px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' },
 		submenu: { position: 'absolute' as const, top: '0', left: '100%', marginLeft: '2px', backgroundColor: 'rgba(17, 24, 32, 0.98)', border: `1px solid ${editorTheme.border}`, borderRadius: '10px', padding: '6px 0', width: '150px', boxShadow: 'rgba(0, 0, 0, 0.4) 0px 16px 48px -8px' },
@@ -211,7 +220,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				<article style={styles.canvasWrapper}>
 					<div className="mb-[18px] grid min-w-0 grid-cols-[minmax(0,1fr)]">
 						{/* The invisible text gives the title field enough height to wrap. */}
-						<div aria-hidden="true" style={{ ...styles.titleText, visibility: 'hidden' }}>
+						<div aria-hidden="true" className={titleMirrorClass}>
 							{title || 'Untitled Page'}{'\u200b'}
 						</div>
 						<textarea
@@ -222,76 +231,43 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault(); }}
 							placeholder="Untitled Page"
 							readOnly={!canEdit || !isConnected}
-							style={{ ...styles.titleText, minHeight: 0, resize: 'none', overflow: 'hidden', outline: 'none', background: 'transparent', color: editorTheme.text }}
+							className={titleTextareaClass}
 						/>
 					</div>
 
-					<div style={{
-						display: 'flex',
-						justifyContent: 'space-between',
-						alignItems: 'center',
-						borderBottom: `1px solid ${editorTheme.border}`,
-						paddingBottom: '14px',
-						marginBottom: '28px'
-					}}>
-						<div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: editorTheme.muted }}>
-							<span role="status" aria-live="polite" style={{ color: saveStatus?.status === 'error' ? '#ff777c' : undefined }}>
-								{saveStatus?.status === 'error' ? `Not saved: ${saveStatus.message ?? 'Keep a copy of your changes.'}`
-									: saveStatus?.status === 'pending' ? 'Changes pending'
-										: saveStatus?.status === 'saving' ? 'Saving…'
-											: saveStatus?.status === 'saved' ? 'Saved' : 'Loaded'}
+					<div className="mb-7 flex items-center justify-between border-b border-[#2a323d] pb-3.5">
+						<div className="flex items-center gap-2 text-[12px] text-[#94a0b2]">
+							<span
+								role="status"
+								aria-live="polite"
+								className={saveStatus?.status === 'error' ? 'text-[#ff777c]' : undefined}
+							>								{saveStatus?.status === 'error' ? `Not saved: ${saveStatus.message ?? 'Keep a copy of your changes.'}`
+								: saveStatus?.status === 'pending' ? 'Changes pending'
+									: saveStatus?.status === 'saving' ? 'Saving…'
+										: saveStatus?.status === 'saved' ? 'Saved' : 'Loaded'}
 							</span><span>•</span><span>Team Workspace</span>
 						</div>
 						{lockedBy && (
-							<div style={{
-								display: 'flex',
-								alignItems: 'center',
-								gap: '6px',
-								backgroundColor: 'rgba(255, 107, 107, 0.1)',
-								border: '1px solid rgba(255, 107, 107, 0.2)',
-								color: '#ff6b6b',
-								padding: '4px 12px',
-								borderRadius: '12px',
-								fontSize: '11px',
-								fontWeight: 600,
-							}}>
-								<span style={{ fontSize: '12px' }}>✍️</span>
+							<div className="flex items-center gap-1.5 rounded-xl border border-[#ff6b6b]/20 bg-[#ff6b6b]/10 px-3 py-1 text-[11px] font-semibold text-[#ff6b6b]">
+								<span className="text-[12px]">✍️</span>
 								{lockedBy} is typing...
 							</div>
 						)}
 					</div>
 
-					<div style={styles.editorContainer}>
+					<div className="relative min-h-[400px] w-full">
 						{Object.entries(cursorCoords).map(([id, cursor]) => {
 							const tint = getTintForUser(id);
 							return (
 								<div
 									key={id}
-									style={{
-										position: 'absolute',
-										top: `${cursor.y}px`,
-										left: `${cursor.x}px`,
-										width: '2px',
-										height: '20px',
-										backgroundColor: tint.bg,
-										zIndex: 10,
-										pointerEvents: 'none',
-										transition: 'top 0.1s linear, left 0.1s linear',
-									}}
+									className="pointer-events-none absolute z-10 h-5 w-0.5 transition-[top,left] duration-100 ease-linear"
+									style={{ top: cursor.y, left: cursor.x, backgroundColor: tint.bg }}
 								>
-									<div style={{
-										position: 'absolute',
-										top: '-20px',
-										left: '0',
-										backgroundColor: tint.bg,
-										color: tint.text,
-										fontSize: '10px',
-										fontWeight: 700,
-										padding: '2px 6px',
-										borderRadius: '4px',
-										whiteSpace: 'nowrap',
-										boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-									}}>
+									<div
+										className="absolute -top-5 left-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold shadow-[0_2px_4px_rgba(0,0,0,0.2)]"
+										style={{ backgroundColor: tint.bg, color: tint.text }}
+									>
 										{cursor.username}
 									</div>
 								</div>
@@ -303,7 +279,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							value={content}
 							onChange={(e) => {
 								onChange(e.target.value);
-								// --- NEW: Broadcast immediately during typing ---
 								sendCursorPosition(e.target.selectionStart, e.target.value);
 							}}
 							onContextMenu={handleTextAreaContextMenu}
@@ -311,10 +286,8 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							readOnly={!canEdit || !isConnected || isInlineAiStreaming || !!lockedBy}
 							placeholder={isConnected ? 'Start writing...' : 'Connecting to server...'}
 							disabled={!isConnected}
-							style={{
-								...styles.editorTextarea,
-								opacity: (isInlineAiStreaming || !!lockedBy) ? 0.7 : 1,
-							}}
+							className={`m-0 w-full resize-none whitespace-pre-wrap border-0 bg-transparent p-0 font-[Inter,system-ui,sans-serif] text-[16px] leading-[1.8] text-[#eef1f6] caret-[#8b5cf6] [outline:none] [word-break:break-word] ${isInlineAiStreaming || lockedBy ? 'opacity-70' : 'opacity-100'
+								}`}
 						/>
 					</div>
 				</article>
