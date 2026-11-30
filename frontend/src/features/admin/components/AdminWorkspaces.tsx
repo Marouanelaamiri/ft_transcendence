@@ -6,7 +6,15 @@ import {
   restoredWorkspace,
   suspendWorkspace,
 } from "../services/adminService";
-import { Folder, Eye, Trash2, Search } from "lucide-react";
+import {
+  Folder,
+  Eye,
+  Trash2,
+  Search,
+  RefreshCcw,
+  CircleAlert,
+  FolderOpen,
+} from "lucide-react";
 import AdminWorkspaceDetails from "./AdminWorkspaceDetails";
 
 import type {
@@ -19,6 +27,8 @@ export default function AdminWorkspaces() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+
+  const [retry, setRetry] = useState(0);
   const [selectWorkspaceId, setSelectWorkspaceId] = useState<string | null>(
     null,
   );
@@ -53,7 +63,7 @@ export default function AdminWorkspaces() {
       }
     }
     fetchWorkspaces();
-  }, []);
+  }, [retry]);
 
   function handleWorkspaceUpdate(updatedWorkspace: WorkspaceDetails) {
     setWorkspaces((previousWorkspaces) =>
@@ -129,18 +139,34 @@ export default function AdminWorkspaces() {
 
   if (isLoading) {
     return (
-      <div className="p-5 text-[#8B95A7] justify-center items-center">
-        Loading workspaces...
+      <div className="flex  min-h-[400px]  items-center justify-center">
+        <p className="text-[#8B95A7]">Loading workspaces...</p>
       </div>
     );
   }
 
-  if (workspaces.length === 0) {
-    return <div className="p-5 text-[#8B95A7]">No workspaces found.</div>;
-  }
-
   if (error) {
-    return <div className="p-5 text-red-400">{error}</div>;
+    return (
+      <div className="flex flex-col gap-3 min-h-[400px] items-center justify-center">
+        <CircleAlert size={18} className="text-[#FCA5A5]" />
+        <h3 className="text-lg font-semibold text-[#C8D1E1]">
+          Unable to load Workspaces
+        </h3>
+
+        <p className="text-sm text-[#8B95A7]">{error}</p>
+
+        <button
+          type="button"
+          onClick={() => setRetry((prev) => prev + 1)}
+          className="mt-2 flex items-center gap-2 rounded-lg
+               bg-[#A88AFF] px-4 py-2 text-sm font-medium
+               text-[#0D1117] hover:bg-[#9674F5]"
+        >
+          <RefreshCcw size={16} />
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -277,6 +303,25 @@ export default function AdminWorkspaces() {
                 </td>
               </tr>
             ))}
+
+            {filteredWorkspaces.length === 0 && (
+              <tr>
+                <td colSpan={5} className="p-10">
+                  <div className="flex flex-col items-center justify-center gap-3">
+                    <FolderOpen size={40} className="text-[#8B95A7]" />
+                    <h3 className="font-medium text-[#C8D1E1]">
+                      No workspaces found
+                    </h3>
+
+                    <p className="text-sm text-[#8B95A7]">
+                      {workspaces.length === 0
+                        ? "There are no workspaces on the platform yet."
+                        : "No workspaces match your search."}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

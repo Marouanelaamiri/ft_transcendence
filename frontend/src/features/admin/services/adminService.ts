@@ -13,8 +13,7 @@ export async function getUsers(): Promise<AdminUser[]> {
   });
 
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to retrieve users");
+    throw new Error("Failed to retrieve users");
   }
   return response.json();
 }
@@ -24,8 +23,7 @@ export async function getUserById(id: string): Promise<AdminUser> {
     credentials: "include",
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to retrieve user");
+    throw new Error("Failed to retrieve user");
   }
 
   return response.json();
@@ -41,8 +39,7 @@ export async function banUser(id: string, reason: string): Promise<void> {
     body: JSON.stringify({ reason }),
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to ban user");
+    throw new Error("Failed to ban user");
   }
 }
 
@@ -73,8 +70,7 @@ export async function getWorkspaces(): Promise<AdminWorkspace[]> {
     credentials: "include",
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to load workspaces");
+    throw new Error("Failed to load workspaces");
   }
 
   return response.json();
@@ -87,8 +83,7 @@ export async function getWorkspaceById(
     credentials: "include",
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to load workspce");
+    throw new Error("Failed to load workspce");
   }
 
   return response.json();
@@ -167,8 +162,7 @@ export async function getAuditLogs(): Promise<adminAuditLog[]> {
     credentials: "include",
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to get audit logs");
+    throw new Error("Failed to get audit logs");
   }
 
   return response.json();

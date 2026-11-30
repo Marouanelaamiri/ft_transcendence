@@ -7,7 +7,7 @@ import {
   unBanUser,
   deleteUser,
 } from "../services/adminService";
-import { Ban, Eye, Search, Trash2 } from "lucide-react";
+import { Ban, Eye, Search, Trash2, Users } from "lucide-react";
 import AdminUserDetails from "./AdminUserDetails";
 
 export default function AdminUsers() {
@@ -269,8 +269,19 @@ export default function AdminUsers() {
 
             {filteredUsers.length === 0 && (
               <tr>
-                <td colSpan={4} className="p-6 text-center text-[#8B95A7]">
-                  No users found.
+                <td colSpan={4} className="p-10">
+                  <div className="flex flex-col items-center justify-center gap-3">
+                    <Users size={40} className="text-[#8B95A7]" />
+                    <h3 className="font-medium text-[#C8D1E1]">
+                         No users found
+                    </h3>
+
+                    <p className="text-sm text-[#8B95A7]">
+                      {filteredUsers.length === 0
+                        ? "No users have registered on the platform yet."
+                        : "No users match your search."}
+                    </p>
+                  </div>
                 </td>
               </tr>
             )}

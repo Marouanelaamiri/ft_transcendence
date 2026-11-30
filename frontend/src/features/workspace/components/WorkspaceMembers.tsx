@@ -1,18 +1,6 @@
 import { useRef, useState } from "react";
-import { Search, UserRoundPlus } from "lucide-react";
-
-type Role = "ADMIN" | "EDITOR" | "VIEWER";
-
-type Member = {
-  id: string;
-  userId: string;
-  role: Role;
-  user: {
-    id: string;
-    email: string;
-    avatarUrl?: string | null;
-  };
-};
+import { Ban, Search, UserRoundPlus } from "lucide-react";
+import type { Role, Member } from "../types/workspaces.types";
 
 type WorkspaceMembersProps = {
   members: Member[];
@@ -71,6 +59,9 @@ export default function WorkspaceMembers({
   }
 
   const isAdmin = currentUserRole === "ADMIN";
+  const activeAdminsCount = members.filter(
+    (member) => member.role === "ADMIN" && member.user.status === "ACTIVE",
+  ).length;
   const filteredMembers = members.filter((member) =>
     member.user.email.toLowerCase().includes(searchQuery.toLowerCase()),
   );
@@ -135,6 +126,13 @@ export default function WorkspaceMembers({
               const displayName = member.user.email.split("@")[0];
               const initials = displayName.slice(0, 2).toUpperCase();
 
+              const isBanned = member.user.status === "BANNED";
+
+              const isLastActiveAdmin =
+                member.role === "ADMIN" &&
+                member.user.status === "ACTIVE" &&
+                activeAdminsCount === 1;
+
               return (
                 <tr key={member.id}>
                   <td>
@@ -144,10 +142,23 @@ export default function WorkspaceMembers({
                       </div>
 
                       <div className="flex min-w-0 flex-col gap-[5px]">
-                        <strong className="font-medium">
-                          {displayName}
-                          {isCurrentUser && " (You)"}
-                        </strong>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <strong className="font-medium">
+                            {displayName}
+                            {isCurrentUser && " (You)"}
+                          </strong>
+
+                          {isBanned && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-md
+        bg-[#FCA5A5]/10 px-2 py-1 text-xs
+        font-medium text-[#FCA5A5]"
+                            >
+                              <Ban size={13} />
+                              Banned
+                            </span>
+                          )}
+                        </div>
 
                         <span className="wrap-anywhere text-[#ABB7C9]">
                           {member.user.email}
@@ -160,7 +171,14 @@ export default function WorkspaceMembers({
                   <td>
                     {isAdmin && !isCurrentUser ? (
                       <select
-                        className="cursor-pointer rounded-[7px] border border-[#354151] bg-[#111820] px-3 py-[10px] text-xs text-[#F2F3F7]"
+                        disabled={
+                          member.user.status !== "ACTIVE" || isLastActiveAdmin
+                        }
+                        className="cursor-pointer rounded-[7px] border 
+                        border-[#354151] bg-[#111820] px-3 py-[10px]
+                         text-xs text-[#F2F3F7]
+                         disabled:cursor-not-allowed disabled:opacity-50
+                         "
                         value={member.role}
                         aria-label={`Change role for ${member.user.email}`}
                         onChange={(event) =>
@@ -198,7 +216,12 @@ export default function WorkspaceMembers({
                     ) : isAdmin ? (
                       <button
                         type="button"
-                        className="mr-2 cursor-pointer rounded-[7px] border border-[#465169] bg-[#111820] px-[14px] py-[10px] text-xs text-[#FF6975] hover:border-[#FF6975] hover:bg-[#321D28]"
+                        disabled={isLastActiveAdmin}
+                        className="mr-2 cursor-pointer rounded-[7px] border border-[#465169] 
+                        bg-[#111820] px-[14px] py-[10px] text-xs text-[#FF6975]
+                         hover:border-[#FF6975] hover:bg-[#321D28]
+                         disabled:cursor-not-allowed disabled:opacity-50
+                         "
                         onClick={() => openRemoveDialog(member)}
                       >
                         Remove
