@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
 import { forgetRecentDocument, rememberOpenedDocument, renameRecentDocument } from '../../utils/recentDocuments';
-
 import {
 	getDocument,
 	listDocuments,
@@ -24,6 +23,7 @@ import {
 	getWorkspaceRole,
 	type DocumentSummary,
 	type WorkspaceRole,
+	getWorkspaceSummary,
 } from '../../api/documents.api';
 
 type SidebarProps = {
@@ -32,6 +32,7 @@ type SidebarProps = {
 	isVisible?: boolean;
 	onToggle?: () => void;
 	onCurrentDocumentRenamed?: (title: string) => void;
+	onWorkspaceNameChange?: (name: string | null) => void;
 };
 
 // Document sidebar styles using the workspace palette.
@@ -155,6 +156,7 @@ export function Sidebar({
 	isVisible = true,
 	onToggle,
 	onCurrentDocumentRenamed,
+	onWorkspaceNameChange,
 }: SidebarProps) {
 	const { user } = useAuth();
 	const userId = user?.id;
@@ -197,16 +199,17 @@ export function Sidebar({
 				const current = await getDocument(documentId);
 				if (!active) return;
 				if (userId) rememberOpenedDocument(userId, current);
-				const [docs, userRole] = await Promise.all([
+				const [docs, workspace] = await Promise.all([
 					listDocuments(current.workspaceId),
-					getWorkspaceRole(current.workspaceId),
+					getWorkspaceSummary(current.workspaceId),
 				]);
 
 				if (!active) return;
 
 				setWorkspaceId(current.workspaceId);
 				setDocuments(docs);
-				setRole(userRole);
+				setRole(workspace?.role ?? null);
+				onWorkspaceNameChange?.(workspace?.name ?? null);
 			} catch (err) {
 				if (active) {
 					setError(
@@ -223,7 +226,32 @@ export function Sidebar({
 		return () => {
 			active = false;
 		};
-	}, [documentId]);
+	}, [documentId, userId, onWorkspaceNameChange]);
+
+	  // Listen for workspace renames from another tab.
+  useEffect(() => {
+    if (!workspaceId || !onWorkspaceNameChange) return;
+
+    let active = true;
+    const channel = new BroadcastChannel('docflow:workspace-renamed');
+
+    channel.onmessage = ({ data }) => {
+      if (data?.workspaceId !== workspaceId) return;
+
+      void getWorkspaceSummary(workspaceId)
+        .then((workspace) => {
+          if (active) onWorkspaceNameChange(workspace?.name ?? null);
+        })
+        .catch(() => {
+          // Keep the current name if the refresh fails.
+        });
+    };
+
+    return () => {
+      active = false;
+      channel.close();
+    };
+  }, [workspaceId, onWorkspaceNameChange]);
 
 	function openDocument(id: string) {
 		if (id === documentId) return;
