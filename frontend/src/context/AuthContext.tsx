@@ -16,6 +16,8 @@ type User = {
   email: string;
   avatarUrl: string | null;
   twoFactorEnabled: boolean;
+  globalRole: "SUPER_ADMIN" | "USER";
+  status: "ACTIVE" | "BANNED" | "DELETED";
 };
 
 type AuthState = {
@@ -89,7 +91,7 @@ function AuthProvider({ children }: AuthProviderProps) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [avatarImageUrl, setAvatarImageUrl] = useState<string | null>(null);
 
-  // Restore the session when the application starts.
+  // restore the session when the application starts.
   useEffect(function () {
     async function checkUserAuth() {
       dispatch({ type: "auth/start" });

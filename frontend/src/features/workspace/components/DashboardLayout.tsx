@@ -29,8 +29,6 @@ export default function DashboardLayout() {
           max-[900px]:h-auto
           max-[900px]:min-h-dvh
           max-[900px]:overflow-visible
-          dashboard-layout
-          ${isSidebarOpen ? "mobile-sidebar-open" : ""}
         `}
     >
       <div
@@ -62,7 +60,7 @@ export default function DashboardLayout() {
 
         <main
           className="
-          flex-1 min-w-0 min-h-0 p-6
+          dashboard-content flex-1 min-w-0 min-h-0 p-6
           bg-[#0D1117]
           overflow-y-auto overflow-x-hidden
           max-[900px]:w-full

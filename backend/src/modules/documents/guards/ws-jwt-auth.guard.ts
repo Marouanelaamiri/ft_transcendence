@@ -62,7 +62,7 @@ export class WsJwtAuthGuard implements CanActivate {
           }
           resolve(user.userId);
         },
-      )({ headers: { authorization: `Bearer ${token}` } }, {}, () =>
+      )({ cookies: { access_token: token } }, {}, () =>
         reject(new WsException("Authentication unavailable.")),
       );
     });

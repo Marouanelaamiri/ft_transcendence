@@ -1,4 +1,4 @@
-import { Link,NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   PanelsTopLeft,
   MessageCircle,
@@ -6,9 +6,17 @@ import {
   UserRound,
   Settings,
   X,
+  FileText,
+  ShieldCheck,
 } from "lucide-react";
 
 import { useAuth } from "../../../context/AuthContext";
+import { useSyncExternalStore } from "react";
+import {
+  getRecentDocumentsSnapshot,
+  parseRecentDocuments,
+  subscribeToRecentDocuments,
+} from "../../documents/components/utils/recentDocuments";
 
 type SidebarProps = {
   title: string;
@@ -28,6 +36,15 @@ export default function Sidebar({
   {
     /* END */
   }
+  //added by malaamir
+  const snapshot = useSyncExternalStore(subscribeToRecentDocuments, () =>
+    getRecentDocumentsSnapshot(user?.id),
+  );
+  const recentDocuments = parseRecentDocuments(snapshot);
+  //end
+
+  const isSuperAdmin =
+    user?.globalRole === "SUPER_ADMIN" && user?.status === "ACTIVE";
   return (
     <aside
       id="docflow-sidebar"
@@ -53,7 +70,9 @@ export default function Sidebar({
           onClick={onClose}
           className="flex items-center gap-3 no-underline"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#382765] text-sm font-bold text-[#C4AEFF]">DF</span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#382765] text-sm font-bold text-[#C4AEFF]">
+            DF
+          </span>
           <span className="text-lg font-semibold text-[#F2F3F7]">{title}</span>
         </Link>
         <button
@@ -85,7 +104,7 @@ export default function Sidebar({
           <span>My Workspaces</span>
         </NavLink>
 
-         <NavLink
+        <NavLink
           to="/messages"
           onClick={onClose}
           className={({ isActive }) => `
@@ -120,7 +139,74 @@ export default function Sidebar({
           <Bell size={18} />
           <span>Notifications</span>
         </NavLink>
+
+        {isSuperAdmin && (
+          <NavLink
+            to="/admin"
+            className={({ isActive }) => `
+          flex items-center gap-3
+          rounded-lg px-3 py-2.5 text-sm
+          transition-colors duration-200
+          ${
+            isActive
+              ? "bg-[#2B2358] text-[#F0EAFF]"
+              : "text-[#C8D1E1] hover:bg-[#1E2734]"
+          }
+        `}
+          >
+            <ShieldCheck size={18} />
+            Administration
+          </NavLink>
+        )}
       </nav>
+
+      {/* START: malaamir — Recent documents */}
+      {user && (
+        <nav
+          aria-label="Recent documents"
+          className="mb-5 mt-5 border-t border-[#26303D] pt-4"
+        >
+          <h2 className="px-3 pb-2 text-xs font-semibold text-[#ABB7C9]">
+            Recent documents
+          </h2>
+          {recentDocuments.length === 0 ? (
+            <p className="px-3 text-xs text-[#ABB7C9]">
+              Open a document to see it here.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {recentDocuments.map((document) => (
+                <li key={document.id}>
+                  <NavLink
+                    to={`/workspace/document/${encodeURIComponent(document.id)}`}
+                    end
+                    onClick={onClose}
+                    title={document.title}
+                    className={({ isActive }) =>
+                      `flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${
+                        isActive
+                          ? "bg-[#2B2358] text-[#F0EAFF]"
+                          : "text-[#C8D1E1] hover:bg-[#1E2734]"
+                      }`
+                    }
+                  >
+                    <FileText
+                      size={16}
+                      className="shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 truncate">
+                      {document.title || "Untitled"}
+                    </span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </nav>
+      )}
+
+      {/* END: malaamir — Recent documents */}
 
       {/* PROFILE */}
       {/* START : aykassim the profile part with dat in side bar*/}

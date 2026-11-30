@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Param,
   Patch,
   Post,
   Res,
@@ -57,6 +58,15 @@ export class UsersController {
     res.setHeader("Content-Type", avatar.mimeType);
     res.setHeader("Cache-Control", "private, no-store");
 
+    return res.send(avatar.data);
+  }
+
+  @Get(":userId/avatar")
+  async getUserAvatar(@Param("userId") userId: string, @Res() res: Response) {
+    const avatar = await this.usersService.getAvatar(userId);
+
+    res.set("Content-Type", avatar.mimeType);
+    res.set("Cache-Control", "private, no-cache");
     return res.send(avatar.data);
   }
 
