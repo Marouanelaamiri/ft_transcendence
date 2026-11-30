@@ -40,7 +40,7 @@ export class AdminGuard implements CanActivate {
     const isAdmin = await this.permissionsService.isAdmin(userId, workspaceId);
 
     if (!isAdmin) {
-      throw new ForbiddenException("admin permission is required 1");
+      throw new ForbiddenException("Workspace admin access denied");
     }
     return true;
   }

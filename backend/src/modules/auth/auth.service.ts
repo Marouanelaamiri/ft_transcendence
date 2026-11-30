@@ -27,13 +27,47 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const existingUser = await this.prisma.user.findUnique({
       where: { email: dto.email },
-      select: { id: true },
+      select: {
+        id: true,
+        email: true,
+        emailVerified: true,
+      },
     });
 
+    // email already exists
     if (existingUser) {
-      throw new ConflictException("Email already registered.");
+      // existing account but not verified
+      if (!existingUser.emailVerified) {
+        const hashPassword = await argon2.hash(dto.password, {
+          type: argon2.argon2id,
+        });
+
+        await this.prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            name: dto.name,
+            passwordHash: hashPassword,
+          },
+        });
+
+        await this.sendVerificationEmail(existingUser.email, existingUser.id);
+
+        return {
+          status: "EMAIL_NOT_VERIFIED",
+          message: "Verification email resent. Please verify your account.",
+          email: existingUser.email,
+        };
+      }
+
+      // existing account and already verified
+      return {
+        status: "EMAIL_ALREADY_VERIFIED",
+        message:
+          "This email is already registered and verified. You can log in.",
+      };
     }
 
+    // new account craetion
     const hashPassword = await argon2.hash(dto.password, {
       type: argon2.argon2id,
     });
@@ -54,8 +88,10 @@ export class AuthService {
     await this.sendVerificationEmail(user.email, user.id);
 
     return {
+      status: "REGISTRATION_SUCCESS",
       message:
         "Registration successful. Please check your email to verify your account.",
+      email: user.email,
     };
   }
 
@@ -130,6 +166,10 @@ export class AuthService {
         email: true,
         avatarUrl: true,
         twoFactorEnabled: true,
+        /// [iaskour]
+        globalRole: true,
+        status: true,
+        /// [end]
       },
     });
   }
