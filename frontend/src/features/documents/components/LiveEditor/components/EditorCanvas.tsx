@@ -1,11 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react';
-import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
 import { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
 import { getTintForUser } from '../../utils/color';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { useAuth } from "../../../../../context/AuthContext";
+
 interface EditorCanvasProps {
 	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
@@ -33,7 +33,7 @@ interface EditorCanvasProps {
 	remoteCursors: Record<string, SyncCursorPayload>;
 	sendCursorPosition: (position: number, currentText?: string) => void;
 }
-
+// prop classes
 const titleTextClass = ['col-start-1 row-start-1 box-border w-full min-w-0 border-0 p-0', 'text-[34px] font-bold leading-[1.2] tracking-[-0.5px]', 'whitespace-pre-wrap [font-family:inherit] [overflow-wrap:anywhere]',].join(' ');
 const titleMirrorClass = `${titleTextClass} invisible`;
 const titleTextareaClass = [titleTextClass, 'min-h-0 resize-none overflow-hidden bg-transparent text-[#eef1f6] [outline:none]',].join(' ');
@@ -46,11 +46,15 @@ const documentTitleClass = 'min-w-0 truncate font-semibold text-[#eef1f6]';
 const headerRightClass = 'flex shrink-0 items-center gap-2';
 const avatarGroupClass = 'flex max-w-[min(88px,18vw)] items-center gap-1.5 overflow-hidden max-[480px]:hidden';
 const onlineCountClass = 'whitespace-nowrap text-[10px] font-semibold text-[#94a0b2]';
-const avatarBubbleClass = ['flex size-[26px] shrink-0 items-center justify-center overflow-hidden','rounded-full border-2 border-[#0d1117] text-[11px] font-bold','shadow-[0_1px_3px_rgba(0,0,0,0.2)]',].join(' ');
-const menuSurfaceClass ='rounded-[10px] border border-[#2a323d] bg-[#111820]/[0.98] py-1.5 shadow-[0_16px_48px_-8px_rgba(0,0,0,0.4)]';
-const contextMenuClass =`${menuSurfaceClass} fixed z-[100] w-[210px] backdrop-blur-[12px]`;
-const contextItemClass ='flex w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent px-3.5 py-2 text-left text-[13px] font-medium text-[#eef1f6]';
-const submenuClass =`${menuSurfaceClass} absolute left-full top-0 ml-0.5 w-[150px]`;
+const avatarBubbleClass = ['flex size-[26px] shrink-0 items-center justify-center overflow-hidden', 'rounded-full border-2 border-[#0d1117] text-[11px] font-bold', 'shadow-[0_1px_3px_rgba(0,0,0,0.2)]',].join(' ');
+const menuSurfaceClass = 'rounded-[10px] border border-[#2a323d] bg-[#111820]/[0.98] py-1.5 shadow-[0_16px_48px_-8px_rgba(0,0,0,0.4)]';
+const contextMenuClass = `${menuSurfaceClass} fixed z-[100] w-[210px] backdrop-blur-[12px]`;
+const contextItemClass = 'flex w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent px-3.5 py-2 text-left text-[13px] font-medium text-[#eef1f6]';
+const submenuClass = `${menuSurfaceClass} absolute left-full top-0 ml-0.5 w-[150px]`;
+const menuHeadingClass = 'mb-1 border-b border-[#2a323d] px-3.5 pb-1 pt-1.5 text-[9px] font-bold uppercase tracking-[0.5px] text-[#94a0b2]';
+const translateRowClass = 'relative';
+const submenuArrowClass = 'ml-auto text-[9px] text-[#94a0b2]';
+const panelToggleClass = ['docflow-panel-toggle inline-flex size-[30px] shrink-0 cursor-pointer','items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#94a0b2]',].join(' ');
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	saveStatus,
@@ -170,7 +174,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 			<header className={topHeaderClass}>
 				<div className={breadcrumbClass}>
 					{!isDocumentSidebarVisible && onToggleDocumentSidebar && (
-						<button type="button" className="docflow-panel-toggle" style={{ ...panelToggleStyle, flexShrink: 0 }}
+						<button type="button" className={panelToggleClass}
 							onClick={onToggleDocumentSidebar} aria-label="Show document sidebar" title="Show document sidebar"
 							aria-expanded={isDocumentSidebarVisible} aria-controls="docflow-document-sidebar">
 							<PanelLeftOpen size={18} />
@@ -300,7 +304,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 					className={contextMenuClass}
 					style={{ top: contextMenu.y, left: contextMenu.x }}
 				>
-					<div style={{ padding: '6px 14px 4px 14px', fontSize: '9px', fontWeight: 700, color: editorTheme.muted, textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: `1px solid ${editorTheme.border}`, marginBottom: '4px' }}>
+					<div className={menuHeadingClass}>
 						Ask AI Copilot
 					</div>
 					<button onClick={() => handleActionClick('summarize')} className={contextItemClass}>
@@ -310,10 +314,10 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 						<span>✍️</span> Correct & Enhance
 					</button>
 
-					<div onMouseEnter={() => setSubmenuVisible(true)} onMouseLeave={() => setSubmenuVisible(false)} style={{ position: 'relative' }}>
+					<div onMouseEnter={() => setSubmenuVisible(true)} onMouseLeave={() => setSubmenuVisible(false)} className={translateRowClass}>
 						<button className={contextItemClass}>
 							<span>🌐</span> Translate to...
-							<span style={{ marginLeft: 'auto', fontSize: '9px', color: editorTheme.muted }}>▶</span>
+							<span className={submenuArrowClass}>▶</span>
 						</button>
 						{submenuVisible && (
 							<div className={submenuClass}>
