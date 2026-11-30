@@ -1,4 +1,4 @@
-import { Link,NavLink } from "react-router-dom";
+import { Link, NavLink } from 'react-router-dom';
 import {
   PanelsTopLeft,
   MessageCircle,
@@ -9,7 +9,8 @@ import {
   X,
 } from 'lucide-react';
 
-import { useAuth } from "../../../context/AuthContext";
+import { useAuth } from '../../../context/AuthContext';
+import { useNotifications } from '../../notifications/context/NotificationsContext';
 
 type SidebarProps = {
   title: string;
@@ -26,6 +27,7 @@ export default function Sidebar({
     /* start */
   }
   const { user, avatarImageUrl } = useAuth();
+  const { unreadCount } = useNotifications(); // mozinedd
   {
     /* END */
   }
@@ -44,7 +46,7 @@ export default function Sidebar({
           max-[900px]:border-r-0
           max-[900px]:border-b
           max-[900px]:overflow-visible
-          ${isSidebarOpen ? "max-[900px]:flex" : "max-[900px]:hidden"}
+          ${isSidebarOpen ? 'max-[900px]:flex' : 'max-[900px]:hidden'}
       `}
     >
       {/* LOGO */}
@@ -54,7 +56,9 @@ export default function Sidebar({
           onClick={onClose}
           className="flex items-center gap-3 no-underline"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#382765] text-sm font-bold text-[#C4AEFF]">DF</span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#382765] text-sm font-bold text-[#C4AEFF]">
+            DF
+          </span>
           <span className="text-lg font-semibold text-[#F2F3F7]">{title}</span>
         </Link>
         <button
@@ -77,21 +81,21 @@ export default function Sidebar({
           transition-colors duration-200
           ${
             isActive
-              ? "bg-[#2B2358] text-[#F0EAFF]"
-              : "text-[#C8D1E1] hover:bg-[#1E2734]"
+              ? 'bg-[#2B2358] text-[#F0EAFF]'
+              : 'text-[#C8D1E1] hover:bg-[#1E2734]'
           }
         `}
         >
           <PanelsTopLeft size={18} />
           <span>My Workspaces</span>
         </NavLink>
-        
+
         <NavLink to="/friends" className="df-nav-item" onClick={onClose}>
           <UsersRound size={18} />
           <span>Friends</span>
         </NavLink>
 
-         <NavLink
+        <NavLink
           to="/messages"
           onClick={onClose}
           className={({ isActive }) => `
@@ -100,8 +104,8 @@ export default function Sidebar({
             transition-colors duration-200
             ${
               isActive
-                ? "bg-[#2B2358] text-[#F0EAFF]"
-                : "text-[#C8D1E1] hover:bg-[#1E2734]"
+                ? 'bg-[#2B2358] text-[#F0EAFF]'
+                : 'text-[#C8D1E1] hover:bg-[#1E2734]'
             }
           `}
         >
@@ -113,18 +117,33 @@ export default function Sidebar({
           to="/notifications"
           onClick={onClose}
           className={({ isActive }) => `
-            flex items-center gap-3 rounded-lg
-            px-3 py-2.5 text-sm
-            transition-colors duration-200
-            ${
-              isActive
-                ? "bg-[#2B2358] text-[#F0EAFF]"
-                : "text-[#C8D1E1] hover:bg-[#1E2734]"
-            }
-          `}
+    flex items-center gap-3 rounded-lg
+    px-3 py-2.5 text-sm
+    transition-colors duration-200
+    ${
+      isActive
+        ? 'bg-[#2B2358] text-[#F0EAFF]'
+        : 'text-[#C8D1E1] hover:bg-[#1E2734]'
+    }
+  `}
         >
           <Bell size={18} />
-          <span>Notifications</span>
+
+          <span className="min-w-0 flex-1">Notifications</span>
+
+          {unreadCount > 0 && (
+            <span
+              aria-label={`${unreadCount} unread notifications`}
+              className="
+        min-w-5 rounded-full
+        bg-[#A88AFF] px-1.5 py-0.5
+        text-center text-xs font-semibold
+        text-[#0D1117]
+      "
+            >
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
         </NavLink>
       </nav>
 
