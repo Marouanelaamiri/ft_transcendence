@@ -73,7 +73,7 @@ export default function LiveEditor() {
 	const [showDesktopAi, setShowDesktopAi] = useState(true);
 	const [showDesktopDocuments, setShowDesktopDocuments] = useState(true);
 	const [narrowPanel, setNarrowPanel] = useState<'documents' | 'ai' | null>(null);
-
+	const [workspaceName, setWorkspaceName] = useState<string | null>(null);
 	useEffect(() => {
 		const mediaQuery = window.matchMedia(NARROW_EDITOR);
 		const update = () => {
@@ -201,6 +201,8 @@ export default function LiveEditor() {
 				documentId={activeDocumentId}
 				title={title}
 				onCurrentDocumentRenamed={setTitle}
+				onWorkspaceNameChange={setWorkspaceName}
+
 			/>
 
 			<EditorCanvas
@@ -221,7 +223,7 @@ export default function LiveEditor() {
 				isConnected={isConnected}
 				textareaRef={textareaRef}
 				onContextAction={sendContextAction}
-
+				workspaceName={workspaceName}
 				isInlineAiStreaming={isInlineAiStreaming}
 			/>
 
