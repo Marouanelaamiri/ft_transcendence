@@ -1,11 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react';
-import { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
+import type { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
 import { getTintForUser } from '../../utils/color';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { useAuth } from "../../../../../context/AuthContext";
-
+import { panelToggleStyle } from "../../utils/editorTheme";
 interface EditorCanvasProps {
 	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
@@ -54,7 +54,7 @@ const submenuClass = `${menuSurfaceClass} absolute left-full top-0 ml-0.5 w-[150
 const menuHeadingClass = 'mb-1 border-b border-[#2a323d] px-3.5 pb-1 pt-1.5 text-[9px] font-bold uppercase tracking-[0.5px] text-[#94a0b2]';
 const translateRowClass = 'relative';
 const submenuArrowClass = 'ml-auto text-[9px] text-[#94a0b2]';
-const panelToggleClass = ['docflow-panel-toggle inline-flex size-[30px] shrink-0 cursor-pointer','items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#94a0b2]',].join(' ');
+const panelToggleClass = ['docflow-panel-toggle inline-flex size-[30px] shrink-0 cursor-pointer', 'items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#94a0b2]',].join(' ');
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	saveStatus,
@@ -86,11 +86,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		startIndex: number;
 		endIndex: number;
 	} | null>(null);
-	const [submenuVisible, setSubmenuVisible] = useState<boolean>(false);
 
-	const [cursorCoords, setCursorCoords] = useState<
-		Record<string, { x: number; y: number; username: string }>
-	>({});
+	const [submenuVisible, setSubmenuVisible] = useState<boolean>(false);
+	const [cursorCoords, setCursorCoords] = useState<Record<string, { x: number; y: number; username: string }>>({});
 
 	useEffect(() => {
 		if (!textareaRef.current) return;
@@ -151,10 +149,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		}
 	};
 
-	const handleActionClick = (
-		actionType: 'summarize' | 'rewrite' | 'translate',
-		langCode?: 'EN' | 'FR' | 'AR'
-	) => {
+	const handleActionClick = (actionType: 'summarize' | 'rewrite' | 'translate', langCode?: 'EN' | 'FR' | 'AR') => {
 		if (!contextMenu?.selectedText) return;
 
 		onContextAction(
@@ -224,7 +219,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 			<div className={scrollViewClass}>
 				<article className={canvasWrapperClass}>
 					<div className="mb-[18px] grid min-w-0 grid-cols-[minmax(0,1fr)]">
-						{/* The invisible text gives the title field enough height to wrap. */}
 						<div aria-hidden="true" className={titleMirrorClass}>
 							{title || 'Untitled Page'}{'\u200b'}
 						</div>
@@ -266,7 +260,6 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							return (
 								<div
 									key={id}
-									// className="pointer-events-none absolute z-10 h-5 w-0.5 transition-[top,left] duration-100 ease-linear"
 									className="pointer-events-none absolute z-10 h-5 w-0.5"
 									style={{ top: cursor.y, left: cursor.x, backgroundColor: tint.bg }}
 								>
@@ -288,7 +281,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 								sendCursorPosition(e.target.selectionStart, e.target.value);
 							}}
 							onContextMenu={handleTextAreaContextMenu}
-							onSelect={(e) => sendCursorPosition(e.currentTarget.selectionStart, e.currentTarget.value)} // --- NEW: Include text ---
+							onSelect={(e) => sendCursorPosition(e.currentTarget.selectionStart, e.currentTarget.value)}
 							readOnly={!canEdit || !isConnected || isInlineAiStreaming || !!lockedBy}
 							placeholder={isConnected ? 'Start writing...' : 'Connecting to server...'}
 							disabled={!isConnected}
@@ -311,7 +304,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 						<span>📝</span> Summarize
 					</button>
 					<button onClick={() => handleActionClick('rewrite')} className={contextItemClass}>
-						<span>✍️</span> Correct & Enhance
+						<span>✍️</span> Correct Grammar
 					</button>
 
 					<div onMouseEnter={() => setSubmenuVisible(true)} onMouseLeave={() => setSubmenuVisible(false)} className={translateRowClass}>
