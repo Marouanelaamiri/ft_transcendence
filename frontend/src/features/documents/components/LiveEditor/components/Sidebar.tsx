@@ -1,5 +1,5 @@
 import { useAuth } from '../../../../../context/AuthContext';
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import {
 	ArrowLeft,
@@ -12,7 +12,6 @@ import {
 	X,
 	PanelLeftClose,
 } from 'lucide-react';
-import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
 import { forgetRecentDocument, rememberOpenedDocument, renameRecentDocument } from '../../utils/recentDocuments';
 import {
 	getDocument,
@@ -20,7 +19,6 @@ import {
 	createDocument,
 	renameDocument,
 	deleteDocument,
-	getWorkspaceRole,
 	type DocumentSummary,
 	type WorkspaceRole,
 	getWorkspaceSummary,
@@ -33,121 +31,6 @@ type SidebarProps = {
 	onToggle?: () => void;
 	onCurrentDocumentRenamed?: (title: string) => void;
 	onWorkspaceNameChange?: (name: string | null) => void;
-};
-
-// Document sidebar styles using the workspace palette.
-const styles: Record<string, CSSProperties> = {
-	sidebar: {
-		position: 'relative',
-		zIndex: 100,
-
-		width: 240,
-		height: '100%',
-		minHeight: 0,
-		boxSizing: 'border-box',
-		flexShrink: 0,
-		minWidth: 0,
-		overflowX: 'hidden',
-		display: 'flex',
-		flexDirection: 'column',
-		background: editorTheme.background,
-		borderRight: `1px solid ${editorTheme.border}`,
-		color: editorTheme.text,
-	},
-	header: {
-		display: 'flex',
-		alignItems: 'center',
-		gap: 10,
-		padding: '0 14px',
-		height: editorTheme.headerHeight,
-		boxSizing: 'border-box',
-		flexShrink: 0,
-		justifyContent: 'space-between',
-		borderBottom: `1px solid ${editorTheme.border}`,
-		fontWeight: 600,
-		fontSize: 14,
-	},
-	badge: {
-		padding: 7,
-		background: editorTheme.accent,
-		borderRadius: 6,
-		fontSize: 11,
-		color: editorTheme.text,
-	},
-	content: {
-		flex: 1,
-		minHeight: 0,
-		minWidth: 0,
-		overflowY: 'auto',
-		overflowX: 'hidden',
-		boxSizing: 'border-box',
-		padding: 12,
-	},
-	section: {
-		display: 'flex',
-		alignItems: 'center',
-		justifyContent: 'space-between',
-		margin: '24px 4px 10px',
-		letterSpacing: '0.06em',
-		color: editorTheme.muted,
-		fontSize: 11,
-		fontWeight: 700,
-		textTransform: 'uppercase',
-	},
-	row: {
-		display: 'flex',
-		alignItems: 'center',
-		gap: 8,
-		width: '100%',
-		boxSizing: 'border-box',
-		padding: '10px 8px',
-		background: 'transparent',
-		border: 'none',
-		borderRadius: 8,
-		color: '#B5C0CF',
-		cursor: 'pointer',
-		textAlign: 'left',
-		fontSize: 13,
-		minWidth: 0,
-	},
-	active: {
-		background: editorTheme.active,
-		color: editorTheme.text,
-	},
-	iconButton: {
-		display: 'flex',
-		alignItems: 'center',
-		justifyContent: 'center',
-		padding: 6,
-		gap: 4,
-		borderRadius: 6,
-		background: 'transparent',
-		border: 'none',
-		color: '#B5C0CF',
-		cursor: 'pointer',
-		flexShrink: 0,
-	},
-	input: {
-		width: '100%',
-		minWidth: 0,
-		padding: '9px 10px',
-		background: editorTheme.surface,
-		border: '1px solid #3B4758',
-		borderRadius: 6,
-		color: editorTheme.text,
-		fontSize: 12,
-		boxSizing: 'border-box',
-	},
-	footer: {
-		display: 'flex',
-		alignItems: 'center',
-		justifyContent: 'space-between',
-		minWidth: 0,
-		gap: 8,
-		padding: 14,
-		borderTop: `1px solid ${editorTheme.border}`,
-		fontSize: 12,
-	},
 };
 
 export function Sidebar({
@@ -228,30 +111,30 @@ export function Sidebar({
 		};
 	}, [documentId, userId, onWorkspaceNameChange]);
 
-	  // Listen for workspace renames from another tab.
-  useEffect(() => {
-    if (!workspaceId || !onWorkspaceNameChange) return;
+	// Listen for workspace renames from another tab.
+	useEffect(() => {
+		if (!workspaceId || !onWorkspaceNameChange) return;
 
-    let active = true;
-    const channel = new BroadcastChannel('docflow:workspace-renamed');
+		let active = true;
+		const channel = new BroadcastChannel('docflow:workspace-renamed');
 
-    channel.onmessage = ({ data }) => {
-      if (data?.workspaceId !== workspaceId) return;
+		channel.onmessage = ({ data }) => {
+			if (data?.workspaceId !== workspaceId) return;
 
-      void getWorkspaceSummary(workspaceId)
-        .then((workspace) => {
-          if (active) onWorkspaceNameChange(workspace?.name ?? null);
-        })
-        .catch(() => {
-          // Keep the current name if the refresh fails.
-        });
-    };
+			void getWorkspaceSummary(workspaceId)
+				.then((workspace) => {
+					if (active) onWorkspaceNameChange(workspace?.name ?? null);
+				})
+				.catch(() => {
+					// Keep the current name if the refresh fails.
+				});
+		};
 
-    return () => {
-      active = false;
-      channel.close();
-    };
-  }, [workspaceId, onWorkspaceNameChange]);
+		return () => {
+			active = false;
+			channel.close();
+		};
+	}, [workspaceId, onWorkspaceNameChange]);
 
 	function openDocument(id: string) {
 		if (id === documentId) return;
@@ -355,31 +238,58 @@ export function Sidebar({
 			setBusy(false);
 		}
 	}
-
-	const visibleDocuments = documents.filter((document) =>
-		document.title.toLowerCase().includes(search.toLowerCase())
-	);
+	// Filter documents based on the search query.
+	const visibleDocuments = documents.filter((document) =>document.title.toLowerCase().includes(search.toLowerCase()));
+	// CSS classes for styling
+	const sidebarClass = ['relative z-[100] box-border h-full w-60 min-h-0 min-w-0 shrink-0','flex-col overflow-x-hidden border-r border-[#2a323d] bg-[#0d1117] text-[#eef1f6]',isVisible ? 'flex' : 'hidden',].join(' ');
+	const sidebarHeaderClass ='box-border flex h-14 shrink-0 items-center justify-between gap-2.5 border-b border-[#2a323d] px-3.5 text-sm font-semibold';
+	const sidebarContentClass ='box-border min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3';
+	const searchBoxClass ='mt-3.5 flex items-center gap-2 rounded-md border border-[#2a323d] bg-[#1c222a] px-2';
+	const searchInputClass ='box-border w-full min-w-0 rounded-md border-0 bg-transparent px-2.5 py-[9px] text-[12px] text-[#eef1f6]';
+	const workspacePagesHeadingClass ='mx-1 mb-2.5 mt-6 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.06em] text-[#94a0b2]';
+	const sidebarIconButtonClass ='flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border-0 bg-transparent p-1.5 text-[#B5C0CF]';
+	const documentInputClass ='box-border w-full min-w-0 rounded-md border border-[#3b4758] bg-[#1c222a] px-2.5 py-[9px] text-[12px] text-[#eef1f6]';
+	const sidebarRowBaseClass ='box-border flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border-0 px-2 py-2.5 text-left text-[13px]';
+	const sidebarRowInactiveClass = 'bg-transparent text-[#b5c0cf]';
+	const sidebarRowActiveClass = 'bg-[#30274c] text-[#eef1f6]';
+	const backToWorkspaceClass =`${sidebarRowBaseClass} ${sidebarRowInactiveClass} w-full`;
+	const documentRowClass = 'mb-0.5 flex w-full min-w-0 items-center gap-0.5';
+	const createFormClass = 'mb-3 flex flex-col gap-2';
+	const createActionsClass = 'flex gap-2';
+	const renameFormClass = 'flex min-w-0 flex-1';
+	const documentIconClass = 'shrink-0';
+	const documentNameClass = 'min-w-0 truncate';
+	const sidebarMessageClass = 'text-[12px]';
+	const sidebarErrorClass = `${sidebarMessageClass} text-[#ff777c]`;
+	const sidebarEmptyClass = `${sidebarMessageClass} text-[#94a0b2]`;
+	const sidebarCloseButtonClass = ['docflow-panel-toggle inline-flex size-[30px] shrink-0 cursor-pointer','items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#94a0b2]',].join(' ');
+	const searchIconClass = 'text-[#94a0b2]';
 
 	return (
-		<aside id="docflow-document-sidebar" aria-label="Document navigation"
-			style={{ ...styles.sidebar, display: isVisible ? 'flex' : 'none' }}>
+		<aside
+			id="docflow-document-sidebar"
+			aria-label="Document navigation"
+			className={sidebarClass}
+		>
 			{/* Header */}
-			<div style={styles.header}>
+			< div className={sidebarHeaderClass} >
 				<span>Documents</span>
-				{onToggle && (
-					<button type="button" className="docflow-panel-toggle" style={panelToggleStyle}
-						onClick={onToggle} aria-label="Hide document sidebar" title="Hide document sidebar"
-						aria-expanded={isVisible} aria-controls="docflow-document-sidebar">
-						<PanelLeftClose size={18} />
-					</button>
-				)}
-			</div>
+				{
+					onToggle && (
+						<button type="button" className={sidebarCloseButtonClass}
+							onClick={onToggle} aria-label="Hide document sidebar" title="Hide document sidebar"
+							aria-expanded={isVisible} aria-controls="docflow-document-sidebar">
+							<PanelLeftClose size={18} />
+						</button>
+					)
+				}
+			</div >
 
-			<div style={styles.content}>
+			<div className={sidebarContentClass}>
 				{/* Back to Workspace */}
 				<button
 					type="button"
-					style={styles.row}
+					className={backToWorkspaceClass}
 					onClick={() =>
 						navigate(
 							workspaceId ? `/workspace/${workspaceId}` : '/workspace'
@@ -391,39 +301,26 @@ export function Sidebar({
 				</button>
 
 				{/* Search */}
-				<div style={{
-					display: 'flex',
-					alignItems: 'center',
-					gap: 8,
-					marginTop: 14,
-					padding: '0 8px',
-					border: `1px solid ${editorTheme.border}`,
-					borderRadius: 6,
-					background: editorTheme.surface,
-				}}>
-					<Search size={15} color={editorTheme.muted} />
+				<div className={searchBoxClass}>
+					<Search size={15} className={searchIconClass} />
 					<input
 						type="search"
 						placeholder="Quick Find"
 						aria-label="Search documents"
 						value={search}
 						onChange={(event) => setSearch(event.target.value)}
-						style={{
-							...styles.input,
-							border: 'none',
-							background: 'transparent',
-						}}
+						className={searchInputClass}
 					/>
 				</div>
 
 				{/* Workspace Documents */}
-				<div style={styles.section}>
+				<div className={workspacePagesHeadingClass}>
 					<span>Workspace Pages</span>
 
 					{canEdit && (
 						<button
 							type="button"
-							style={styles.iconButton}
+							className={sidebarIconButtonClass}
 							aria-label="New document"
 							title="New document"
 							onClick={() => {
@@ -437,14 +334,9 @@ export function Sidebar({
 
 				{/* Create Form */}
 				{creating && canEdit && (
-					<form onSubmit={handleCreate} style={{
-						display: 'flex',
-						flexDirection: 'column',
-						gap: 8,
-						marginBottom: 12,
-					}}>
+					<form onSubmit={handleCreate} className={createFormClass}>
 						<input
-							style={styles.input}
+							className={documentInputClass}
 							placeholder="Document title"
 							aria-label="Document title"
 							value={newTitle}
@@ -454,11 +346,11 @@ export function Sidebar({
 							onChange={(event) => setNewTitle(event.target.value)}
 						/>
 
-						<div style={{ display: 'flex', gap: 8 }}>
+						<div className={createActionsClass}>
 							<button
 								type="submit"
 								disabled={busy || !newTitle.trim()}
-								style={styles.iconButton}
+								className={sidebarIconButtonClass}
 							>
 								<Check size={15} />
 								Create
@@ -467,7 +359,7 @@ export function Sidebar({
 							<button
 								type="button"
 								disabled={busy}
-								style={styles.iconButton}
+								className={sidebarIconButtonClass}
 								onClick={() => {
 									setCreating(false);
 									setNewTitle('');
@@ -480,36 +372,35 @@ export function Sidebar({
 					</form>
 				)}
 
-				{loading && <p style={{ fontSize: 12 }}>Loading documents...</p>}
+				{loading && <p className={sidebarMessageClass}>
+					Loading documents...</p>}
 
 				{error && (
-					<p role="alert" style={{ fontSize: 12, color: '#ff777c' }}>
+					<p role="alert" className={sidebarErrorClass}>
 						{error}
 					</p>
 				)}
 
 				{!loading && visibleDocuments.length === 0 && !error && (
-					<p style={{ fontSize: 12, color: editorTheme.muted }}>
+					<p className={sidebarEmptyClass}>
 						No documents found.
 					</p>
 				)}
 
 				{/* Document List */}
 				{visibleDocuments.map((document) => {
+
 					const isActive = document.id === documentId;
 					const isRenaming = renamingId === document.id;
-
+					const documentRowButtonClass = [
+						sidebarRowBaseClass,
+						'w-auto flex-1',
+						isActive ? sidebarRowActiveClass : sidebarRowInactiveClass,
+					].join(' ');
 					return (
 						<div
 							key={document.id}
-							style={{
-								display: 'flex',
-								alignItems: 'center',
-								width: '100%',
-								minWidth: 0,
-								gap: 2,
-								marginBottom: 2,
-							}}
+							className={documentRowClass}
 						>
 							{isRenaming ? (
 								<form
@@ -517,10 +408,9 @@ export function Sidebar({
 										event.preventDefault();
 										void handleRename(document);
 									}}
-									style={{ display: 'flex', flex: 1, minWidth: 0 }}
-								>
+									className={renameFormClass}								>
 									<input
-										style={styles.input}
+										className={documentInputClass}
 										value={renameTitle}
 										aria-label="Rename document"
 										maxLength={120}
@@ -533,7 +423,7 @@ export function Sidebar({
 
 									<button
 										type="submit"
-										style={styles.iconButton}
+										className={sidebarIconButtonClass}
 										disabled={busy || !renameTitle.trim()}
 										aria-label="Save name"
 									>
@@ -542,7 +432,7 @@ export function Sidebar({
 
 									<button
 										type="button"
-										style={styles.iconButton}
+										className={sidebarIconButtonClass}
 										disabled={busy}
 										onClick={() => setRenamingId(null)}
 										aria-label="Cancel rename"
@@ -554,21 +444,11 @@ export function Sidebar({
 								<>
 									<button
 										type="button"
-										style={{
-											...styles.row,
-											...(isActive ? styles.active : {}),
-											flex: '1 1 0%',
-											width: 'auto',
-											minWidth: 0,
-										}}
+										className={documentRowButtonClass}
 										onClick={() => openDocument(document.id)}
 									>
-										<FileText size={15} style={{ flexShrink: 0 }} aria-hidden="true" />
-										<span style={{
-											overflow: 'hidden',
-											textOverflow: 'ellipsis',
-											whiteSpace: 'nowrap',
-										}}>
+										<FileText size={15} className={documentIconClass} aria-hidden="true" />
+										<span className={documentNameClass}>
 											{isActive ? title : document.title}
 										</span>
 									</button>
@@ -576,7 +456,7 @@ export function Sidebar({
 									{canEdit && (
 										<button
 											type="button"
-											style={styles.iconButton}
+											className={sidebarIconButtonClass}
 											disabled={busy}
 											title="Rename"
 											aria-label={`Rename ${document.title}`}
@@ -592,7 +472,7 @@ export function Sidebar({
 									{canDelete && (
 										<button
 											type="button"
-											style={styles.iconButton}
+											className={sidebarIconButtonClass}
 											disabled={busy}
 											title="Delete"
 											aria-label={`Delete ${document.title}`}
@@ -633,6 +513,6 @@ export function Sidebar({
 					</button>
 				</div>
 			</dialog>
-		</aside>
+		</aside >
 	);
 }
