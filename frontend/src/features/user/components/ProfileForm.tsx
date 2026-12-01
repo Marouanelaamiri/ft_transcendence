@@ -5,14 +5,18 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
+
 import { Camera, UserRound } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
+
 import {
   updateMyProfile,
   uploadMyAvatar,
   deleteMyAvatar,
 } from "../services/userService";
+
 import { API_BASE_URL } from "../../workspace/config/api";
+import defaultAvatar from "../../../assets/default-avatar.png";
 
 export default function ProfileForm() {
   const { user, updateUser } = useAuth();
@@ -130,17 +134,15 @@ export default function ProfileForm() {
 
           <div className="mt-6 flex items-center gap-5">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#382765] text-2xl font-semibold text-[#C4AEFF]">
-              {user?.avatarUrl ? (
-                <img
-                  src={`${API_BASE_URL}/uploads/avatars/${user.avatarUrl}?t=${Date.now()}`}
-                  alt="Profile"
-                  className="h-full w-full object-cover"
-                />
-              ) : user?.name ? (
-                user.name.charAt(0).toUpperCase()
-              ) : (
-                <UserRound size={30} />
-              )}
+              <img
+                src={
+                  user?.avatarUrl
+                    ? `${API_BASE_URL}/uploads/avatars/${user.avatarUrl}?t=${Date.now()}`
+                    : defaultAvatar
+                }
+                alt="Profile"
+                className="h-full w-full object-cover"
+              />
             </div>
 
             <div>
