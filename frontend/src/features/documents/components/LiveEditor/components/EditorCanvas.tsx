@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react';
 import type { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
-import { getTintForUser } from '../../utils/color';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { useAuth } from "../../../../../context/AuthContext";
 
@@ -44,9 +43,9 @@ const topHeaderClass = ['box-border flex h-14 shrink-0 items-center justify-betw
 const breadcrumbClass = 'flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-[#94a0b2]';
 const documentTitleClass = 'min-w-0 truncate font-semibold text-[#eef1f6]';
 const headerRightClass = 'flex shrink-0 items-center gap-2';
-const avatarGroupClass = 'flex max-w-[min(88px,18vw)] items-center gap-1.5 overflow-hidden max-[480px]:hidden';
+const avatarGroupClass ='flex max-w-[min(88px,18vw)] items-center gap-1.5 overflow-hidden max-[480px]:hidden';
 const onlineCountClass = 'whitespace-nowrap text-[10px] font-semibold text-[#94a0b2]';
-const avatarBubbleClass = ['flex size-[26px] shrink-0 items-center justify-center overflow-hidden', 'rounded-full border-2 border-[#0d1117] text-[11px] font-bold', 'shadow-[0_1px_3px_rgba(0,0,0,0.2)]',].join(' ');
+const avatarBubbleClass = ['flex size-[26px] shrink-0 items-center justify-center overflow-hidden', 'rounded-full border-2 border-[#0d1117] bg-[#ffe8d4] text-[11px] font-bold text-[#854e2b]', 'shadow-[0_1px_3px_rgba(0,0,0,0.2)]',].join(' ');
 const menuSurfaceClass = 'rounded-[10px] border border-[#2a323d] bg-[#111820]/[0.98] py-1.5 shadow-[0_16px_48px_-8px_rgba(0,0,0,0.4)]';
 const contextItemClass = 'flex w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent px-3.5 py-2 text-left text-[13px] font-medium text-[#eef1f6]';
 const submenuClass = 'border-t border-[#2a323d]';
@@ -211,14 +210,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				<div className={headerRightClass}>
 					<div className={avatarGroupClass}>
 						{activeUsers.map((user) => {
-							const tint = getTintForUser(user.userId);
 							const photo = user.userId === currentUser?.id ? avatarImageUrl : null;
 
 							return (
 								<div
 									key={user.userId}
 									className={avatarBubbleClass}
-									style={{ backgroundColor: tint.bg, color: tint.text }}
 								>
 									{photo ? (
 										<img src={photo} alt="" className="block h-full w-full object-cover" />
@@ -279,24 +276,17 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 					</div>
 
 					<div className="relative min-h-[400px] w-full">
-						{Object.entries(cursorCoords).map(([id, cursor]) => {
-							const tint = getTintForUser(id);
-							return (
-								<div
-									key={id}
-									className="pointer-events-none absolute z-10 h-5 w-0.5"
-									style={{ top: cursor.y, left: cursor.x, backgroundColor: tint.bg }}
-								>
-									<div
-										className="absolute -top-5 left-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-bold shadow-[0_2px_4px_rgba(0,0,0,0.2)]"
-										style={{ backgroundColor: tint.bg, color: tint.text }}
-									>
-										{cursor.username}
-									</div>
+						{Object.entries(cursorCoords).map(([id, cursor]) => (
+							<div
+								key={id}
+								className="pointer-events-none absolute z-10 h-5 w-0.5 bg-[#ffe8d4]"
+								style={{ top: cursor.y, left: cursor.x }}
+							>
+								<div className="absolute -top-5 left-0 whitespace-nowrap rounded bg-[#ffe8d4] px-1.5 py-0.5 text-[10px] font-bold text-[#854e2b] shadow-[0_2px_4px_rgba(0,0,0,0.2)]">
+									{cursor.username}
 								</div>
-							);
-						})}
-
+							</div>
+						))}
 						<textarea
 							ref={textareaRef}
 							value={content}
