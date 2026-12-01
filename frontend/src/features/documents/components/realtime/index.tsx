@@ -26,9 +26,9 @@ export default function LiveEditor() {
 	const activeUserId = user?.id ?? '';
 	const activeUsername = user?.name ?? '';
 
-	// Define the title state BEFORE passing it to the hook
+	// title defined 
 	const [title, setTitle] = useState<string>('Untitled');
-
+	// custom hook to manage live editor socket interactions
 	const {
 		canEdit,
 		documentText,
@@ -63,7 +63,7 @@ export default function LiveEditor() {
 		updateDocumentTitle(newTitle);
 	};
 
-	// Keep desktop visibility preferences separate from temporary narrow-window panels.
+	// visibility preferences is separate from the actual sidebar visibility state, which is controlled by the media query and user toggles
 	const [isNarrow, setIsNarrow] = useState(() => window.matchMedia(NARROW_EDITOR).matches);
 	const [showDesktopAi, setShowDesktopAi] = useState(true);
 	const [showDesktopDocuments, setShowDesktopDocuments] = useState(true);
@@ -93,7 +93,7 @@ export default function LiveEditor() {
 	};
 
 	const editorContainerClass = [
-		'docflow-editor relative flex h-full w-full flex-1 min-h-0 min-w-0 overflow-hidden',
+		'relative flex h-full w-full flex-1 min-h-0 min-w-0 overflow-hidden',
 		'bg-[#0D1117] text-[#F2F3F7] [color-scheme:dark]',
 		'font-[Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe_UI",Roboto,sans-serif]',
 		'[&_*]:[scrollbar-color:#465169_transparent] [&_*]:[scrollbar-width:thin]',
@@ -111,20 +111,17 @@ export default function LiveEditor() {
 		'fixed left-1/2 top-4 z-[2000] -translate-x-1/2',
 		'rounded-lg border border-[#9c3a64] bg-[#2a1a1a] px-4 py-3 text-[#F2F3F7]',
 	].join(' ');
-
 	const signInButtonClass = 'ml-3';
 	const systemAlertBaseClass = [
 		'fixed right-4 top-4 z-[1000] rounded-lg border px-4 py-3',
 		'text-[12px] text-[#eef1f6] shadow-[0_8px_24px_rgba(0,0,0,0.5)]',
 	].join(' ');
-
 	const systemAlertClass = [
 		systemAlertBaseClass,
 		systemAlert?.type === 'error'
 			? 'border-[#9c3a64] bg-[#2a1a1a]'
 			: 'border-[#2a6d41] bg-[#1a2a1a]',
 	].join(' ');
-
 	const systemAlertLabelClass = 'font-bold';
 
 	return (
@@ -157,8 +154,6 @@ export default function LiveEditor() {
 					{systemAlert.message}
 				</div>
 			)}
-			{/* <AppSidebar title="DocFlow" /> */}
-
 			<Sidebar
 				isVisible={isDocumentSidebarVisible}
 				onToggle={toggleDocumentSidebar}
@@ -168,7 +163,6 @@ export default function LiveEditor() {
 				onWorkspaceNameChange={setWorkspaceName}
 
 			/>
-
 			<EditorCanvas
 				isDocumentSidebarVisible={isDocumentSidebarVisible}
 				isAiSidebarVisible={isAiSidebarVisible}
@@ -190,10 +184,6 @@ export default function LiveEditor() {
 				workspaceName={workspaceName}
 				isInlineAiStreaming={isInlineAiStreaming}
 			/>
-
-			{/* Edge Hover Zone & Toggle Button */}
-			{/* Replaced by accessible controls in the panel headers. */}
-
 			<AiAssistant
 				isVisible={isAiSidebarVisible}
 				onToggle={toggleAiSidebar}
