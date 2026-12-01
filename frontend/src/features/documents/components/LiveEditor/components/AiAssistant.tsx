@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { PanelRightClose } from 'lucide-react';
-import { editorTheme, panelToggleStyle } from '../../utils/editorTheme';
 import PromptBox from '../../ai/PromptBox';
 import StreamView from '../../ai/StreamView';
 

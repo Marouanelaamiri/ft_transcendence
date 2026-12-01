@@ -1,11 +1,11 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react';
 import type { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload } from '../../../../../../shared/types/shared-websocket-types';
 import { getTintForUser } from '../../utils/color';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { useAuth } from "../../../../../context/AuthContext";
-import { panelToggleStyle } from "../../utils/editorTheme";
+
 interface EditorCanvasProps {
 	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
@@ -48,13 +48,12 @@ const avatarGroupClass = 'flex max-w-[min(88px,18vw)] items-center gap-1.5 overf
 const onlineCountClass = 'whitespace-nowrap text-[10px] font-semibold text-[#94a0b2]';
 const avatarBubbleClass = ['flex size-[26px] shrink-0 items-center justify-center overflow-hidden', 'rounded-full border-2 border-[#0d1117] text-[11px] font-bold', 'shadow-[0_1px_3px_rgba(0,0,0,0.2)]',].join(' ');
 const menuSurfaceClass = 'rounded-[10px] border border-[#2a323d] bg-[#111820]/[0.98] py-1.5 shadow-[0_16px_48px_-8px_rgba(0,0,0,0.4)]';
-const contextMenuClass = `${menuSurfaceClass} fixed z-[100] w-[210px] backdrop-blur-[12px]`;
 const contextItemClass = 'flex w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent px-3.5 py-2 text-left text-[13px] font-medium text-[#eef1f6]';
-const submenuClass = `${menuSurfaceClass} absolute left-full top-0 ml-0.5 w-[150px]`;
+const submenuClass = 'border-t border-[#2a323d]';
 const menuHeadingClass = 'mb-1 border-b border-[#2a323d] px-3.5 pb-1 pt-1.5 text-[9px] font-bold uppercase tracking-[0.5px] text-[#94a0b2]';
-const translateRowClass = 'relative';
 const submenuArrowClass = 'ml-auto text-[9px] text-[#94a0b2]';
 const panelToggleClass = ['docflow-panel-toggle inline-flex size-[30px] shrink-0 cursor-pointer', 'items-center justify-center rounded-md border-0 bg-transparent p-0 text-[#94a0b2]',].join(' ');
+const contextMenuClass = [menuSurfaceClass, 'fixed left-0 top-0 z-[100] w-[210px] backdrop-blur-[12px]', 'max-w-[calc(100vw_-_16px)] max-h-[calc(100dvh_-_16px)] overflow-y-auto',].join(' ');
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	saveStatus,
@@ -89,7 +88,26 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
 	const [submenuVisible, setSubmenuVisible] = useState<boolean>(false);
 	const [cursorCoords, setCursorCoords] = useState<Record<string, { x: number; y: number; username: string }>>({});
+	const contextMenuRef = useRef<HTMLDivElement>(null);
 
+	useLayoutEffect(() => {
+		if (!contextMenu?.visible) return;
+
+		const menu = contextMenuRef.current;
+		if (!menu) return;
+
+		const positionMenu = () => {
+			const { width, height } = menu.getBoundingClientRect();
+			const edge = 8;
+
+			menu.style.left = `${Math.max(edge, Math.min(contextMenu.x, window.innerWidth - width - edge))}px`;
+			menu.style.top = `${Math.max(edge, Math.min(contextMenu.y, window.innerHeight - height - edge))}px`;
+		};
+
+		positionMenu();
+		window.addEventListener('resize', positionMenu);
+		return () => window.removeEventListener('resize', positionMenu);
+	}, [contextMenu, submenuVisible]);
 	useEffect(() => {
 		if (!textareaRef.current) return;
 
@@ -118,9 +136,14 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	}, [content, textareaRef]);
 
 	useEffect(() => {
-		const handleGlobalClick = () => {
+		const handleGlobalClick = (event: MouseEvent) => {
+			if (
+				event.target instanceof Node &&
+				contextMenuRef.current?.contains(event.target)
+			) return;
+
 			if (contextMenu?.visible) {
-				setContextMenu((prev) => (prev ? { ...prev, visible: false } : null));
+				setContextMenu(null);
 				setSubmenuVisible(false);
 			}
 		};
@@ -136,6 +159,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
 		if (selectedText.trim()) {
 			e.preventDefault();
+			setSubmenuVisible(false);
 			setContextMenu({
 				x: e.clientX,
 				y: e.clientY,
@@ -207,7 +231,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 					</div>
 					{activeUsers.length > 0 && <span className={onlineCountClass}>{activeUsers.length} online</span>}
 					{!isAiSidebarVisible && onToggleAiSidebar && (
-						<button type="button" className="docflow-panel-toggle" style={{ ...panelToggleStyle, flexShrink: 0 }}
+						<button type="button" className={panelToggleClass}
 							onClick={onToggleAiSidebar} aria-label="Show AI sidebar" title="Show AI sidebar"
 							aria-expanded={isAiSidebarVisible} aria-controls="docflow-ai-sidebar">
 							<PanelRightOpen size={18} />
@@ -292,11 +316,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				</article>
 			</div>
 
+
 			{contextMenu?.visible && (
-				<div
-					className={contextMenuClass}
-					style={{ top: contextMenu.y, left: contextMenu.x }}
-				>
+				<div ref={contextMenuRef} className={contextMenuClass}>
 					<div className={menuHeadingClass}>
 						Ask AI Copilot
 					</div>
@@ -307,10 +329,17 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 						<span>✍️</span> Correct Grammar
 					</button>
 
-					<div onMouseEnter={() => setSubmenuVisible(true)} onMouseLeave={() => setSubmenuVisible(false)} className={translateRowClass}>
-						<button className={contextItemClass}>
-							<span>🌐</span> Translate to...
-							<span className={submenuArrowClass}>▶</span>
+					<div>
+						<button
+							type="button"
+							className={contextItemClass}
+							aria-expanded={submenuVisible}
+							onClick={() => setSubmenuVisible(open => !open)}
+						>
+							<span aria-hidden="true">🌐</span> Translate to...
+							<span className={submenuArrowClass} aria-hidden="true">
+								{submenuVisible ? '▾' : '▸'}
+							</span>
 						</button>
 						{submenuVisible && (
 							<div className={submenuClass}>
