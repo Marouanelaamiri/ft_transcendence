@@ -32,7 +32,7 @@ export default function PromptBox({
 		!isConnected;
 // Classes for styling the prompt input area and its components
 	const promptFooterClass = 'border-t border-[#2a323d] bg-[#0D1117] p-4';
-	const promptInputContainerClass = ['flex items-center rounded-[10px] border bg-[#1c222a] px-1.5 py-1', isAiStreaming ? 'border-[#2B3543]' : 'border-[#3B4758]',].join(' ');
+	const promptInputContainerClass = ['flex items-center rounded-[10px] border bg-[#1c222a] px-1.5 py-1', isAiStreaming ? 'border-[#2B3543]' : 'border-[#3B4758]', 'focus-within:ring-2 focus-within:ring-[#8b5cf6]',].join(' ');
 	const promptInputClass ='min-w-0 flex-1 border-0 bg-transparent px-2.5 py-2 text-[13px] text-[#eef1f6] [font-family:inherit] [outline:none]';
 	const promptSubmitClass = ['flex size-8 shrink-0 items-center justify-center rounded-md border-0 bg-[#8b5cf6] text-[#eef1f6]','cursor-pointer [transition:opacity_0.2s] disabled:cursor-default disabled:opacity-40',].join(' ');
 	const promptDisclaimerClass ='mt-3 text-center text-[10px] leading-[1.4] text-[#94a0b2]';
