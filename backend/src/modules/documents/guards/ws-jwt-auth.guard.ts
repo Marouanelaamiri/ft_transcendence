@@ -65,8 +65,8 @@ export class WsJwtAuthGuard implements CanActivate {
       )(
         // { headers: { authorization: `Bearer ${token}` } }, {}, () =>
         {
-          headers: {
-            cookie: client.handshake.headers.cookie || '',
+          cookies: {
+            access_token: token,
           },
         },
         {},

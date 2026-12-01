@@ -324,6 +324,34 @@ export default function FriendsPage() {
     }
   }
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let active = true;
+
+    const refreshSentRequests = async () => {
+      try {
+        const data: { receiverId: string }[] = await getSentRequests();
+
+        if (!active) return;
+
+        setSentIds(data.map((request) => request.receiverId));
+        setSentError('');
+      } catch {
+        if (active) {
+          setSentError('Failed to refresh sent requests');
+        }
+      }
+    };
+
+    window.addEventListener('focus', refreshSentRequests);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshSentRequests);
+    };
+  }, [isAuthenticated]);
+
   // 9. Check if data dyal relationships salat loading
   const relationshipsUnavailable =
     sentLoading ||

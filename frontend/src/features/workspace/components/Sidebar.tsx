@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '../../../context/AuthContext';
+import { useChatInbox } from '../../chat/context/ChatInboxContext';
 import { useNotifications } from '../../notifications/context/NotificationsContext';
 
 type SidebarProps = {
@@ -28,6 +29,7 @@ export default function Sidebar({
   }
   const { user, avatarImageUrl } = useAuth();
   const { unreadCount } = useNotifications(); // mozinedd
+  const { totalUnread } = useChatInbox();
   {
     /* END */
   }
@@ -110,7 +112,20 @@ export default function Sidebar({
           `}
         >
           <MessageCircle size={18} />
-          <span>Messages</span>
+          <span className="min-w-0 flex-1">Messages</span>
+
+          {totalUnread > 0 && (
+            <span
+              aria-label={`${totalUnread} unread messages`}
+              className="
+      min-w-5 rounded-full bg-[#A88AFF]
+      px-1.5 py-0.5 text-center text-xs
+      font-semibold text-[#0D1117]
+    "
+            >
+              {totalUnread > 99 ? '99+' : totalUnread}
+            </span>
+          )}
         </NavLink>
 
         <NavLink

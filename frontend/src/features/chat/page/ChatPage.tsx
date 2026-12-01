@@ -1,7 +1,7 @@
-
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
+import { useChatInbox } from '../context/ChatInboxContext';
 
 import {
   getMessages,
@@ -23,10 +23,7 @@ interface Message {
   readAt: string | null;
 }
 
-type ScrollIntent =
-  | 'bottom'
-  | { top: number; height: number }
-  | null;
+type ScrollIntent = 'bottom' | { top: number; height: number } | null;
 
 // Prevent duplicate messages
 function mergeMessages(current: Message[], incoming: Message[]) {
@@ -48,8 +45,7 @@ function mergeMessages(current: Message[], incoming: Message[]) {
 
   return [...byId.values()].sort(
     (a, b) =>
-      a.createdAt.localeCompare(b.createdAt) ||
-      a.id.localeCompare(b.id),
+      a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
   );
 }
 
@@ -64,6 +60,7 @@ function formatMessageTime(date: string) {
 export default function ChatPage() {
   const { conversationId } = useParams();
   const { user } = useAuth();
+  const { refreshInbox } = useChatInbox();
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,10 +85,7 @@ export default function ChatPage() {
     if (!element) return true;
 
     return (
-      element.scrollHeight -
-        element.scrollTop -
-        element.clientHeight <
-      100
+      element.scrollHeight - element.scrollTop - element.clientHeight < 100
     );
   }
 
@@ -147,11 +141,7 @@ export default function ChatPage() {
       const version = ++requestVersion;
 
       try {
-        const data: Message[] = await getMessages(
-          id,
-          undefined,
-          PAGE_SIZE,
-        );
+        const data: Message[] = await getMessages(id, undefined, PAGE_SIZE);
 
         if (!active || version !== requestVersion) return;
 
@@ -159,9 +149,7 @@ export default function ChatPage() {
           scrollIntentRef.current = 'bottom';
         }
 
-        setMessages((current) =>
-          mergeMessages(current, data),
-        );
+        setMessages((current) => mergeMessages(current, data));
 
         if (!initialPageLoaded) {
           setHasMore(data.length === PAGE_SIZE);
@@ -186,16 +174,15 @@ export default function ChatPage() {
 
         if (socket.connected) {
           success = await new Promise<boolean>((resolve) => {
-            socket.timeout(5000).emit(
-              'message:read',
-              { conversationId: id },
-              (
-                err: Error | null,
-                result?: { ok: boolean },
-              ) => {
-                resolve(!err && result?.ok === true);
-              },
-            );
+            socket
+              .timeout(5000)
+              .emit(
+                'message:read',
+                { conversationId: id },
+                (err: Error | null, result?: { ok: boolean }) => {
+                  resolve(!err && result?.ok === true);
+                },
+              );
           });
         }
 
@@ -203,7 +190,10 @@ export default function ChatPage() {
           await markConversationRead(id);
         }
 
-        if (active) setReadError('');
+        if (active) {
+          setReadError('');
+          void refreshInbox();
+        }
       } catch {
         if (active) {
           setReadError('Failed to mark messages as read');
@@ -232,22 +222,17 @@ export default function ChatPage() {
         scrollIntentRef.current = 'bottom';
       }
 
-      setMessages((current) =>
-        mergeMessages(current, [message]),
-      );
+      setMessages((current) => mergeMessages(current, [message]));
 
       void markAsRead();
     });
 
     // Friend read our messages
-    socket.on(
-      'message:read',
-      (data: { conversationId: string }) => {
-        if (!active || data.conversationId !== id) return;
+    socket.on('message:read', (data: { conversationId: string }) => {
+      if (!active || data.conversationId !== id) return;
 
-        void loadLatestMessages();
-      },
-    );
+      void loadLatestMessages();
+    });
 
     socket.on('connect_error', () => {
       if (active) {
@@ -264,8 +249,7 @@ export default function ChatPage() {
 
       socket.disconnect();
     };
-  }, [conversationId]);
-
+  }, [conversationId, refreshInbox]);
   // Load older messages
   async function handleLoadOlder() {
     if (
@@ -303,9 +287,7 @@ export default function ChatPage() {
         };
       }
 
-      setMessages((current) =>
-        mergeMessages(current, olderMessages),
-      );
+      setMessages((current) => mergeMessages(current, olderMessages));
 
       setHasMore(olderMessages.length === PAGE_SIZE);
     } catch {
@@ -333,9 +315,8 @@ export default function ChatPage() {
     // Always scroll to our newest message
     scrollIntentRef.current = 'bottom';
 
-    setMessages((current) =>
-      mergeMessages(current, [newMessage]),
-    );
+    setMessages((current) => mergeMessages(current, [newMessage]));
+    void refreshInbox();
   }
 
   return (
@@ -374,17 +355,13 @@ export default function ChatPage() {
             onClick={handleLoadOlder}
             disabled={olderLoading}
           >
-            {olderLoading
-              ? 'Loading...'
-              : 'Load Older Messages'}
+            {olderLoading ? 'Loading...' : 'Load Older Messages'}
           </button>
         )}
 
         {olderError && <p>{olderError}</p>}
 
-        {!loading && !error && messages.length === 0 && (
-          <p>No messages yet</p>
-        )}
+        {!loading && !error && messages.length === 0 && <p>No messages yet</p>}
 
         {/* Message bubbles */}
         {messages.map((message) => {
@@ -395,9 +372,7 @@ export default function ChatPage() {
               key={message.id}
               style={{
                 display: 'flex',
-                justifyContent: isMine
-                  ? 'flex-end'
-                  : 'flex-start',
+                justifyContent: isMine ? 'flex-end' : 'flex-start',
                 marginBottom: 12,
               }}
             >
@@ -406,16 +381,12 @@ export default function ChatPage() {
                   maxWidth: '78%',
                   padding: '10px 14px',
                   borderRadius: 14,
-                  backgroundColor: isMine
-                    ? '#2B2358'
-                    : '#1A2430',
+                  backgroundColor: isMine ? '#2B2358' : '#1A2430',
                   border: '1px solid #26303D',
                   overflowWrap: 'anywhere',
                 }}
               >
-                <p style={{ margin: 0 }}>
-                  {message.content}
-                </p>
+                <p style={{ margin: 0 }}>{message.content}</p>
 
                 <div
                   style={{
@@ -427,15 +398,9 @@ export default function ChatPage() {
                     color: '#ABB7C9',
                   }}
                 >
-                  <span>
-                    {formatMessageTime(message.createdAt)}
-                  </span>
+                  <span>{formatMessageTime(message.createdAt)}</span>
 
-                  {isMine && (
-                    <span>
-                      {message.readAt ? 'Seen' : 'Sent'}
-                    </span>
-                  )}
+                  {isMine && <span>{message.readAt ? 'Seen' : 'Sent'}</span>}
                 </div>
               </div>
             </div>

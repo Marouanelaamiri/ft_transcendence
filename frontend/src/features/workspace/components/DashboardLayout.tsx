@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Sidebar from './Sidebar';
 import DashboardTopbar from './DashboardTopbar';
 import { Pathname, useLocation, Outlet } from 'react-router';
+import { ChatInboxProvider } from '../../chat/context/ChatInboxContext';
 import { NotificationsProvider } from '../../notifications/context/NotificationsContext';
 
 function DashboardContent() {
@@ -84,7 +85,9 @@ function DashboardContent() {
 export default function DashboardLayout() {
   return (
     <NotificationsProvider>
-      <DashboardContent />
+      <ChatInboxProvider>
+        <DashboardContent />
+      </ChatInboxProvider>
     </NotificationsProvider>
   );
 }

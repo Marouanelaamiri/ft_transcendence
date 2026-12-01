@@ -1,76 +1,32 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
-
-import {
-  getConversations,
-  getUnreadMessagesCount,
-  type Conversation,
-} from '../services/chatService';
+import { useChatInbox } from '../context/ChatInboxContext';
 
 export default function MessagesPage() {
   const { user } = useAuth();
 
-  const [conversations, setConversations] =
-    useState<Conversation[]>([]);
-
-  const [unreadCounts, setUnreadCounts] =
-    useState<Record<string, number | null>>({});
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const {
+    conversations,
+    unreadCounts,
+    loading,
+    error,
+    socketError,
+    refreshInbox,
+  } = useChatInbox();
 
   useEffect(() => {
-    let active = true;
-
-    async function loadConversations() {
-      setLoading(true);
-      setError('');
-
-      try {
-        const data = await getConversations();
-
-        const counts = await Promise.all(
-          data.map(async (conversation) => {
-            try {
-              const count = await getUnreadMessagesCount(
-                conversation.id,
-              );
-
-              return [conversation.id, count] as const;
-            } catch {
-              return [conversation.id, null] as const;
-            }
-          }),
-        );
-
-        if (!active) return;
-
-        setConversations(data);
-        setUnreadCounts(Object.fromEntries(counts));
-      } catch {
-        if (active) {
-          setError('Failed to load conversations');
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void loadConversations();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+    void refreshInbox();
+  }, [refreshInbox]);
 
   return (
     <div>
       <h1>Messages</h1>
 
       {loading && <p>Loading conversations...</p>}
-      {error && <p>{error}</p>}
+      {error && <p role="alert">{error}</p>}
+      {socketError && <p role="status">{socketError}</p>}
 
       {!loading && !error && conversations.length === 0 && (
         <div>
@@ -79,7 +35,8 @@ export default function MessagesPage() {
         </div>
       )}
 
-      {!loading && !error && user &&
+      {!loading &&
+        user &&
         conversations.map((conversation) => {
           const otherUser =
             conversation.userAId === user.id
@@ -93,7 +50,7 @@ export default function MessagesPage() {
               <h3>{otherUser.name}</h3>
 
               <p>
-                {unread === null
+                {unread == null
                   ? 'Unread count unavailable'
                   : unread > 0
                     ? `${unread} unread messages`
