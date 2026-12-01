@@ -62,8 +62,7 @@ export default function DashboardLayout() {
 				<main
 					className={`dashboard-content flex-1 min-w-0 min-h-0
 								bg-[#0D1117] 
-								max-[900px]
-								:w-full ${isEditor ? "flex overflow-hidden": 
+								max-[900px]:w-full ${isEditor ? "flex overflow-hidden": 
 								"p-6 overflow-y-auto overflow-x-hidden max-[900px]:h-auto max-[900px]:flex-none max-[900px]:px-4 max-[900px]:py-5 max-[900px]:overflow-visible"
 						}`}
 				>

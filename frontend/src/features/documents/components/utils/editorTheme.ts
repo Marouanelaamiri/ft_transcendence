@@ -7,7 +7,6 @@ export const editorTheme = {
   text: '#eef1f6',
   muted: '#94a0b2',
   accent: '#8b5cf6',
-  active: '#30274c',
   headerHeight: 56,
 } as const;
 
