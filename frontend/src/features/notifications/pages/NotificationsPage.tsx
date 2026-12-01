@@ -1,6 +1,5 @@
-
 import { useNotifications } from '../context/NotificationsContext';
-
+import { useEffect, useRef } from 'react';
 import type { Notification } from '../services/notificationsService';
 
 function getNotificationText(notification: Notification) {
@@ -34,6 +33,20 @@ export default function NotificationsPage() {
     markAllRead,
   } = useNotifications();
 
+  const autoMarkedRef = useRef(false);
+
+  useEffect(() => {
+    if (loading || error || autoMarkedRef.current) {
+      return;
+    }
+
+    autoMarkedRef.current = true;
+
+    if (unreadCount > 0) {
+      void markAllRead();
+    }
+  }, [loading, error, unreadCount, markAllRead]);
+
   return (
     <div>
       <h1>Notifications</h1>
@@ -51,24 +64,16 @@ export default function NotificationsPage() {
       <button
         type="button"
         onClick={() => void markAllRead()}
-        disabled={
-          loading ||
-          processingId !== null ||
-          unreadCount === 0
-        }
+        disabled={loading || processingId !== null || unreadCount === 0}
       >
-        {processingId === 'all'
-          ? 'Updating...'
-          : 'Mark All as Read'}
+        {processingId === 'all' ? 'Updating...' : 'Mark All as Read'}
       </button>
 
       {loading && <p>Loading notifications...</p>}
 
       {error && <p role="alert">{error}</p>}
 
-      {socketError && (
-        <p role="status">{socketError}</p>
-      )}
+      {socketError && <p role="status">{socketError}</p>}
 
       {!loading && !error && notifications.length === 0 && (
         <p>No notifications yet</p>
@@ -77,27 +82,17 @@ export default function NotificationsPage() {
       {!loading &&
         notifications.map((notification) => (
           <div key={notification.id}>
-            <p>
-              {getNotificationText(notification)}
-            </p>
+            <p>{getNotificationText(notification)}</p>
 
-            <small>
-              {new Date(
-                notification.createdAt,
-              ).toLocaleString()}
-            </small>
+            <small>{new Date(notification.createdAt).toLocaleString()}</small>
 
-            <p>
-              {notification.isRead ? 'Read' : 'Unread'}
-            </p>
+            <p>{notification.isRead ? 'Read' : 'Unread'}</p>
 
             {!notification.isRead && (
               <button
                 type="button"
                 disabled={processingId !== null}
-                onClick={() =>
-                  void markRead(notification.id)
-                }
+                onClick={() => void markRead(notification.id)}
               >
                 {processingId === notification.id
                   ? 'Updating...'
