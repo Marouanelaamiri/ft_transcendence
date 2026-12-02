@@ -117,6 +117,7 @@ model User {
   deletedAt  DateTime?
   ///[end]
 
+  sessions                AuthSession[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
   documents               Document[] // Links to Person 1's Document model
@@ -203,6 +204,7 @@ model Document {
   id        String   @id @default(uuid())
   title     String
   content   String
+  contentVersion Int @default(0)
   updatedAt DateTime @updatedAt
   authorId  String?
   author    User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
@@ -365,4 +367,15 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@index([conversationId, readAt])
+}
+
+model AuthSession {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
 }

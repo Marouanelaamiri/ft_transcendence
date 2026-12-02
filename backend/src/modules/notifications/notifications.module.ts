@@ -7,9 +7,9 @@ import { NotificationsService } from './notifications.service';
 import { NotificationsGateway } from './notifications.gateway';
 
 import { WsJwtAuthGuard } from '../documents/guards/ws-jwt-auth.guard';
-
+import { AuthModule } from "../auth/auth.module";
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, AuthModule],
 
   controllers: [NotificationsController],
 

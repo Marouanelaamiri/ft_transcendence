@@ -8,9 +8,9 @@ import { ChatRealtimeService } from './chat-realtime.service';
 import { ConversationsService } from './services/conversations.service';
 import { MessageService } from './services/message.service';
 import { AiModule } from '../ai/ai.module';
-
+import { AuthModule } from "../auth/auth.module";
 @Module({
-  imports: [PrismaModule, NotificationsModule, AiModule],
+  imports: [PrismaModule, NotificationsModule, AiModule, AuthModule],
   controllers: [ChatController],
   providers: [ConversationsService, MessageService, ChatGateway, WsJwtAuthGuard, ChatRealtimeService],
   exports: [ConversationsService, MessageService],

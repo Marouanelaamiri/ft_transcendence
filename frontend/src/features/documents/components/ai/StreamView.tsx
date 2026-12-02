@@ -1,77 +1,38 @@
-import { editorTheme } from '../utils/editorTheme';
-
 interface StreamViewProps {
-  aiResponse: string;
+	aiResponse: string;
 }
-
 export default function StreamView({
-  aiResponse,
+	aiResponse,
 }: StreamViewProps) {
-  const styles = {
-    sidebarContent: {
-      flex: 1,
-      minHeight: 0,
-      overflowWrap: 'anywhere' as const,
-      overflowY: 'auto' as const,
-      padding: '16px',
-      display: 'flex',
-      flexDirection: 'column' as const,
-    },
+	// Classes for styling the AI response area and its components
+	const streamContentClass = 'flex min-h-0 flex-1 flex-col overflow-y-auto p-4 [overflow-wrap:anywhere]';
+	const responseCardClass ='rounded-xl border border-[#2a323d] bg-[#1c222a] p-4 text-[13px] leading-[1.75] text-[#D5DCE6]';
+	const responseTextClass = 'whitespace-pre-wrap font-[Inter,sans-serif]';
+	const emptyStateClass = 'mt-16 px-4 text-center';
+	const emptyTitleClass = 'mb-2 text-[14px] font-semibold text-[#eef1f6]';
+	const emptySubtitleClass = 'text-[12px] leading-[1.5] text-[#94a0b2]';
+	
+	return (
+		<div className={streamContentClass}>
+			{aiResponse ? (
+				<div className={responseCardClass}>
+					<div
+						className={responseTextClass}
+					>
+						{aiResponse}
+					</div>
+				</div>
+			) : (
+				<div className={emptyStateClass}>
+					<div className={emptyTitleClass}>
+						How can I help you today?
+					</div>
 
-    aiCard: {
-      padding: '16px',
-      backgroundColor: editorTheme.surface,
-      border: `1px solid ${editorTheme.border}`,
-      borderRadius: '12px',
-      fontSize: '13px',
-      lineHeight: '1.75',
-      color: '#D5DCE6',
-    },
-
-    emptyState: {
-      marginTop: '64px',
-      textAlign: 'center' as const,
-      padding: '0 16px',
-    },
-
-    emptyTitle: {
-      fontSize: '14px',
-      fontWeight: 600,
-      color: editorTheme.text,
-      marginBottom: '8px',
-    },
-
-    emptySubtitle: {
-      fontSize: '12px',
-      color: editorTheme.muted,
-      lineHeight: '1.5',
-    },
-  };
-
-  return (
-    <div style={styles.sidebarContent}>
-      {aiResponse ? (
-        <div style={styles.aiCard}>
-          <div
-            style={{
-              whiteSpace: 'pre-wrap',
-              fontFamily: 'Inter, sans-serif',
-            }}
-          >
-            {aiResponse}
-          </div>
-        </div>
-      ) : (
-        <div style={styles.emptyState}>
-          <div style={styles.emptyTitle}>
-            How can I help you today?
-          </div>
-
-          <div style={styles.emptySubtitle}>
-            Ask me something and wait ...
-          </div>
-        </div>
-      )}
-    </div>
-  );
+					<div className={emptySubtitleClass}>
+						Ask me something and wait ...
+					</div>
+				</div>
+			)}
+		</div>
+	);
 }

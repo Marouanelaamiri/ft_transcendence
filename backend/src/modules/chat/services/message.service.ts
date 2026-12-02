@@ -100,6 +100,7 @@ export class MessageService {
   }
 
   // Send message
+
   async sendMessage(userId: string, conversationId: string, content: string) {
     const text = content?.trim();
 
@@ -109,64 +110,87 @@ export class MessageService {
       );
     }
 
-    //message spam
+    // 1. Rate limiting
     this.checkMessageRateLimit(userId);
 
+    // 2. Check access before calling AI moderation
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+    });
+
+    if (
+      !conversation ||
+      (conversation.userAId !== userId && conversation.userBId !== userId)
+    ) {
+      throw new NotFoundException('Conversation not found');
+    }
+
+    const friendship = await this.prisma.friendship.findUnique({
+      where: {
+        userAId_userBId: {
+          userAId: conversation.userAId,
+          userBId: conversation.userBId,
+        },
+      },
+    });
+
+    if (!friendship) {
+      throw new ForbiddenException('You can only chat with friends');
+    }
+
+    // 3. AI moderation OUTSIDE the transaction
+    let result;
+
+    try {
+      result = await this.moderationService.check(text);
+    } catch {
+      throw new ServiceUnavailableException(
+        'Content moderation is temporarily unavailable',
+      );
+    }
+
+    if (result.blocked) {
+      throw new UnprocessableEntityException(
+        'Message blocked by content moderation',
+      );
+    }
+
+    // 4. Database transaction
     const { message, notification, recipientId } =
       await this.prisma.$transaction(async (tx) => {
-        // 1. Find conversation
-        const conversation = await tx.conversation.findUnique({
+        // Recheck access because friendship may have changed
+        // while moderation was running.
+        const currentConversation = await tx.conversation.findUnique({
           where: { id: conversationId },
         });
 
-        // 2. Verify conversation access
         if (
-          !conversation ||
-          (conversation.userAId !== userId && conversation.userBId !== userId)
+          !currentConversation ||
+          (currentConversation.userAId !== userId &&
+            currentConversation.userBId !== userId)
         ) {
           throw new NotFoundException('Conversation not found');
         }
 
-        // 3. Check friendship
-        const friendship = await tx.friendship.findUnique({
+        const currentFriendship = await tx.friendship.findUnique({
           where: {
             userAId_userBId: {
-              userAId: conversation.userAId,
-              userBId: conversation.userBId,
+              userAId: currentConversation.userAId,
+              userBId: currentConversation.userBId,
             },
           },
         });
 
-        if (!friendship) {
+        if (!currentFriendship) {
           throw new ForbiddenException('You can only chat with friends');
         }
 
-        // 4. Find recipient
         const recipientId =
-          conversation.userAId === userId
-            ? conversation.userBId
-            : conversation.userAId;
-        
-        // check msg content if toxic
-        let result;
+          currentConversation.userAId === userId
+            ? currentConversation.userBId
+            : currentConversation.userAId;
 
-        try {
-          result = await this.moderationService.check(text);
-        } catch {
-          throw new ServiceUnavailableException(
-            'Content moderation is temporarily unavailable',
-          );
-        }
-
-        if (result.blocked) {
-          throw new UnprocessableEntityException(
-            'Message blocked by content moderation',
-          );
-        }
-
-        // Existing database transaction starts after this
-
-        // 5. Save message
+        // Save message
         const message = await tx.message.create({
           data: {
             content: text,
@@ -175,13 +199,13 @@ export class MessageService {
           },
         });
 
-        // 6. Update conversation
+        // Update conversation
         await tx.conversation.update({
           where: { id: conversationId },
           data: { updatedAt: new Date() },
         });
 
-        // 7. Create notification
+        // Create notification
         const notification = await this.notificationsService.createNotification(
           recipientId,
           'CHAT_MESSAGE_RECEIVED',
@@ -197,10 +221,9 @@ export class MessageService {
         };
       });
 
-    // 8. Send real-time notification
+    // 5. Real-time events AFTER transaction
     this.notificationsGateway.notifyUser(recipientId, notification);
 
-    // Send real-time chat message
     this.chatRealtimeService.emitMessage(recipientId, message);
 
     return message;

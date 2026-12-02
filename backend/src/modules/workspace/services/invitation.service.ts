@@ -13,10 +13,14 @@ import {
 import { randomUUID } from "crypto";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
+import { MailService } from "src/modules/mail/mail.service";
 
 @Injectable()
 export class InvitationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
 
   async inviteMember(
     workspaceId: string,
@@ -69,8 +73,8 @@ export class InvitationService {
       );
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const invitation = await this.prisma.invitation.create({
+    const invitation = await this.prisma.$transaction(async (tx) => {
+      const  invit = await tx.invitation.create({
         data: {
           email,
           role,
@@ -90,8 +94,22 @@ export class InvitationService {
           },
         },
       });
-      return invitation;
+      return invit;
     });
+
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:8080";
+
+    const invitationLink = `${frontendUrl}/workspace/invitations/${invitation.token}/accept`;
+
+    let emailSent = false;
+
+    try{
+      await this.mailService.sendWorkspaceInvitationEmail(email, invitationLink);
+      emailSent = true;
+    }catch(error){
+      console.log("Failed to send invitation email:", error);
+    }
+    return {...invitation, emailSent};
   }
 
   private async verifyInvitationRecipient(
