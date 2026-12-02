@@ -1,33 +1,25 @@
 import { Link } from "react-router-dom";
 import { WorkspaceIconGraphic } from "./WorkspaceIcon";
+import { AlertTriangle, Lock } from "lucide-react";
+import { WorkspaceListItem } from "../types/workspaces.types";
 
-type Workspace = {
-  id: string;
-  name: string;
-  icon?: string | null;
-  role: "ADMIN" | "EDITOR" | "VIEWER";
-
-  membersCount: number;
-  documentsCount: number;
-  memberInitials: string[];
-};
+import defaultAvatar from "../../../assets/default-avatar.png";
+import { API_BASE_URL } from "../config/api";
 
 type workspaceProps = {
-  workspace: Workspace;
+  workspace: WorkspaceListItem;
 };
 
 export default function WorkspaceCard({ workspace }: workspaceProps) {
   const memberCount = workspace.membersCount;
   const documentCount = workspace.documentsCount;
-  const memberInitials = Array.isArray(workspace.memberInitials)
-    ? workspace.memberInitials
+  const memberAvatars = Array.isArray(workspace.memberAvatars)
+    ? workspace.memberAvatars
     : [];
 
-  const avatarColors = [
-    "bg-[#314E61] text-[#BDEAFF]",
-    "bg-[#514056] text-[#F5D5EE]",
-    "bg-[#435248] text-[#D4F3DF]",
-  ];
+  console.log("Workspace:", workspace);
+  console.log("Member avatars:", workspace.memberAvatars);
+  const isSuspended = workspace.status === "SUSPENDED";
 
   const roleColors = {
     ADMIN: "bg-[#30265C] text-[#C6B2FF]",
@@ -35,35 +27,69 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
     VIEWER: "bg-[#202936] text-[#C1CADB]",
   };
 
-  const visibleMembers = memberInitials.slice(0, Math.min(memberCount, 3));
+  const visibleMembers = memberAvatars.slice(0, 3);
   const remaingMembers = Math.max(0, memberCount - visibleMembers.length);
 
   return (
     <Link
       to={`/workspace/${workspace.id}`}
-      className="
-        flex flex-col gap-3
-        min-w-0 min-h-[185px] p-[18px] box-border
-        bg-linear-to-br from-[#131A22] to-[#10161C]
-        border border-[#26303D] rounded-[9px]
-        text-[#F2F3F7] no-underline cursor-pointer
-        transition-[border-color,box-shadow] duration-200 ease-[ease]
-        hover:border-[#8057FF]
-        hover:shadow-[0_4px_18px_rgba(0,0,0,0.2)]
-        focus-visible:outline-2
-        focus-visible:outline-[#A88AFF]
-        focus-visible:outline-offset-[3px]
-      "
+      onClick={(e) => {
+        if (isSuspended) {
+          e.preventDefault();
+        }
+      }}
+      aria-disabled={isSuspended}
+      className={`
+  flex flex-col gap-3
+  min-w-0 min-h-[185px] p-[18px]
+  bg-[#151C24]
+  border border-[#26303D] rounded-[9px]
+  text-[#F2F3F7]
+  ${
+    isSuspended
+      ? "cursor-not-allowed opacity-70"
+      : "cursor-pointer hover:border-[#8057FF]"
+  }
+`}
       aria-label={`Open workspace ${workspace.name}`}
       state={{
         membersCount: memberCount,
         documentsCount: documentCount,
-        memberInitials: memberInitials,
+        memberAvatars: memberAvatars,
       }}
     >
       {/* workspace icon */}
-      <div className=" bg-[#202733] flex size-[46px] items-center justify-center rounded-[9px]">
-        <WorkspaceIconGraphic icon={workspace.icon} size={24} />
+
+      <div className="flex items-center justify-between">
+        <div className=" bg-[#202733] flex size-[46px] items-center justify-center rounded-[9px]">
+          <WorkspaceIconGraphic icon={workspace.icon} size={24} />
+        </div>
+        <div className="flex flex-col items-center gap-2">
+          <div>
+            {workspace.isUnmanaged && (
+              <span
+                className="inline-flex items-center gap-1 rounded-md
+        bg-[#FBBF24]/10 px-2 py-1 text-xs font-medium text-[#FBBF24]"
+                title="This workspace has no active administrator"
+              >
+                <AlertTriangle size={13} />
+                Unmanaged
+              </span>
+            )}
+          </div>
+          <div>
+            {isSuspended && (
+              <span
+                className="inline-flex items-center gap-1 rounded-md
+        bg-[#FCA5A5]/10 px-2 py-1 text-xs font-medium text-[#FCA5A5]"
+                title="This workspace has beed suspended"
+              >
+                <Lock size={13} />
+                Suspended
+              </span>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* workspace name */}
@@ -88,20 +114,22 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
           className="flex items-center w-fit"
           aria-label={`${memberCount} workspace members`}
         >
-          {visibleMembers.map((initials, index) => (
-            <span
-              key={index}
-              className={`
-                inline-flex size-[30px] shrink-0
-                items-center justify-center
-                rounded-full border-2 border-[#121A23]
-                text-[10px] font-semibold leading-none
-                [&:not(:first-child)]:-ml-[7px]
-                ${avatarColors[index]}
-              `}
-            >
-              {initials}
-            </span>
+          {visibleMembers.map((member) => (
+            <img
+              key={member.id}
+              src={
+                member.avatarUrl
+                  ? `${API_BASE_URL}/uploads/avatars/${member.avatarUrl}`
+                  : defaultAvatar
+              }
+              alt={member.name}
+              title={member.name}
+              className="size-[30px] shrink-0
+            rounded-full border-2 border-[#121A23]
+            object-cover
+            [&:not(:first-child)]:-ml-[7px]
+            "
+            />
           ))}
           {remaingMembers > 0 && (
             <span

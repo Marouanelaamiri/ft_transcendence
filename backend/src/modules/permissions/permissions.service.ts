@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { Role } from '@prisma/client';
+import { Role, GlobalRole, UserStatus, WorkspaceStatus } from '@prisma/client';
 
 @Injectable()
 export class PermissionsService {
@@ -22,9 +22,34 @@ export class PermissionsService {
                     workspaceId,
                 },
             },
+            select: {
+                role: true,
+                workspace: {
+                    select: {
+                        status: true,
+                    },
+                },
+                user: {
+                    select: {
+                        status: true,
+                    },
+                },
+            },
         });
 
-        return membership?.role ?? null;
+        if (!membership){
+            return null;
+        }
+
+        if (membership.workspace.status === WorkspaceStatus.SUSPENDED){
+            return null;
+        }
+
+        if (membership.user.status !== UserStatus.ACTIVE){
+            return null;
+        }
+
+        return membership.role;
     }
 
     // check if user is admin or not
@@ -42,7 +67,7 @@ export class PermissionsService {
     async canReadWorkspace(userId: string, workspaceId: string){
         const role = await this.getUserRole(userId, workspaceId);
 
-        return role != null;
+        return role !== null;
     }
 
     async canReadDocument(
@@ -110,4 +135,29 @@ export class PermissionsService {
 
         return role === Role.ADMIN || role === Role.EDITOR;
     }
+
+    ///[iaskour]  super admin guards
+
+    /// check if the user is super admin 
+
+    async isSuperAdmin(userId: string): Promise<boolean>{
+        const user = await this.prisma.user.findUnique({
+            where: {
+                id: userId
+            },
+            select: {
+                globalRole: true,
+                status: true,
+            },
+        });
+
+        if (!user){
+            return false;
+        }
+
+        return user.globalRole === GlobalRole.SUPER_ADMIN && user.status === UserStatus.ACTIVE;
+    }
+
+
+    /// [end]
 }

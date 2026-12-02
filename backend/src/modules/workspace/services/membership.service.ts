@@ -4,8 +4,9 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
-import { Role, ActivityType } from "@prisma/client";
+import { Role, ActivityType, UserStatus } from "@prisma/client";
 import { DocumentGateway } from "../../documents/document.gateway";
+import { memoryStorage } from "multer";
 
 @Injectable()
 export class MembershipService {
@@ -23,8 +24,10 @@ export class MembershipService {
         user: {
           select: {
             id: true,
+            name: true,
             email: true,
             avatarUrl: true,
+            status: true,
           },
         },
       },
@@ -39,20 +42,33 @@ export class MembershipService {
           workspaceId,
         },
       },
+      include: {
+        user: {
+          select: {
+            status: true,
+          },
+        },
+      },
     });
 
     if (!membership) {
       throw new NotFoundException("Member not found in this workspace");
     }
 
-    if (membership.role === Role.ADMIN) {
-      const adminCount = await this.prisma.membership.count({
+    if (
+      membership.role === Role.ADMIN &&
+      membership.user.status === UserStatus.ACTIVE
+    ) {
+      const activeAdminCount = await this.prisma.membership.count({
         where: {
           workspaceId,
           role: Role.ADMIN,
+          user: {
+            status: UserStatus.ACTIVE,
+          },
         },
       });
-      if (adminCount === 1) {
+      if (activeAdminCount <= 1) {
         throw new BadRequestException("Cannot remove the last workspace admin");
       }
     }
@@ -102,26 +118,43 @@ export class MembershipService {
           workspaceId,
         },
       },
+      include: {
+        user: {
+          select: {
+            status: true,
+          },
+        },
+      },
     });
 
     if (!membership) {
       throw new NotFoundException("Member not found in this workspace");
     }
 
+    if (membership.user.status !== UserStatus.ACTIVE) {
+      throw new BadRequestException(
+        "Cannot change the role of an inactive user",
+      );
+    }
+
     // am adding this check just to not add a new activity if nothing change
     if (membership.role === role) {
-      return membership; // No change needed
+      const {user, ...membershipData} = membership;
+      return membershipData; 
     }
 
     if (membership.role === Role.ADMIN && role !== Role.ADMIN) {
-      const adminCount = await this.prisma.membership.count({
+      const activeAdminCount  = await this.prisma.membership.count({
         where: {
           workspaceId,
           role: Role.ADMIN,
+          user: {
+            status: UserStatus.ACTIVE
+          }
         },
       });
-      if (adminCount === 1) {
-        throw new BadRequestException("Workspace must have at least one admin");
+      if (activeAdminCount <= 1) {
+        throw new BadRequestException("Workspace must have at least one active admin");
       }
     }
 

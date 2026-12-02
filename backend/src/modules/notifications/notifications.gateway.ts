@@ -74,8 +74,9 @@ export class NotificationsGateway
 
   // Join private user room
 
-  handleConnection(client: Socket) {
-    const user = this.wsJwtAuthGuard.assertAuthenticated(client);
+  async handleConnection(client: Socket) {
+    const user = await this.wsJwtAuthGuard.registerConnection(client);
+    if (!user || !client.connected) return;
 
     this.scheduleTokenExpiry(client, user.expiresAt);
 

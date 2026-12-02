@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, ShieldCheck, LockKeyhole, LogOut } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck, LockKeyhole, UserX } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+
 import {
   changeMyPassword,
   setupTwoFactor,
   verifyTwoFactor,
   disableTwoFactor,
+  deleteMyAccount,
 } from "../services/userService";
 
+import ConfirmActionModal from "../../../components/ConfirmActionModal";
+
 export default function SecuritySettings() {
-  const { logout, user, updateUser } = useAuth();
-  const navigate = useNavigate();
+  const { user, updateUser, logout } = useAuth();
 
   const isTwoFactorEnabled = user?.twoFactorEnabled ?? false;
 
@@ -32,6 +35,30 @@ export default function SecuritySettings() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const [showRemoveAccountModal, setShowRemoveAccountModal] = useState(false);
+
+  const navigate = useNavigate();
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState("");
+
+  async function handleDeleteAccount() {
+    setDeleteAccountError("");
+    setIsDeletingAccount(true);
+
+    try {
+      await deleteMyAccount();
+
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setDeleteAccountError(
+        err instanceof Error ? err.message : "Failed to delete account.",
+      );
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  }
 
   async function handlePasswordSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -88,7 +115,6 @@ export default function SecuritySettings() {
   }
 
   async function handleVerifyTwoFactor() {
-
     setTwoFactorError("");
     setTwoFactorSuccess("");
     setIsTwoFactorLoading(true);
@@ -129,11 +155,6 @@ export default function SecuritySettings() {
     } finally {
       setIsTwoFactorLoading(false);
     }
-  }
-
-  function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
   }
 
   return (
@@ -436,31 +457,54 @@ export default function SecuritySettings() {
         </form>
       </section>
 
-      {/* SIGN OUT */}
+      {/* REMOVE ACCOUNT */}
       <section className="rounded-2xl border border-[#26303D] bg-[#11171E] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-400">
-              <LogOut size={21} />
+              <UserX size={21} />
             </div>
 
             <div>
-              <h2 className="text-lg font-semibold text-[#F2F3F7]">Sign out</h2>
+              <h2 className="text-lg font-semibold text-[#F2F3F7]">
+                Remove account
+              </h2>
               <p className="mt-1 text-sm text-[#ABB7C9]">
-                Sign out of your DocFlow account on this device.
+                Permanently remove your account and associated data.
               </p>
             </div>
           </div>
 
+          {deleteAccountError && (
+            <p className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+              {deleteAccountError}
+            </p>
+          )}
+
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => setShowRemoveAccountModal(true)}
             className="rounded-xl border border-red-500/30 px-5 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10"
           >
-            Sign out
+            Remove account
           </button>
         </div>
       </section>
+
+      {showRemoveAccountModal && (
+        <ConfirmActionModal
+          title="Remove your account?"
+          message="Are you sure you want to permanently remove your account? This action cannot be undone."
+          confirmText={isDeletingAccount ? "Removing..." : "Confirm removal"}
+          icon={<UserX size={26} />}
+          onCancel={() => {
+            if (!isDeletingAccount) {
+              setShowRemoveAccountModal(false);
+            }
+          }}
+          onConfirm={handleDeleteAccount}
+        />
+      )}
     </div>
   );
 }
