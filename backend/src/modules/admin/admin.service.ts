@@ -10,6 +10,7 @@ import {
   AdminAction,
   AdminTargetType,
   GlobalRole,
+  Prisma,
   Role,
   UserStatus,
   WorkspaceStatus,
@@ -305,98 +306,117 @@ export class AdminService {
     role: Role,
     actorId: string,
   ) {
-    return this.prisma.$transaction(async (tx) => {
-      const membership = await tx.membership.findUnique({
-        where: {
-          userId_workspaceId: {
-            userId,
-            workspaceId,
-          },
-        },
-        include: {
-          user: {
-            select: {
-              name: true,
-              status: true,
+    try {
+      return this.prisma.$transaction(
+        async (tx) => {
+          const membership = await tx.membership.findUnique({
+            where: {
+              userId_workspaceId: {
+                userId,
+                workspaceId,
+              },
             },
-          },
-          workspace: {
-            select: {
-              name: true,
+            include: {
+              user: {
+                select: {
+                  name: true,
+                  status: true,
+                },
+              },
+              workspace: {
+                select: {
+                  name: true,
+                },
+              },
             },
-          },
+          });
+          if (!membership) {
+            throw new NotFoundException("Member not found in this workspace");
+          }
+          if (membership.user.status !== UserStatus.ACTIVE) {
+            throw new BadRequestException(
+              "Cannot change the role of inActive User",
+            );
+          }
+          if (membership.role === role) {
+            return {
+              message: "Role is already assigned",
+            };
+          }
+
+          if (membership.role === Role.ADMIN && role !== Role.ADMIN) {
+            const adminCount = await tx.membership.count({
+              where: {
+                workspaceId,
+                role: Role.ADMIN,
+                user: {
+                  status: UserStatus.ACTIVE,
+                },
+              },
+            });
+            if (adminCount <= 1) {
+              throw new BadRequestException(
+                "Workspace must have at least one active admin",
+              );
+            }
+          }
+          await tx.membership.update({
+            where: {
+              userId_workspaceId: {
+                userId,
+                workspaceId,
+              },
+            },
+            data: {
+              role,
+            },
+          });
+
+          await tx.activity.create({
+            data: {
+              type: ActivityType.MEMBER_ROLE_CHANGED,
+              actorId,
+              workspaceId,
+              metadata: {
+                targetUserId: userId,
+                previousRole: membership.role,
+                newRole: role,
+              },
+            },
+          });
+
+          await tx.adminAuditLog.create({
+            data: {
+              adminId: actorId,
+              action: AdminAction.MEMBER_ROLE_UPDATED,
+              targetType: AdminTargetType.USER,
+              targetId: userId,
+              targetName: membership.user.name,
+              reason: `Role changed from ${membership.role} to ${role} in workspace ${membership.workspace.name} (${workspaceId})`,
+            },
+          });
+
+          return {
+            message: "Member role updated successfully",
+          };
         },
-      });
-      if (!membership) {
-        throw new NotFoundException("Member not found in this workspace");
-      }
-      if (membership.user.status !== UserStatus.ACTIVE) {
-        throw new BadRequestException(
-          "Cannot change the role of inActive User",
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        },
+      );
+    } catch (error) {
+      //// this check is to handle the concurant : if use try remove each other at the same tiem 
+      /// instead of showing internal service and gonna show this this clear msg 
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034"
+      ) {
+        throw new ConflictException(
+          "Workspace membership has changed, Please try again.",
         );
       }
-      if (membership.role === role) {
-        return {
-          message: "Role is already assigned",
-        };
-      }
-
-      if (membership.role === Role.ADMIN && role !== Role.ADMIN) {
-        const adminCount = await tx.membership.count({
-          where: {
-            workspaceId,
-            role: Role.ADMIN,
-            user: {
-              status: UserStatus.ACTIVE,
-            },
-          },
-        });
-        if (adminCount <= 1) {
-          throw new BadRequestException(
-            "Workspace must have at least one active admin",
-          );
-        }
-      }
-      await tx.membership.update({
-        where: {
-          userId_workspaceId: {
-            userId,
-            workspaceId,
-          },
-        },
-        data: {
-          role,
-        },
-      });
-
-      await tx.activity.create({
-        data: {
-          type: ActivityType.MEMBER_ROLE_CHANGED,
-          actorId,
-          workspaceId,
-          metadata: {
-            targetUserId: userId,
-            previousRole: membership.role,
-            newRole: role,
-          },
-        },
-      });
-
-      await tx.adminAuditLog.create({
-        data: {
-          adminId: actorId,
-          action: AdminAction.MEMBER_ROLE_UPDATED,
-          targetType: AdminTargetType.USER,
-          targetId: userId,
-          targetName: membership.user.name,
-          reason: `Role changed from ${membership.role} to ${role} in workspace ${membership.workspace.name} (${workspaceId})`,
-        },
-      });
-
-      return {
-        message: "Member role updated successfully",
-      };
-    });
+      throw error;
+    }
   }
 
   async suspendWorkspace(actorId: string, workspaceId: string, reason: string) {
@@ -668,4 +688,3 @@ export class AdminService {
     });
   }
 }
-  
