@@ -16,13 +16,16 @@ import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 // [END]
 import LiveEditor from "./features/documents/components/realtime";
 import AuthLayout from "./features/auth/layouts/AuthLayout";
-import RegisterSuccess from "./features/auth/pages/RegisterSuccess";
+import VerifyEmail from "./features/auth/pages/VerifyEmail";
+import VerifyEmailPending from "./features/auth/pages/VerifyEmailPending";
 import ProfileSettings from "./features/user/pages/ProfileSettings";
 
 import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import ResetPassword from "./features/auth/pages/ResetPassword";
 import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
 import DashboardLayout from "./features/workspace/components/DashboardLayout";
+import path from "node:path";
+import Administration from "./features/admin/page/Administration";
 
 const routes = createBrowserRouter([
   {
@@ -41,8 +44,12 @@ const routes = createBrowserRouter([
         element: <Register />,
       },
       {
-        path: "/register/success",
-        element: <RegisterSuccess />,
+        path: "/verify-email",
+        element: <VerifyEmail />,
+      },
+      {
+        path: "/verify-email-pending",
+        element: <VerifyEmailPending />,
       },
       {
         path: "/forgot-password",
@@ -83,6 +90,15 @@ const routes = createBrowserRouter([
           {
             path: "workspace/document/:documentId",
             element: <LiveEditor />,
+          },
+          {
+            element: <ProtectedRoute requireSuperAdmin />,
+            children: [
+              {
+                path: "/admin",
+                element: <Administration />,
+              },
+            ],
           },
         ],
       },

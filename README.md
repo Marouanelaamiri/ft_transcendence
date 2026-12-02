@@ -1,197 +1,168 @@
-*This project has been created as part of the 42 curriculum by [malaamir], [login2], [login3], [login4].*
+*This project has been created as part of the 42 curriculum by malaamir, mozinedd, iaskour, aykassim.*
 
-# ft_transcendence: Real-Time Collaborative Workspace
+# DocFlow — ft_transcendence
 
 ## Description
-This project is a real-time collaborative web application that allows multiple users to edit documents, chat, and organize their work simultaneously. The goal of this platform is to provide a seamless, interactive workspace enhanced by AI tools, moving beyond standard CRUD functionality to deliver an instantaneous user experience. 
 
-**Key Features:**
-* Live document editing synchronized across all active users.
-* Integrated AI assistant (Gemini API) for text generation and summarization.
-* AI-driven content moderation for chat interactions.
-* Comprehensive organization and role-based permissions management.
-* Secure user authentication including Two-Factor Authentication (2FA).
-* Real-time notifications and user activity analytics.
+DocFlow is a collaborative writing workspace. It gives a team one place to organize documents, control access, and see edits from other people as they happen. An AI assistant can draft, summarize, translate, or rewrite text inside the editor or answer a prompt in the side panel.
 
----
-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
+The application includes workspace invitations and member roles, live document editing and presence, autosave and revision storage, and account settings with email verification and optional two-factor authentication. The repository also contains chat, friends, and notification backend features. The status of features that are still being integrated or tested is listed below.
+
 ## Instructions
 
 ### Prerequisites
-* Docker and Docker Compose installed on your host machine.
-* A registered Gemini API key for the AI services.
 
-### Installation & Execution
-1. Clone the repository: `git clone [repository_url]`
-2. Navigate to the project root: `cd ft_transcendence`
-3. Create a `.env` file from the provided example: `cp .env.example .env`
-4. Fill in your secure credentials (e.g., Database passwords, Gemini API key, JWT secrets) in the `.env` file.
-5. Build and run the containers using the single required command:
+- Git, Docker Engine or Docker Desktop, and Docker Compose v2 (`docker compose`).
+- The containers supply Node.js 20 for the backend and PostgreSQL 15. You do not need to install either on the host.
+- An OpenRouter key is needed for AI generation only. The moderation service also needs network access when downloading its model.
+- Use Mailpit for the local verification and password reset flows, or configure an SMTP provider.
+
+### Run locally
+
+1. Clone the repository and create the local environment file:
+
+   ```bash
+   git clone https://github.com/Marouanelaamiri/ft_transcendence.git
+   cd ft_transcendence
+   cp .env.example .env
+   ```
+
+2. Set `DB_USER`, `DB_PASSWORD`, and `DB_NAME`. Update `DATABASE_URL` to match, using `database:5432` as its host and port and `?schema=public` at the end. Set a private `JWT_SECRET`; `openssl rand -hex 32` generates one if OpenSSL is installed on your host. For AI, set `AI_API_KEY` to your OpenRouter key. The default model selector is `openrouter/free`; to override it, set `OPENROUTER_MODEL` and forward that variable under `backend.environment` in Compose. Keep `.env` and real secrets out of Git.
+
+3. In `docker-compose.yml`, replace the developer-specific PostgreSQL bind path with a writable path on your machine, or use a named volume. For a named volume, use `- pgdata:/var/lib/postgresql/data` under `database.volumes` and add `pgdata:` under the top-level `volumes:` alongside `avatars_data:`. A new volume starts with an empty database.
+
+4. For local email, add these settings to `.env`:
+
+   ```dotenv
+   FRONTEND_URL=http://localhost:8080
+   SMTP_HOST=mailpit
+   SMTP_PORT=1025
+   SMTP_SECURE=false
+   SMTP_USER=
+   SMTP_PASSWORD=
+   MAIL_FROM="DocFlow <no-reply@docflow.test>"
+   ```
+
+   On the checked version of `main`, add `- FRONTEND_URL=${FRONTEND_URL}` under `backend.environment`. If Compose has no Mailpit service, add this block under `services:`, alongside `backend`:
+
+   ```yaml
+     mailpit:
+       image: axllent/mailpit:latest
+       ports:
+         - "127.0.0.1:8025:8025"
+   ```
+
+   If Prisma reports `P1012` for the missing opposite side of `EmailVerificationToken.user`, confirm that `model User` in `backend/prisma/schema.prisma` contains `emailVerificationTokens EmailVerificationToken[]`. This is the Prisma relation back to the tokens; it does not add a database column.
+
+5. Build and start the stack from the repo root:
+
    ```bash
    docker compose up --build
+   ```
 
+   The backend runs `prisma migrate deploy` at startup. Wait for it to report that NestJS is listening, then open [DocFlow](http://localhost:8080). Register, open the message in [Mailpit](http://localhost:8025), follow the verification link, and log in. Mailpit captures development email locally. After changing environment variables on a running stack, run `docker compose up -d --force-recreate backend` and request a new message; old links keep their original URLs.
 
+   To check the frontend and backend builds, run `docker compose exec frontend npm run build` and `docker compose exec backend npm run build`. Use `docker compose logs --tail=80 backend` for startup or mail errors.
 
-**Access the application at https://localhost:[port]**
+**Evaluation setup:** The checked Nginx configuration serves HTTP on port 8080 for local development. The 42 subject requires HTTPS for connections to the backend from outside the stack. Configure TLS and verify HTTPS and secure WebSockets on the evaluation machine. The application must also expose accessible Privacy Policy and Terms of Service pages with meaningful content. These are mandatory checks, separate from module points.
+
+### Demo
+
+1. Register two accounts in separate browser profiles. Verify both through Mailpit.
+2. Create a workspace, invite the second account, and open the same document in both browsers. Show live edits and presence, then refresh after the editor reports **Saved**.
+3. Change a member's role and demonstrate that the server enforces the new permissions. Show the difference between viewing and editing.
+4. Ask the AI panel for a short draft, then select text in the editor and try an inline action. Show streamed output and how a blocked prompt or provider error is displayed.
+5. If the Recent documents change is included in your checkout, open two documents, reopen the older one from the left sidebar, then rename it. Check that its title updates when the server confirms the rename.
 
 ## Resources
-* NestJS Documentation
 
-* React Documentation
+- [React](https://react.dev/learn), [Vite](https://vite.dev/guide/), and [Tailwind CSS v3](https://v3.tailwindcss.com/docs/installation)
+- [NestJS](https://docs.nestjs.com/), [Socket.IO](https://socket.io/docs/v4/), and [Nginx WebSocket proxying](https://nginx.org/en/docs/http/websocket.html)
+- [Prisma ORM](https://www.prisma.io/docs/orm) and [PostgreSQL](https://www.postgresql.org/docs/)
+- [OpenRouter](https://openrouter.ai/docs), [Transformers.js](https://huggingface.co/docs/transformers.js), and [Mailpit](https://mailpit.axllent.org/)
 
-* Socket.io Documentation
+**AI usage in development:** AI tools helped explain WebSocket and Prisma concepts, review code paths, debug Docker and frontend issues, draft and revise code for the editor and Recent documents, and prepare documentation and demo checks. AI-generated suggestions were inputs to development; the team remains responsible for reviewing, testing, and explaining the submitted code. The product's AI assistant is a separate feature.
 
-* Prisma ORM Documentation
+## Team Information
 
-AI Usage: Generative AI tools (like ChatGPT and Gemini) were used during the development of this project strictly for explaining complex WebSocket connection lifecycles, debugging Docker container network isolation issues, and generating sample UI component structures. All final implementation logic, architectural decisions, and bug resolutions were performed manually by the team.
-
-## Team Information & Individual Contributions
-* [malaamir]
-* Role: Technical Lead / Architect.
-
-* Responsibilities: Oversee technical architecture, ensure code quality, make technology stack decisions, and review critical code changes.
-
-* Contributions: Built the real-time WebSocket infrastructure connecting the React client to NestJS, implemented the full Gemini LLM integration for text generation, and built the AI content moderation interceptors.
-
-* Challenges: Managing WebSocket state across the React component lifecycle and preventing memory leaks during rapid live-typing events.
-
-* [login2]
-* Role: Product Owner (PO).
-
-* Responsibilities: Define the product vision, prioritize features, maintain the product backlog, and validate completed work.
-
-* Contributions: Initialized the React and NestJS boilerplate frameworks, built the core user interaction systems (chat, profiles, friends list), and engineered the real-time notification alerts across the stack.
-
-* Challenges: Synchronizing the chat state between the database backend and the live React UI without causing unnecessary component re-renders.
-
-* [login3]
-* Role: Project Manager (PM) / Scrum Master.
-
-* Responsibilities: Organize team meetings, track deadlines, ensure communication, and manage blockers.
-
-* Contributions: Designed and implemented the Prisma ORM schema, built the advanced role-based access control (RBAC) permissions logic, and created the organization system for managing collaborative workspaces.
-
-* Challenges: Writing efficient relational database queries to verify complex permission hierarchies before allowing document edits.
-
-* [login4]
-* Role: Full-Stack Developer.
-
-* Responsibilities: Implement features, write code, participate in code reviews, and document work.
-
-* Contributions: Developed the standard user management features (profile updates, avatars), integrated the secure 2FA authentication flow, and built the user activity analytics dashboard.
-
-* Challenges: Securely handling image file uploads using Multer inside the Docker container boundaries and securely validating 2FA tokens.
+| 42 login | Role | Responsibilities |
+| --- | --- | --- |
+| `malaamir` | Technical Lead / Developer | Initial project configuration, document editor and realtime gateway, AI streaming and moderation. |
+| `mozinedd` | Product Owner / Developer | User interaction flows: chat, friends, presence, and notifications. |
+| `iaskour` | Project Manager / Developer | Workspace screens, invitations, roles and permissions, and workspace schema and migration work. |
+| `aykassim` | Developer | Authentication, account and profile settings, email verification, password reset, 2FA, and the user activity view. |
 
 ## Project Management
-* Work Organization: Work was divided using vertical slicing, meaning each developer was responsible for building both the frontend interface and backend logic for their assigned modules.
 
-* Tools: The team utilized a Kanban board (e.g., GitHub Projects / Trello) to track task progression through Backlog, In Progress, Review, and Done phases.
-
-* Communication: Daily syncs were conducted via Discord, with critical architectural decisions documented in an internal Notion workspace.
+We split the project by feature: each developer worked on the frontend and backend for their area. We used branches, commits, and pull requests on GitHub to integrate changes into `main`, and Discord to coordinate work and discuss blockers. The shared interfaces mattered most at integration: account identity comes from authentication, document access comes from workspace permissions, and the editor and dashboard use the same document and workspace IDs. See [the team work split](FT_Transcendence_TEAM_WORK%20.md) for the planned responsibilities; implementation credits are below.
 
 ## Technical Stack
-* Frontend: React (chosen for its robust component ecosystem and efficient state management).
 
-* Backend: NestJS (chosen for its structured, Angular-like modular architecture which forces clean code separation).
-
-* Database: PostgreSQL (chosen for its strict relational integrity, ideal for managing complex workspace permissions and user data).
-
-* ORM: Prisma (chosen for its type-safe database queries and automated migration handling).
-
-## Infrastructure: Docker & Docker Compose.
+| Layer | Choice and purpose |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, React Router, and Tailwind CSS. React manages UI state; Vite runs the development server and builds the frontend. |
+| Backend | Node.js and NestJS with TypeScript. Controllers handle HTTP requests, services implement application logic, and Socket.IO gateways handle live events. |
+| Data | PostgreSQL and Prisma ORM. PostgreSQL provides relational constraints and transactions for users, workspaces, and documents. Prisma provides typed queries and migration history. |
+| Infrastructure | Docker Compose manages the services. Nginx gives the browser one entry point for the app, `/api/`, and `/socket.io/`. |
+| AI and mail | OpenRouter streams model output. A separate local Transformers.js service classifies prompts before generation. Nodemailer sends account messages over SMTP, with Mailpit for local testing. |
 
 ## Database Schema
-The database is structured around four primary entities:
 
-* Users: Stores authentication credentials, 2FA secrets, profile data, and avatar paths.
+The source of truth is [`backend/prisma/schema.prisma`](backend/prisma/schema.prisma). IDs are Prisma `String` fields, typically generated as UUIDs. Timestamps are `DateTime`; permissions and event types use enums.
 
-* Organizations/Workspaces: Stores the collaborative hubs. Has a many-to-many relationship with Users through a Membership join table (which tracks the user's Role within that specific organization).
+| Models | Key fields and relationships |
+| --- | --- |
+| `User`, `EmailVerificationToken`, `PasswordResetToken` | `User` has a unique email, password hash, and verification and 2FA state. Tokens reference a user and store a token hash and expiration. |
+| `Workspace`, `Membership`, `Invitation` | A workspace has members and invitations. Membership joins a user and a workspace with an `ADMIN`, `EDITOR`, or `VIEWER` role; the pair is unique. |
+| `Document`, `DocumentRevision` | A document belongs to a workspace and has an author, a title, and text content. A revision belongs to one document and stores a text snapshot and timestamp. |
+| `Activity` | A typed event with an actor, timestamp, optional workspace and document references, and optional JSON metadata. |
+| `FriendRequest`, `Friendship`, `Notification`, `Conversation`, `Message` | Friend records link users. Notifications have recipients and optional read state. A conversation links two users and has messages with a sender and timestamps. |
 
-* Documents: Stores the text data. Belongs to an Organization.
+## Features List
 
-* Messages/Notifications: Stores chat history and system alerts. Linked to Users via foreign keys.
+| Feature | What it does | Contributors |
+| --- | --- | --- |
+| Document management | Lists, creates, opens, renames, and deletes documents according to workspace permissions; supports document export. | `malaamir`, `iaskour` (export and workspace integration) |
+| Live editing and autosave | Uses authenticated Socket.IO rooms for edits, presence, typing, and cursors. The latest accepted full-text edit wins. Saves are buffered, failures can retry, and the UI shows save status. Document revisions and activity are recorded in PostgreSQL. | `malaamir` |
+| AI writing assistant | Streams responses through OpenRouter. Supports sidebar prompts and inline text actions. Failed inline previews are discarded, and sidebar requests allow continued editing. | `malaamir` |
+| Prompt moderation | A local classifier checks prompts before they reach OpenRouter. Blocked prompts or an unavailable moderation service stop generation. | `malaamir` |
+| Recent documents | Added in the editor/sidebar update. Lists up to five successfully opened documents, per account and browser. Reopening moves a document to the top; a confirmed rename updates the open document's entry. This feature requires the three sidebar/storage files and the editor socket hook update. | `malaamir` |
+| Workspaces and access | Creates and manages workspaces, invites members, assigns roles, and applies workspace permissions to documents. | `iaskour`, `malaamir` (editor permission integration) |
+| Accounts and security | Signup, login, email verification and resend, password reset, profile settings, and authenticator-app 2FA. Local verification requires the mail configuration above. | `aykassim` |
+| Activity | Records workspace and document events and displays account activity in settings. | `aykassim`, `iaskour`, `malaamir` |
+| Chat and social interactions | Backend chat conversations and messages, friend requests, presence, unread state, and notifications. Verify the complete UI on the submission branch before claiming these flows. | `mozinedd` |
 
-## Modules (Total: 19 Points)
-1. Frameworks (Major - 2 Points)
-* Justification: Essential for establishing a maintainable, modern, and scalable architecture.
+## Modules
 
-* Implementation: Setup of React (frontend) and NestJS (backend).
+The team's original selection totals **19 planned points**: **7 Majors × 2 + 5 Minors × 1**. This is a plan, not an evaluation result. A module earns points only when the full subject requirements are demonstrated.
 
-* Ownership: [login2]
+| Chosen module | Points | Why we chose it and how it is implemented | Contributors |
+| --- | ---: | --- | --- |
+| Frontend and backend frameworks | Major · 2 | React and NestJS structure the UI and API. | `malaamir` (initial setup), whole team |
+| Real-time features | Major · 2 | Socket.IO rooms deliver document updates and presence to connected editors. | `malaamir` |
+| LLM system interface | Major · 2 | Users request writing help; the backend streams output, limits prompt frequency, and reports provider errors. | `malaamir` |
+| User interaction | Major · 2 | Chat, profiles, and friends help collaborators communicate. Confirm the full UI for all three flows on the submitted commit. | `mozinedd`, `aykassim` (profiles) |
+| Advanced permissions | Major · 2 | Workspace roles restrict actions. The subject also requires user view, edit, and deletion; workspace member controls alone do not complete this module. | `iaskour` |
+| Organization system | Major · 2 | Workspaces group documents and members; permissions control actions inside each workspace. | `iaskour`, `malaamir` (documents) |
+| Standard user management and authentication | Major · 2 | Accounts, profiles, avatar handling, and secure login. Verify signup through login from a clean clone, and demonstrate profile, friend, and online-status requirements. | `aykassim`, `mozinedd` (friends and presence) |
+| Content moderation AI | Minor · 1 | The local classifier rejects blocked AI prompts before generation. | `malaamir` |
+| Notification system | Minor · 1 | Stores and delivers social notifications. Confirm the subject's wider creation, update, and deletion event coverage before claiming this module. | `mozinedd` |
+| Database ORM | Minor · 1 | Prisma models, typed client queries, and migrations connect NestJS to PostgreSQL. | `malaamir` (initial setup), `iaskour` (workspace models), whole team |
+| Two-factor authentication | Minor · 1 | Users enroll an authenticator using a QR code and enter a time-based code at login. | `aykassim` |
+| User activity analytics and insights | Minor · 1 | Activity records power the account activity view. Demonstrate the available insights and filters at evaluation. | `aykassim`, `iaskour`, `malaamir` |
 
-2. Real-Time Features (Major - 2 Points)
-* Justification: The core requirement of a live collaborative workspace is instant data synchronization.
+Email verification supports account management. Recent documents supports navigation. Neither is counted as a separate module.
 
-* Implementation: Configured Socket.io gateways in NestJS and matching client listeners in React to broadcast document keystrokes instantly.
+## Individual Contributions
 
-* Ownership: [malaamir]
+- **`malaamir`:** Set up the initial NestJS, React/Vite, Prisma, Docker, and Nginx integration. Built the document editor, authenticated rooms, save buffering and retries, AI streaming, and prompt moderation. A key challenge was keeping sent edits, saved edits, and temporary AI previews separate when requests fail or overlap.
+- **`mozinedd`:** Built the friends, chat, and notifications backend, including conversation/message handling and presence and read state. Keeping unread counts and live messages consistent required coordinating database writes with socket events.
+- **`iaskour`:** Built workspace pages, member and invitation management, role checks, workspace migrations, document export, and the workspace Tailwind work. Keeping the same access rules across invitation flows, documents, and UI controls was a major integration task.
+- **`aykassim`:** Built account and profile flows, password reset, email verification, 2FA, and the activity view. Verification introduced a second state after registration: the account exists, but login must wait until the link succeeds. Local SMTP and the frontend URL must work together for that flow.
 
-3. LLM System Interface (Major - 2 Points)
-* Justification: Enhances user productivity by integrating modern AI tools directly into the workflow.
+## Known Limitations
 
-* Implementation: Built endpoints that securely format user prompts, stream responses from the Gemini API, and handle rate-limiting.
-
-* Ownership: [malaamir]
-
-4. User Interaction (Major - 2 Points)
-* Justification: Collaboration requires seamless communication between team members.
-
-* Implementation: Developed the full-stack systems for direct messaging, friend requests, and user profile viewing.
-
-* Ownership: [login2]
-
-5. Advanced Permissions System (Major - 2 Points)
-* Justification: Enterprise-grade applications require strict access control to protect sensitive documents.
-
-* Implementation: Created role definitions (Admin, Editor, Viewer) and NestJS Guards to block unauthorized CRUD operations on resources.
-
-* Ownership: [login3]
-
-6. Organization System (Major - 2 Points)
-* Justification: Users need isolated environments to manage different projects or teams.
-
-* Implementation: Built the logic to create workspaces, invite members, and isolate document access strictly to members of that organization.
-
-* Ownership: [login3]
-
-7. Standard User Management (Major - 2 Points)
-* Justification: A foundational requirement for any platform retaining user data and state.
-
-* Implementation: Enabled avatar uploads, display name updates, and online status tracking.
-
-* Ownership: [login4]
-
-8. Content Moderation AI (Minor - 1 Point)
-* Justification: Ensures a safe and professional environment within the workspace chat systems.
-
-* Implementation: Built NestJS interceptors that run chat payloads through an AI toxicity check before allowing the database insertion.
-
-* Ownership: [malaamir]
-
-9. Notification System (Minor - 1 Point)
-* Justification: Keeps users informed of critical updates even when they are not actively viewing a specific document.
-
-* Implementation: Real-time visual alerts triggered by database creation, update, and deletion events.
-
-* Ownership: [login2]
-
-10. Database ORM (Minor - 1 Point)
-* Justification: Reduces manual SQL errors and provides strict type safety between the database and the backend code.
-
-* Implementation: Integrated Prisma Client to manage PostgreSQL relations.
-
-* Ownership: [login3]
-
-11. Two-Factor Authentication (Minor - 1 Point)
-* Justification: Secures user accounts against unauthorized access.
-
-* Implementation: Used Time-based One-Time Passwords (TOTP), generating a QR code for authenticator apps and validating the 6-digit input on login.
-
-* Ownership: [login4]
-
-12. User Activity Analytics (Minor - 1 Point)
-* Justification: Provides users with insights into their productivity and engagement on the platform.
-
-* Implementation: Built a dashboard aggregating data on documents edited, messages sent, and active session times.
-
-* Ownership: [login4]
+- Editing uses full-text snapshots and last-write-wins. Concurrent snapshots can overwrite earlier edits to the same document; the editor does not merge individual text operations.
+- An edit may be visible to collaborators before it reaches PostgreSQL. Wait for **Saved** before closing the application during the demo.
+- Recent documents is browser-local. It does not sync across devices or monitor titles for documents that are not open.
+- OpenRouter availability, model selection, and provider limits can affect generation. Mailpit captures local test mail and does not demonstrate delivery to a real inbox.

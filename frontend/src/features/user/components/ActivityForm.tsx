@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   FilePenLine,
   MessageCircle,
-  Clock,
   FolderPlus,
   UserPlus,
   UserMinus,
@@ -18,13 +17,13 @@ export default function ActivityForm() {
   const [error, setError] = useState("");
   const [activeTime, setActiveTime] = useState(0);
 
-  const { accessToken } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   useEffect(
     function () {
       async function fetchActivities() {
         try {
-          const data = await getActivities(accessToken!);
+          const data = await getActivities();
           setActivities(data);
         } catch (error) {
           setError("Failed to fetch activities.");
@@ -35,18 +34,18 @@ export default function ActivityForm() {
 
       fetchActivities();
     },
-    [accessToken],
+    [isAuthenticated],
   );
 
   useEffect(
     function () {
-      if (!accessToken) return;
+      if (!isAuthenticated) return;
 
-      getActiveTime(accessToken)
+      getActiveTime()
         .then((data) => setActiveTime(data.activeTime))
         .catch(console.error);
     },
-    [accessToken],
+    [isAuthenticated],
   );
 
   if (isLoading) {
