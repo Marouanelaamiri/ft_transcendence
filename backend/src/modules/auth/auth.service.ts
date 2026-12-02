@@ -38,18 +38,6 @@ export class AuthService {
     if (existingUser) {
       // existing account but not verified
       if (!existingUser.emailVerified) {
-        const hashPassword = await argon2.hash(dto.password, {
-          type: argon2.argon2id,
-        });
-
-        await this.prisma.user.update({
-          where: { id: existingUser.id },
-          data: {
-            name: dto.name,
-            passwordHash: hashPassword,
-          },
-        });
-
         await this.sendVerificationEmail(existingUser.email, existingUser.id);
 
         return {
@@ -138,9 +126,17 @@ export class AuthService {
       }
     }
 
+    const session = await this.prisma.authSession.create({
+      data: {
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    });
+
     const payload = {
       sub: user.id,
       email: user.email,
+      sid: session.id,
     };
 
     const accessToken = await this.jwtService.signAsync(payload);
@@ -153,6 +149,8 @@ export class AuthService {
         email: user.email,
         avatarUrl: user.avatarUrl,
         twoFactorEnabled: user.twoFactorEnabled,
+        globalRole: user.globalRole,
+        status: user.status,
       },
     };
   }

@@ -49,7 +49,7 @@ export type AdminMembership = {
   };
 };
 
-export type AdminWrokspaceDetails = AdminWorkspace & {
+export type AdminWorkspaceDetails = AdminWorkspace & {
   memberships: AdminMembership[];
 };
 

@@ -1,17 +1,48 @@
 import { useEffect, useState } from "react";
-import { getWorkspaces } from "../services/adminService";
-import { AdminWorkspace } from "../types/admin.types";
-import { Folder, Eye, Trash2, Search } from "lucide-react";
+import {
+  deleteWorkspace,
+  getWorkspaceById,
+  getWorkspaces,
+  restoredWorkspace,
+  suspendWorkspace,
+} from "../services/adminService";
+import {
+  Folder,
+  Eye,
+  Trash2,
+  Search,
+  RefreshCcw,
+  CircleAlert,
+  FolderOpen,
+} from "lucide-react";
 import AdminWorkspaceDetails from "./AdminWorkspaceDetails";
+
+import type {
+  AdminWorkspace,
+  AdminWorkspaceDetails as WorkspaceDetails,
+} from "../types/admin.types";
 
 export default function AdminWorkspaces() {
   const [workspaces, setWorkspaces] = useState<AdminWorkspace[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+
+  const [retry, setRetry] = useState(0);
   const [selectWorkspaceId, setSelectWorkspaceId] = useState<string | null>(
     null,
   );
+
+  const [workspaceToSuspend, setWorksapceToSuspend] =
+    useState<AdminWorkspace | null>(null);
+  const [suspensionReason, setSuspensionReason] = useState("");
+  const [isSuspending, setIsSuspending] = useState(false);
+  const [suspensionError, setSuspensionError] = useState<string | null>(null);
+
+  const [workspaceToDelete, setWorkspaceToDelete] =
+    useState<AdminWorkspace | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const filteredWorkspaces = workspaces.filter((workspace) =>
     workspace.name.toLowerCase().includes(search.trim().toLowerCase()),
@@ -32,22 +63,110 @@ export default function AdminWorkspaces() {
       }
     }
     fetchWorkspaces();
-  }, []);
+  }, [retry]);
+
+  function handleWorkspaceUpdate(updatedWorkspace: WorkspaceDetails) {
+    setWorkspaces((previousWorkspaces) =>
+      previousWorkspaces.map((workspace) =>
+        workspace.id === updatedWorkspace.id ? updatedWorkspace : workspace,
+      ),
+    );
+  }
+
+  async function handleSuspendWorkspace() {
+    if (!workspaceToSuspend || !suspensionReason.trim()) {
+      return;
+    }
+
+    setIsSuspending(true);
+    setSuspensionError(null);
+
+    try {
+      await suspendWorkspace(workspaceToSuspend.id, suspensionReason.trim());
+
+      const updatedWorkspace = await getWorkspaceById(workspaceToSuspend.id);
+
+      handleWorkspaceUpdate(updatedWorkspace);
+
+      setWorksapceToSuspend(null);
+      setSuspensionReason("");
+    } catch (error) {
+      setSuspensionError(
+        error instanceof Error ? error.message : "Failed to suspend workspace",
+      );
+    } finally {
+      setIsSuspending(false);
+    }
+  }
+  async function handleRestoreWorkspace(id: string) {
+    try {
+      await restoredWorkspace(id);
+
+      const updatedWorkspace = await getWorkspaceById(id);
+
+      handleWorkspaceUpdate(updatedWorkspace);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to restore workspace");
+    }
+  }
+
+  async function handleDeleteWorkspace() {
+    if (!workspaceToDelete) {
+      return;
+    }
+
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await deleteWorkspace(workspaceToDelete.id);
+
+      setWorkspaces((previousWorkspaces) =>
+        previousWorkspaces.filter(
+          (workspace) => workspace.id !== workspaceToDelete.id,
+        ),
+      );
+
+      setWorkspaceToDelete(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : "Failed to delete workspace",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   if (isLoading) {
     return (
-      <div className="p-5 text-[#8B95A7] justify-center items-center">
-        Loading workspaces...
+      <div className="flex  min-h-[400px]  items-center justify-center">
+        <p className="text-[#8B95A7]">Loading workspaces...</p>
       </div>
     );
   }
 
-  if (workspaces.length === 0) {
-    return <div className="p-5 text-[#8B95A7]">No workspaces found.</div>;
-  }
-
   if (error) {
-    return <div className="p-5 text-red-400">{error}</div>;
+    return (
+      <div className="flex flex-col gap-3 min-h-[400px] items-center justify-center">
+        <CircleAlert size={18} className="text-[#FCA5A5]" />
+        <h3 className="text-lg font-semibold text-[#C8D1E1]">
+          Unable to load Workspaces
+        </h3>
+
+        <p className="text-sm text-[#8B95A7]">{error}</p>
+
+        <button
+          type="button"
+          onClick={() => setRetry((prev) => prev + 1)}
+          className="mt-2 flex items-center gap-2 rounded-lg
+               bg-[#A88AFF] px-4 py-2 text-sm font-medium
+               text-[#0D1117] hover:bg-[#9674F5]"
+        >
+          <RefreshCcw size={16} />
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -152,6 +271,15 @@ export default function AdminWorkspaces() {
 
                     <button
                       type="button"
+                      onClick={() => {
+                        if (workspace.status === "ACTIVE") {
+                          setWorksapceToSuspend(workspace);
+                          setSuspensionReason("");
+                          setSuspensionError(null);
+                        } else {
+                          handleRestoreWorkspace(workspace.id);
+                        }
+                      }}
                       className="rounded-lg border border-[#303B4A] bg-[#19212C] px-3 py-2.5 font-medium text-[#C8D1E1] hover:bg-[#26303D]"
                     >
                       {workspace.status === "ACTIVE" ? "Suspend" : "Restore"}
@@ -161,7 +289,13 @@ export default function AdminWorkspaces() {
                       type="button"
                       title="Delete workspace"
                       aria-label="Delete workspace"
-                      className="rounded-lg border border-[#303B4A] bg-[#19212C] p-2.5 text-[#C8D1E1] hover:text-red-400"
+                      onClick={() => {
+                        setWorkspaceToDelete(workspace);
+                        setDeleteError(null);
+                      }}
+                      className="rounded-lg border border-[#303B4A]
+                    bg-[#19212C] p-2.5 text-[#C8D1E1]
+                    hover:text-red-400"
                     >
                       <Trash2 size={18} />
                     </button>
@@ -169,14 +303,177 @@ export default function AdminWorkspaces() {
                 </td>
               </tr>
             ))}
+
+            {filteredWorkspaces.length === 0 && (
+              <tr>
+                <td colSpan={5} className="p-10">
+                  <div className="flex flex-col items-center justify-center gap-3">
+                    <FolderOpen size={40} className="text-[#8B95A7]" />
+                    <h3 className="font-medium text-[#C8D1E1]">
+                      No workspaces found
+                    </h3>
+
+                    <p className="text-sm text-[#8B95A7]">
+                      {workspaces.length === 0
+                        ? "There are no workspaces on the platform yet."
+                        : "No workspaces match your search."}
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
+
+      {workspaceToSuspend && (
+        <div
+          className="fixed inset-0 z-50 flex items-center
+    justify-center bg-black/60 p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Suspend workspace"
+            className="w-full max-w-md rounded-xl border
+        border-[#29313D] bg-[#151C24] p-6"
+          >
+            <h2 className="text-xl font-semibold text-[#C8D1E1]">
+              Suspend workspace
+            </h2>
+
+            <p className="mt-3 text-sm text-[#8B95A7]">
+              Are you sure you want to suspend{" "}
+              <span className="font-semibold text-[#C8D1E1]">
+                {workspaceToSuspend.name}
+              </span>
+              ?
+            </p>
+
+            <p className="mt-2 text-sm text-[#8B95A7]">
+              Members will lose access until the workspace is restored.
+            </p>
+
+            <label
+              htmlFor="suspensionReason"
+              className="block mt-5 mb-2 text-sm text-[#C8D1E1]"
+            >
+              Suspension reason
+            </label>
+
+            <textarea
+              id="suspensionReason"
+              value={suspensionReason}
+              onChange={(e) => setSuspensionReason(e.target.value)}
+              placeholder="Enter the suspension reason..."
+              rows={4}
+              disabled={isSuspending}
+              className="w-full rounded-lg border border-[#29313D]
+          bg-[#0D1117] p-3 text-sm text-[#C8D1E1]
+          outline-none focus:border-[#A88AFF]"
+            />
+
+            {suspensionError && (
+              <p className="mt-2 text-sm text-red-400">{suspensionError}</p>
+            )}
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={isSuspending}
+                onClick={() => setWorksapceToSuspend(null)}
+                className="rounded-lg border border-[#29313D]
+            px-4 py-2 text-sm text-[#C8D1E1]
+            disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSuspendWorkspace}
+                disabled={isSuspending || !suspensionReason.trim()}
+                className="rounded-lg bg-red-600 px-4 py-2
+            text-sm font-medium text-white hover:bg-red-700
+            disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSuspending ? "Suspending..." : "Suspend"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {workspaceToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center
+    justify-center bg-black/60 p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete workspace"
+            className="w-full max-w-md rounded-xl border
+        border-[#29313D] bg-[#151C24] p-6"
+          >
+            <div className="flex items-center gap-3 mb-5">
+              <div className="rounded-lg bg-[#412B32] p-3">
+                <Trash2 size={22} className="text-red-400" />
+              </div>
+
+              <h2 className="text-xl font-semibold text-[#C8D1E1]">
+                Delete workspace
+              </h2>
+            </div>
+
+            <p className="text-sm text-[#C8D1E1]">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold">{workspaceToDelete.name}</span>?
+            </p>
+
+            <p className="mt-3 text-sm text-[#8B95A7] leading-relaxed">
+              All documents, memberships and invitations will be permanently
+              deleted. This action cannot be undone.
+            </p>
+
+            {deleteError && (
+              <p className="mt-3 text-sm text-red-400">{deleteError}</p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setWorkspaceToDelete(null)}
+                className="rounded-lg border border-[#29313D]
+            bg-[#19212C] px-4 py-2 text-sm
+            text-[#C8D1E1] hover:bg-[#26303D]
+            disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDeleteWorkspace}
+                disabled={isDeleting}
+                className="rounded-lg bg-red-600 px-4 py-2
+            text-sm font-medium text-white
+            hover:bg-red-700 disabled:opacity-50
+            disabled:cursor-not-allowed"
+              >
+                {isDeleting ? "Deleting..." : "Delete workspace"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {selectWorkspaceId && (
         <AdminWorkspaceDetails
           workspaceId={selectWorkspaceId}
           onClose={() => setSelectWorkspaceId(null)}
+          onUpadte={handleWorkspaceUpdate}
         />
       )}
       <div className="border-t border-[#26303D] p-4 text-sm text-[#8B95A7]">

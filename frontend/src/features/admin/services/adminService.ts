@@ -1,9 +1,10 @@
 import { API_BASE_URL } from "../../workspace/config/api";
+
 import type {
-    adminAuditLog,
+  adminAuditLog,
   AdminUser,
   AdminWorkspace,
-  AdminWrokspaceDetails,
+  AdminWorkspaceDetails,
   WorkspaceRole,
 } from "../types/admin.types";
 
@@ -13,8 +14,7 @@ export async function getUsers(): Promise<AdminUser[]> {
   });
 
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to retrieve users");
+    throw new Error("Failed to retrieve users");
   }
   return response.json();
 }
@@ -24,8 +24,7 @@ export async function getUserById(id: string): Promise<AdminUser> {
     credentials: "include",
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to retrieve user");
+    throw new Error("Failed to retrieve user");
   }
 
   return response.json();
@@ -41,8 +40,7 @@ export async function banUser(id: string, reason: string): Promise<void> {
     body: JSON.stringify({ reason }),
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to ban user");
+    throw new Error("Failed to ban user");
   }
 }
 
@@ -73,8 +71,7 @@ export async function getWorkspaces(): Promise<AdminWorkspace[]> {
     credentials: "include",
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to load workspaces");
+    throw new Error("Failed to load workspaces");
   }
 
   return response.json();
@@ -82,13 +79,12 @@ export async function getWorkspaces(): Promise<AdminWorkspace[]> {
 
 export async function getWorkspaceById(
   id: string,
-): Promise<AdminWrokspaceDetails> {
+): Promise<AdminWorkspaceDetails> {
   const response = await fetch(`${API_BASE_URL}/admin/workspaces/${id}`, {
     credentials: "include",
   });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to load workspce");
+    throw new Error("Failed to load workspce");
   }
 
   return response.json();
@@ -131,7 +127,7 @@ export async function restoredWorkspace(id: string): Promise<void> {
 
 export async function deleteWorkspace(id: string): Promise<void> {
   const response = await fetch(`${API_BASE_URL}/admin/workspaces/${id}`, {
-    method: "PATCH",
+    method: "DELETE",
     credentials: "include",
   });
   if (!response.ok) {
@@ -146,7 +142,7 @@ export async function changeMemberRole(
   role: WorkspaceRole,
 ): Promise<void> {
   const response = await fetch(
-    `${API_BASE_URL}/admin/workspaces/${workspaceId}/members/${userId}`,
+    `${API_BASE_URL}/admin/workspaces/${workspaceId}/members/${userId}/role`,
     {
       method: "PATCH",
       credentials: "include",
@@ -163,15 +159,11 @@ export async function changeMemberRole(
 }
 
 export async function getAuditLogs(): Promise<adminAuditLog[]> {
-  const response = await fetch(
-    `${API_BASE_URL}/admin/audit-logs`,
-    {
-      credentials: "include",
-    },
-  );
+  const response = await fetch(`${API_BASE_URL}/admin/audit-logs`, {
+    credentials: "include",
+  });
   if (!response.ok) {
-    const result = await response.json();
-    throw new Error(result.message || "Failed to get audit logs");
+    throw new Error("Failed to get audit logs");
   }
 
   return response.json();

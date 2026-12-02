@@ -158,6 +158,7 @@ export class DocumentService {
 		content: string,
 		actorId: string,
 		activityId: string,
+		version: number,
 	) {
 		return this.prisma.$transaction(async (tx) => {
 			// A previous attempt may have committed before its response was lost.
@@ -170,7 +171,7 @@ export class DocumentService {
 
 			const document = await tx.document.update({
 				where: { id: documentId },
-				data: { content },
+				data: { content, contentVersion: version },
 			});
 
 			const revision = await tx.documentRevision.create({

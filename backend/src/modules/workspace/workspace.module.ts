@@ -6,10 +6,11 @@ import { WorkspaceService } from "./services/workspace.service";
 import { PermissionsModule } from "../permissions/permissions.module";
 import { InvitationService } from "./services/invitation.service";
 import { MembershipService } from "./services/membership.service";
+import { MailModule } from "../mail/mail.module";
 
 @Module({
-  imports: [PrismaModule, PermissionsModule, DocumentModule],
+  imports: [PrismaModule, PermissionsModule, DocumentModule, MailModule],
   controllers: [WorkspaceController],
-  providers: [WorkspaceService, InvitationService, MembershipService],
+  providers: [WorkspaceService, InvitationService, MembershipService,],
 })
 export class WorkspaceModule {}

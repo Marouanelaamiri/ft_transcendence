@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Search, X, FolderOpen } from "lucide-react";
+import { Plus, Search, X, FolderOpen, CircleAlert } from "lucide-react";
+import {
+  getWorkspaces,
+  createWorkspace,
+} from "../services/workspaceServices";
 
-import { API_BASE_URL } from "../config/api";
+
 import { useAuth } from "../../../context/AuthContext";
 import WorkspaceCard from "../components/WorkspaceCard";
 import {
@@ -9,20 +13,8 @@ import {
   WorkspaceIconGraphic,
   type WorkspaceIconId,
 } from "../components/WorkspaceIcon";
+import { WorkspaceListItem } from "../types/workspaces.types";
 
-type Workspace = {
-  id: string;
-  name: string;
-  icon?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  role: "ADMIN" | "EDITOR" | "VIEWER";
-  membersCount: number;
-  documentsCount: number;
-  memberInitials: string[];
-};
-
-type SortOption = "newest" | "oldest" | "name";
 
 const primaryButton =
   "flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50 cursor-pointer";
@@ -34,48 +26,48 @@ export default function WorkspaceDashboard() {
   const { isAuthenticated } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [workspaces, setWorkspaces] = useState<WorkspaceListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
-  const [sortBy, setSortBy] = useState<SortOption>("newest");
 
   const [name, setName] = useState("");
   const [icon, setIcon] = useState<WorkspaceIconId>("folder");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [accessDenied, setAccessDenied] = useState(false);
 
   // 1. Load workspaces
-  const loadWorkspaces = useCallback(async () => {
-    if (!isAuthenticated) {
-      setLoading(false);
-      return;
-    }
+ const loadWorkspaces = useCallback(async () => {
+  if (!isAuthenticated) {
+    setWorkspaces([]);
+    setLoading(false);
+    return;
+  }
 
-    setLoading(true);
-    setError("");
+  setLoading(true);
+  setError("");
 
-    try {
-      const response = await fetch(`${API_BASE_URL}/workspace`, {
-        credentials: "include",
-      });
+  try {
+    const data = await getWorkspaces();
+    setWorkspaces(data);
+    setAccessDenied(false);
+  } catch (err) {
+      const message = err instanceof Error
+        ? err.message
+        : "Something went wrong"
 
-      if (!response.ok) throw new Error("Failed to load workspaces");
-
-      const data = await response.json();
-
-      if (!Array.isArray(data)) {
-        throw new Error("Invalid workspaces response");
+      if (message === "Account access denied"){
+        setAccessDenied(true);
+        dialogRef.current?.close();
       }
 
-      setWorkspaces(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  }, [isAuthenticated]);
+      setError(message);
+  } finally {
+    setLoading(false);
+  }
+}, [isAuthenticated]);
 
   useEffect(() => {
     void loadWorkspaces();
@@ -90,67 +82,66 @@ export default function WorkspaceDashboard() {
   }
 
   // 3. Create workspace
-  async function createWorkspace() {
-    if (creating) return;
+  async function handleCreateWorkspace() {
+  if (creating) return;
 
-    if (!name.trim()) {
-      setCreateError("Workspace name is required");
-      return;
-    }
-
-    setCreating(true);
-    setCreateError("");
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/workspace`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          icon,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          Array.isArray(data.message)
-            ? data.message.join(", ")
-            : data.message || "Failed to create workspace",
-        );
-      }
-
-      dialogRef.current?.close();
-      await loadWorkspaces();
-    } catch (err) {
-      setCreateError(
-        err instanceof Error ? err.message : "Something went wrong",
-      );
-    } finally {
-      setCreating(false);
-    }
+  if (!name.trim()) {
+    setCreateError("Workspace name is required");
+    return;
   }
 
+  setCreating(true);
+  setCreateError("");
+
+  try {
+    await createWorkspace(name.trim(), icon);
+
+    dialogRef.current?.close();
+
+    await loadWorkspaces();
+  } catch (err) {
+    await loadWorkspaces();
+    setCreateError(
+      err instanceof Error
+        ? err.message
+        : "Something went wrong"
+    );
+  } finally {
+    setCreating(false);
+  }
+}
+
   // 4. Search and sort
-  const filteredWorkspaces = workspaces
-    .filter((workspace) =>
+  const filteredWorkspaces = workspaces.filter((workspace) =>
       workspace.name.toLowerCase().includes(search.toLowerCase()),
     )
-    .sort((a, b) => {
-      if (sortBy === "name") return a.name.localeCompare(b.name);
-
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-
-      return sortBy === "oldest" ? dateA - dateB : dateB - dateA;
-    });
-
   const adminCount = workspaces.filter((w) => w.role === "ADMIN").length;
   const editorCount = workspaces.filter((w) => w.role === "EDITOR").length;
+
+  if (accessDenied) {
+  return (
+    <div className="flex min-h-[400px] flex-col
+      items-center justify-center gap-4 text-center">
+
+      <div className="flex size-20 items-center
+        justify-center rounded-full bg-[#FCA5A5]/10">
+
+        <CircleAlert
+          size={36}
+          className="text-[#FCA5A5]"
+        />
+      </div>
+
+      <h1 className="text-2xl font-semibold text-[#C8D1E1]">
+        Access denied
+      </h1>
+
+      <p className="text-sm text-[#8B95A7]">
+        You no longer have permission to access your workspaces.
+      </p>
+    </div>
+  );
+}
 
   return (
     <div className="w-full text-white">
@@ -181,17 +172,6 @@ export default function WorkspaceDashboard() {
             className="w-full bg-transparent py-3 text-sm outline-none"
           />
         </div>
-
-        <select
-          value={sortBy}
-          aria-label="Sort workspaces"
-          onChange={(e) => setSortBy(e.target.value as SortOption)}
-          className="rounded-lg border border-gray-700 bg-[#192029] px-4 text-sm"
-        >
-          <option value="newest">Newest</option>
-          <option value="oldest">Oldest</option>
-          <option value="name">Name</option>
-        </select>
       </div>
 
       {/* WORKSPACES */}
@@ -276,7 +256,7 @@ export default function WorkspaceDashboard() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void createWorkspace();
+            void handleCreateWorkspace();
           }}
         >
           {/* WORKSPACE ICON */}
@@ -315,7 +295,7 @@ export default function WorkspaceDashboard() {
             type="text"
             placeholder="Enter workspace name"
             value={name}
-            maxLength={100}
+            maxLength={50}
             disabled={creating}
             onChange={(e) => {
               setName(e.target.value);
