@@ -58,6 +58,7 @@ model User {
   avatarUrl           String?
   passwordResetTokens PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
+  sessions AuthSession[]
 
   documents               Document[] // Links to Person 1's Document model
   memberships             Membership[]
@@ -299,3 +300,13 @@ model Message {
   @@index([conversationId, readAt])
 }
 
+model AuthSession {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
