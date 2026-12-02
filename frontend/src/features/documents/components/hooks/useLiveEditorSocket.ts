@@ -128,11 +128,6 @@ export function useLiveEditorSocket({
 		const handleDocumentSync = (payload: SyncEditPayload) => {
 			if (payload.documentId !== documentId) return;
 
-			const context = inlineContextRef.current;
-			if (context && nextText !== context.baseText) {
-				context.changed = true;
-				setInlinePreview(null);
-			}
 			if (payload.canEdit !== undefined) {
 				accessRevokedRef.current = false;
 				canEditRef.current = payload.canEdit;
@@ -148,6 +143,12 @@ export function useLiveEditorSocket({
 
 			if (payload.changes?.text) {
 				const nextText = payload.changes.text.join('\n');
+				const context = inlineContextRef.current;
+
+				if (context && nextText !== context.baseText) {
+					context.changed = true;
+					setInlinePreview(null);
+				}
 
 				const textarea = textareaRef.current;
 				const start = textarea?.selectionStart ?? 0;
@@ -387,8 +388,6 @@ export function useLiveEditorSocket({
 		actionType: 'summarize' | 'rewrite' | 'translate',
 		selectedText: string,
 		startIndex: number,
-		baseText: documentText,
-		changed: false,
 		endIndex: number,
 		langCode?: 'EN' | 'FR' | 'AR',
 	) => {
@@ -413,6 +412,8 @@ export function useLiveEditorSocket({
 		inlineContextRef.current = {
 			pre: documentText.substring(0, startIndex),
 			post: documentText.substring(endIndex),
+			baseText: documentText,
+			changed: false,
 		};
 		inlineAccumulatorRef.current = '';
 		setAiResponse('');
