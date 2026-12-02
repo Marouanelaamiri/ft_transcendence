@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Socket } from 'socket.io-client';
+import { renameRecentDocument } from '../utils/recentDocuments';
 
 import {
 	AIStreamChunkPayload,
@@ -105,7 +106,7 @@ export function useLiveEditorSocket({
 		const handlePresence = (payload: RoomPresencePayload) => {
 			// 1. Use an early return to reduce nesting
 			if (payload.documentId !== documentId) return;
-
+			
 			setActiveUsers(payload.activeUsers);
 
 			// 2. Use a Set for O(1) lookups instead of .includes()
@@ -259,6 +260,7 @@ export function useLiveEditorSocket({
 		};
 
 		const handleRenameSync = (newTitle: string) => {
+			if (userId) renameRecentDocument(userId, { id: documentId, title: newTitle });
 			if (onTitleChange) {
 				onTitleChange(newTitle);
 			}

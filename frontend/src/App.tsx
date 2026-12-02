@@ -16,15 +16,16 @@ import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 // [END]
 import LiveEditor from "./features/documents/components/realtime";
 import AuthLayout from "./features/auth/layouts/AuthLayout";
+import VerifyEmail from "./features/auth/pages/VerifyEmail";
+import VerifyEmailPending from "./features/auth/pages/VerifyEmailPending";
 import ProfileSettings from "./features/user/pages/ProfileSettings";
 
 import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import ResetPassword from "./features/auth/pages/ResetPassword";
 import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
-import VerifyEmail from "./features/auth/pages/VerifyEmail";
-
 import DashboardLayout from "./features/workspace/components/DashboardLayout";
-import VerifyEmailPending from "./features/auth/pages/VerifyEmailPending";
+import path from "node:path";
+import Administration from "./features/admin/page/Administration";
 
 const routes = createBrowserRouter([
   {
@@ -43,6 +44,14 @@ const routes = createBrowserRouter([
         element: <Register />,
       },
       {
+        path: "/verify-email",
+        element: <VerifyEmail />,
+      },
+      {
+        path: "/verify-email-pending",
+        element: <VerifyEmailPending />,
+      },
+      {
         path: "/forgot-password",
         element: <ForgotPassword />,
       },
@@ -51,16 +60,8 @@ const routes = createBrowserRouter([
         element: <ResetPassword />,
       },
       {
-        path: "/verify-email",
-        element: <VerifyEmail />,
-      },
-      {
         path: "/two-factor-login",
         element: <TwoFactorLogin />,
-      },
-      {
-        path: "/verify-email-pending",
-        element: <VerifyEmailPending />,
       },
     ],
   },
@@ -89,6 +90,15 @@ const routes = createBrowserRouter([
           {
             path: "workspace/document/:documentId",
             element: <LiveEditor />,
+          },
+          {
+            element: <ProtectedRoute requireSuperAdmin />,
+            children: [
+              {
+                path: "/admin",
+                element: <Administration />,
+              },
+            ],
           },
         ],
       },

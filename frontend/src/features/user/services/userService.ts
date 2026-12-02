@@ -49,17 +49,17 @@ export async function uploadMyAvatar(file: File) {
   return response.json();
 }
 
-export async function getMyAvatar() {
-  const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
-    credentials: "include",
-  });
+// export async function getMyAvatar() {
+//   const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
+//     credentials: "include",
+//   });
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch avatar.");
-  }
+//   if (!response.ok) {
+//     throw new Error("Failed to fetch avatar.");
+//   }
 
-  return response.blob();
-}
+//   return response.blob();
+// }
 
 export async function deleteMyAvatar() {
   const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
@@ -178,4 +178,19 @@ export async function getActiveTime() {
   }
 
   return response.json();
+}
+
+export async function deleteMyAccount() {
+  const response = await fetch(`${API_BASE_URL}/users/me`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to delete account.");
+  }
+
+  return result;
 }
