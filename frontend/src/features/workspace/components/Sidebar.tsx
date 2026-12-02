@@ -347,27 +347,21 @@ export default function Sidebar({
             </div>
           )}
         </div>
-
-        <div className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-[#F2F3F7]">
-            {user?.name || "My Account"}
-          </span>
-          <span className="block truncate text-xs text-[#ABB7C9]">
-            {user?.email || "No email available"}
-          </span>
-        </div>
-
-        <NavLink
-          to="/account/settings/profile"
-          onClick={onClose}
-          aria-label="Account settings"
-          title="Account settings"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ABB7C9] transition hover:bg-[#26303D] hover:text-[#A88AFF]"
-        >
-          <Settings size={20} />
-        </NavLink>
+      
         {/* END */}
-      </aside>
+            </aside>
+
+      {/* LOGOUT CONFIRMATION */}
+      {showLogoutModal && (
+        <ConfirmActionModal
+          title="Logout"
+          message="Are you sure you want to logout? You will need to sign in again to access your account."
+          confirmText="Logout"
+          icon={<LogOut size={26} />}
+          onCancel={() => setShowLogoutModal(false)}
+          onConfirm={handleLogout}
+        />
+      )}
     </>
   );
 }
