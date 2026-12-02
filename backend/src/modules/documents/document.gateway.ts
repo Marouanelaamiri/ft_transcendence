@@ -123,10 +123,12 @@ export class DocumentGateway
 			);
 		});
 	}
-	handleConnection(client: DocumentSocket) {
+	async handleConnection(client: DocumentSocket) {
 		if (this.stopping) { client.disconnect(true); return; }
-		const user = client.data.user;
 
+		const user = await this.wsJwtAuthGuard.registerConnection(client);
+		if (!user || !client.connected) return;
+		
 		if (!user) {
 			client.disconnect(true);
 			return;
