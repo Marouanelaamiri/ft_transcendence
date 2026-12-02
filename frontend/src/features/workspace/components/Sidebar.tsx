@@ -20,6 +20,7 @@ import {
 import { API_BASE_URL } from "../config/api";
 
 import defaultAvatar from "../../../assets/default-avatar.png";
+import ConfirmActionModal from "../../../components/ConfirmActionModal";
 
 type SidebarProps = {
   title: string;
@@ -303,50 +304,14 @@ export default function Sidebar({
       </aside>
       {/* LOGOUT CONFIRMATION */}
       {showLogoutModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="logout-title"
-            className="w-full max-w-sm rounded-2xl border border-[#26303D] bg-[#11171E] p-6 shadow-2xl"
-          >
-            <div className="flex justify-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10 text-red-400">
-                <LogOut size={26} />
-              </div>
-            </div>
-
-            <h2
-              id="logout-title"
-              className="mt-4 text-center text-lg font-semibold text-[#F2F3F7]"
-            >
-              Logout
-            </h2>
-
-            <p className="mt-2 text-center text-sm leading-6 text-[#ABB7C9]">
-              Are you sure you want to logout? You will need to sign in again to
-              access your account.
-            </p>
-
-            <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setShowLogoutModal(false)}
-                className="flex-1 rounded-xl border border-[#26303D] px-4 py-2.5 text-sm font-medium text-[#ABB7C9] transition hover:bg-[#202735] hover:text-white"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-600"
-              >
-                Logout
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmActionModal
+          title="Logout"
+          message="Are you sure you want to logout? You will need to sign in again to access your account."
+          confirmText="Logout"
+          icon={<LogOut size={26} />}
+          onCancel={() => setShowLogoutModal(false)}
+          onConfirm={handleLogout}
+        />
       )}
     </>
   );
