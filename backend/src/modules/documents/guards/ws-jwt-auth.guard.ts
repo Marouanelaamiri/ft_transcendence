@@ -1,9 +1,9 @@
-import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
-import { WsException } from "@nestjs/websockets";
-import * as passport from "passport";
-import { Socket } from "socket.io";
-import { PrismaService } from "../../../../prisma/prisma.service";
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { WsException } from '@nestjs/websockets';
+import * as passport from 'passport';
+import { Socket } from 'socket.io';
+import { PrismaService } from '../../../../prisma/prisma.service';
 
 export type SocketUser = {
   id: string;
@@ -34,36 +34,43 @@ export class WsJwtAuthGuard implements CanActivate {
 
     const cookieHeader = client.handshake.headers.cookie;
     const token = cookieHeader
-      ?.split(";")
+      ?.split(';')
       .map((cookie) => cookie.trim())
-      .find((cookie) => cookie.startsWith("access_token="))
-      ?.split("=")
+      .find((cookie) => cookie.startsWith('access_token='))
+      ?.split('=')
       .slice(1)
-      .join("=");
+      .join('=');
 
     if (!token) {
-      throw new WsException("Authentication required.");
+      throw new WsException('Authentication required.');
     }
 
     // Reuse Person 4's registered JwtStrategy, including its secret and expiry checks.
     const userId = await new Promise<string>((resolve, reject) => {
       passport.authenticate(
-        "jwt",
+        'jwt',
         { session: false },
         (error: unknown, user: { userId?: unknown } | false) => {
           if (
             error ||
             !user ||
-            typeof user.userId !== "string" ||
+            typeof user.userId !== 'string' ||
             !user.userId.trim()
           ) {
-            reject(new WsException("Invalid or expired access token."));
+            reject(new WsException('Invalid or expired access token.'));
             return;
           }
           resolve(user.userId);
         },
-      )({ cookies: { access_token: token } }, {}, () =>
-        reject(new WsException("Authentication unavailable.")),
+      )(
+        // { headers: { authorization: `Bearer ${token}` } }, {}, () =>
+        {
+          cookies: {
+            access_token: token,
+          },
+        },
+        {},
+        () => reject(new WsException('Authentication unavailable.')),
       );
     });
 
@@ -71,12 +78,12 @@ export class WsJwtAuthGuard implements CanActivate {
     const payload = new JwtService().decode<{ exp?: unknown }>(token);
     const exp = payload?.exp;
     if (
-      typeof exp !== "number" ||
+      typeof exp !== 'number' ||
       !Number.isSafeInteger(exp) ||
       !Number.isSafeInteger(exp * 1000) ||
       exp * 1000 <= Date.now()
     ) {
-      throw new WsException("Invalid or expired access token.");
+      throw new WsException('Invalid or expired access token.');
     }
 
     const user = await this.prisma.user.findUnique({
@@ -84,7 +91,7 @@ export class WsJwtAuthGuard implements CanActivate {
       select: { id: true, name: true },
     });
     if (!user || exp * 1000 <= Date.now()) {
-      throw new WsException("Account unavailable or session expired.");
+      throw new WsException('Account unavailable or session expired.');
     }
 
     const identity = { id: user.id, name: user.name, expiresAt: exp * 1000 };
@@ -95,12 +102,12 @@ export class WsJwtAuthGuard implements CanActivate {
   assertAuthenticated(client: Socket): SocketUser {
     const user: SocketUser | undefined = client.data.user;
     if (!user || user.expiresAt <= Date.now()) {
-      client.emit("system:error", {
-        code: "AUTH_EXPIRED",
-        message: "Session expired. Please sign in again.",
+      client.emit('system:error', {
+        code: 'AUTH_EXPIRED',
+        message: 'Session expired. Please sign in again.',
       });
       client.disconnect(true);
-      throw new WsException("Authentication required. Please sign in again.");
+      throw new WsException('Authentication required. Please sign in again.');
     }
     return user;
   }

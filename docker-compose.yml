@@ -10,7 +10,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - /home/aykassim/goinfre/pgdata:/var/lib/postgresql/data
+      - ${HOME}/goinfre/pgdata:/var/lib/postgresql/data
 
   backend:
     build:

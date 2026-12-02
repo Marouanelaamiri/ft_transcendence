@@ -1,23 +1,25 @@
-import { useState } from "react";
-import Sidebar from "./Sidebar";
-import DashboardTopbar from "./DashboardTopbar";
-import { Pathname, useLocation, Outlet } from "react-router";
+import { useState } from 'react';
+import Sidebar from './Sidebar';
+import DashboardTopbar from './DashboardTopbar';
+import { Pathname, useLocation, Outlet } from 'react-router';
+import { ChatInboxProvider } from '../../chat/context/ChatInboxContext';
+import { NotificationsProvider } from '../../notifications/context/NotificationsContext';
 
-export default function DashboardLayout() {
+function DashboardContent() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [pageName, setPageName] = useState("");
-  const [sectionName, setSectionName] = useState("");
+  const [pageName, setPageName] = useState('');
+  const [sectionName, setSectionName] = useState('');
 
   const { pathname } = useLocation();
 
-  let defaultPage = "My Workspaces";
+  let defaultPage = 'My Workspaces';
 
-  if (pathname === "/messages") {
-    defaultPage = "Messages";
-  } else if (pathname === "/notifications") {
-    defaultPage = "Notifications";
-  } else if (pathname === "/account/settings") {
-    defaultPage = "Account Settings";
+  if (pathname === '/messages') {
+    defaultPage = 'Messages';
+  } else if (pathname === '/notifications') {
+    defaultPage = 'Notifications';
+  } else if (pathname === '/account/settings') {
+    defaultPage = 'Account Settings';
   }
 
   return (
@@ -33,7 +35,7 @@ export default function DashboardLayout() {
     >
       <div
         className={`max-[900px]:hidden
-          ${isSidebarOpen ? "max-[900px]:!flex" : ""}`}
+          ${isSidebarOpen ? 'max-[900px]:!flex' : ''}`}
       >
         <Sidebar
           title="DocFlow"
@@ -75,5 +77,15 @@ export default function DashboardLayout() {
         </main>
       </div>
     </div>
+  );
+}
+
+export default function DashboardLayout() {
+  return (
+    <NotificationsProvider>
+      <ChatInboxProvider>
+        <DashboardContent />
+      </ChatInboxProvider>
+    </NotificationsProvider>
   );
 }

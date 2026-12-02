@@ -255,14 +255,17 @@ export default function WorkspaceDetails() {
   return (
     <div className="w-full text-white">
       {/* WORKSPACE HEADER */}
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <header className="mb-6 flex min-w-0 w-full flex-wrap items-center justify-between gap-4">
+        <div className="flex w-full min-w-0 flex-1 items-center gap-4">
           <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-[#202936]">
             <WorkspaceIconGraphic icon={workspace?.icon} size={30} />
           </div>
 
-          <div>
-            <h1 className="text-2xl font-semibold">
+          <div className="min-w-0 flex-1">
+            <h1
+              className="truncate text-2xl font-semibold"
+              title={workspace?.name}
+            >
               {workspace?.name ?? "Loading workspace..."}
             </h1>
 
@@ -273,9 +276,9 @@ export default function WorkspaceDetails() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           {/* MEMBER AVATARS */}
-          <div className="flex -space-x-2">
+          <div className="flex shrink-0 -space-x-2">
             {initials.map((initial, index) => (
               <span
                 key={index}

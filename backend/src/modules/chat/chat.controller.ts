@@ -31,7 +31,7 @@ export class ChatController {
   // POST /chat/conversations
   @Post('conversations')
   createConversation(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Body() dto: CreateConversationDto,
   ) {
     return this.convertService.createConversation(userId, dto.otherUserId);
@@ -39,13 +39,13 @@ export class ChatController {
 
   // GET /chat/conversations
   @Get('conversations')
-  getConversations(@CurrentUser() userId: string) {
+  getConversations(@CurrentUser('userId') userId: string) {
     return this.convertService.getConversations(userId);
   }
 
   @Post('conversations/:conversationId/messages')
   sendMessage(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Body(
       new ValidationPipe({
@@ -62,7 +62,7 @@ export class ChatController {
 
   @Get('conversations/:conversationId/messages')
   getMessages(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Query() query: GetMessagesDto,
   ) {
@@ -77,7 +77,7 @@ export class ChatController {
   // GET /chat/conversations/:conversationId/unread-count
   @Get('conversations/:conversationId/unread-count')
   getUnreadCount(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('conversationId', ParseUUIDPipe)
     conversationId: string,
   ) {
@@ -87,7 +87,7 @@ export class ChatController {
   // PATCH /chat/conversations/:conversationId/read
   @Patch('conversations/:conversationId/read')
   markMessagesAsRead(
-    @CurrentUser() userId: string,
+    @CurrentUser('userId') userId: string,
     @Param('conversationId', ParseUUIDPipe)
     conversationId: string,
   ) {
