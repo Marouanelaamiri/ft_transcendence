@@ -35,7 +35,10 @@ type porps = {
   pendingInvitations: Invitation[];
   inviteEmail: string;
   inviteRole: Role;
-  inviteMessage: { text: string; type: "success" | "warning" | "error" };
+  inviteMessage: {
+  text: string;
+  type: "success" | "warning" | "error";
+} | null;
   currentUserRole?: Role;
   onEmailChange: (email: string) => void;
   onRoleChange: (role: Role) => void;

@@ -5,10 +5,14 @@ import {
 } from "@nestjs/common";
 import { Role, ActivityType, UserStatus } from "@prisma/client";
 import { PrismaService } from "../../../../prisma/prisma.service";
+import { DocumentGateway } from "../../documents/document.gateway";
 
 @Injectable()
 export class WorkspaceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly documentGateway: DocumentGateway,
+  ) {}
 
   async checkActivity(userId: string) {
     const user = await this.prisma.user.findUnique({
@@ -207,17 +211,25 @@ export class WorkspaceService {
   }
 
   async deleteWorkspace(id: string) {
-    const workspace = await this.prisma.workspace.findUnique({
-      where: { id },
-      select: { id: true },
+    await this.getWorkspace(id);
+
+    const { workspace, deletedDocuments } = await this.prisma.$transaction(async (tx) => {
+      // Return the exact document IDs removed by this transaction.
+      const deletedDocuments = await tx.$queryRaw<{ id: string }[]>`
+        DELETE FROM "Document" WHERE "workspaceId" = ${id} RETURNING "id"
+      `;
+      const workspace = await tx.workspace.delete({
+        where: {
+          id,
+        },
+      });
+      return { workspace, deletedDocuments };
     });
-    if (!workspace) {
-      throw new NotFoundException("Workspace not found");
+
+    // Open editors should leave only after the deletion commits.
+    for (const document of deletedDocuments) {
+      this.documentGateway.handleDocumentDeleted(document.id);
     }
-    return this.prisma.workspace.delete({
-      where: {
-        id,
-      },
-    });
+    return workspace;
   }
 }

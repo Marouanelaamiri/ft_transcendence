@@ -52,7 +52,7 @@ export default function AdminWorkspaceDetails({
       (member) => member.role === "ADMIN" && member.user.status === "ACTIVE",
     ).length ?? 0;
 
-  async function handleRoleChange(userId: String, role: WorkspaceRole) {
+  async function handleRoleChange(userId: string, role: WorkspaceRole) {
     setIsUpdating(true);
     setUpdateError(null);
 

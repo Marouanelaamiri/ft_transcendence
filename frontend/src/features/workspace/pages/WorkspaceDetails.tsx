@@ -233,6 +233,13 @@ export default function WorkspaceDetails() {
 
     try {
       await renameWorkspace(id, name.trim());
+      /// malaamir works ....
+      // Refresh the workspace name in any open editor tabs.
+      const channel = new BroadcastChannel("docflow:workspace-renamed");
+      channel.postMessage({ workspaceId: id });
+      channel.close();
+
+      ///[end]
       await loadWorkspace();
     } catch (error) {
       await refreshPermissions();

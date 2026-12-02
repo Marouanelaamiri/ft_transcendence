@@ -67,8 +67,10 @@ export class ChatGateway
 
   // Called when user connects
 
-  handleConnection(client: Socket) {
-    const user = this.wsJwtAuthGuard.assertAuthenticated(client);
+  async handleConnection(client: Socket) {
+    const user = await this.wsJwtAuthGuard.registerConnection(client);
+    if (!user || !client.connected) return;
+
     this.scheduleTokenExpiry(client, user.expiresAt);
 
     if (!client.connected) return;

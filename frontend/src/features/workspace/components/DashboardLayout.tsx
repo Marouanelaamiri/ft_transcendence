@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Sidebar from './Sidebar';
 import DashboardTopbar from './DashboardTopbar';
-import { Pathname, useLocation, Outlet } from 'react-router';
+import { useLocation, useMatch, Outlet } from 'react-router';
 import { ChatInboxProvider } from '../../chat/context/ChatInboxContext';
 import { NotificationsProvider } from '../../notifications/context/NotificationsContext';
 
@@ -11,6 +11,7 @@ function DashboardContent() {
   const [sectionName, setSectionName] = useState('');
 
   const { pathname } = useLocation();
+  const isEditor = Boolean(useMatch("/workspace/document/:documentId"));
 
   let defaultPage = 'My Workspaces';
 
@@ -61,17 +62,11 @@ function DashboardContent() {
         />
 
         <main
-          className="
-          dashboard-content flex-1 min-w-0 min-h-0 p-6
-          bg-[#0D1117]
-          overflow-y-auto overflow-x-hidden
-          max-[900px]:w-full
-          max-[900px]:h-auto
-          max-[900px]:flex-none
-          max-[900px]:px-4
-          max-[900px]:py-5
-          max-[900px]:overflow-visible
-        "
+          className={`dashboard-content flex-1 min-w-0 min-h-0 bg-[#0D1117] max-[900px]:w-full ${
+            isEditor
+              ? "flex overflow-hidden"
+              : "p-6 overflow-y-auto overflow-x-hidden max-[900px]:h-auto max-[900px]:flex-none max-[900px]:px-4 max-[900px]:py-5 max-[900px]:overflow-visible"
+          }`}
         >
           <Outlet context={{ setPageName, setSectionName }} />
         </main>
