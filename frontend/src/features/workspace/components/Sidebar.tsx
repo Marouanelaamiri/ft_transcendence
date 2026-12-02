@@ -8,6 +8,7 @@ import {
   FileText,
   ShieldCheck,
   LogOut,
+  UserRound,
 } from "lucide-react";
 
 import { useAuth } from "../../../context/AuthContext";
@@ -21,6 +22,8 @@ import { API_BASE_URL } from "../config/api";
 
 import defaultAvatar from "../../../assets/default-avatar.png";
 import ConfirmActionModal from "../../../components/ConfirmActionModal";
+import { useNotifications } from "../../notifications/context/NotificationsContext";
+import { useChatInbox } from "../../chat/context/ChatInboxContext";
 
 type SidebarProps = {
   title: string;
@@ -45,6 +48,15 @@ export default function Sidebar({
 
     await logout();
     navigate("/login", { replace: true });
+  }
+
+  {
+    /* start */
+  }
+  const { unreadCount } = useNotifications(); // mozinedd
+  const { totalUnread } = useChatInbox();
+  {
+    /* END */
   }
   ////////////
 
@@ -119,6 +131,11 @@ export default function Sidebar({
             <span>My Workspaces</span>
           </NavLink>
 
+          <NavLink to="/friends" className="df-nav-item" onClick={onClose}>
+            <UserRound size={18} />
+            <span>Friends</span>
+          </NavLink>
+
           <NavLink
             to="/messages"
             onClick={onClose}
@@ -134,27 +151,57 @@ export default function Sidebar({
           `}
           >
             <MessageCircle size={18} />
-            <span>Messages</span>
+            <span className="min-w-0 flex-1">Messages</span>
+
+            {totalUnread > 0 && (
+              <span
+                aria-label={`${totalUnread} unread messages`}
+                className="
+      min-w-5 rounded-full bg-[#A88AFF]
+      px-1.5 py-0.5 text-center text-xs
+      font-semibold text-[#0D1117]
+    "
+              >
+                {totalUnread > 99 ? "99+" : totalUnread}
+              </span>
+            )}
           </NavLink>
 
           <NavLink
             to="/notifications"
             onClick={onClose}
             className={({ isActive }) => `
-            flex items-center gap-3 rounded-lg
-            px-3 py-2.5 text-sm
-            transition-colors duration-200
-            ${
-              isActive
-                ? "bg-[#2B2358] text-[#F0EAFF]"
-                : "text-[#C8D1E1] hover:bg-[#1E2734]"
-            }
-          `}
+    flex items-center gap-3 rounded-lg
+    px-3 py-2.5 text-sm
+    transition-colors duration-200
+    ${
+      isActive
+        ? "bg-[#2B2358] text-[#F0EAFF]"
+        : "text-[#C8D1E1] hover:bg-[#1E2734]"
+    }
+  `}
           >
             <Bell size={18} />
-            <span>Notifications</span>
-          </NavLink>
 
+            <span className="min-w-0 flex-1">Notifications</span>
+
+            {unreadCount > 0 && (
+              <span
+                aria-label={`${unreadCount} unread notifications`}
+                className="
+        min-w-5 rounded-full
+        bg-[#A88AFF] px-1.5 py-0.5
+        text-center text-xs font-semibold
+        text-[#0D1117]
+      "
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            )}
+          </NavLink>
+        </nav>
+
+        <nav>
           {isSuperAdmin && (
             <NavLink
               to="/admin"
@@ -300,19 +347,27 @@ export default function Sidebar({
             </div>
           )}
         </div>
+
+        <div className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-[#F2F3F7]">
+            {user?.name || "My Account"}
+          </span>
+          <span className="block truncate text-xs text-[#ABB7C9]">
+            {user?.email || "No email available"}
+          </span>
+        </div>
+
+        <NavLink
+          to="/account/settings/profile"
+          onClick={onClose}
+          aria-label="Account settings"
+          title="Account settings"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ABB7C9] transition hover:bg-[#26303D] hover:text-[#A88AFF]"
+        >
+          <Settings size={20} />
+        </NavLink>
         {/* END */}
       </aside>
-      {/* LOGOUT CONFIRMATION */}
-      {showLogoutModal && (
-        <ConfirmActionModal
-          title="Logout"
-          message="Are you sure you want to logout? You will need to sign in again to access your account."
-          confirmText="Logout"
-          icon={<LogOut size={26} />}
-          onCancel={() => setShowLogoutModal(false)}
-          onConfirm={handleLogout}
-        />
-      )}
     </>
   );
 }

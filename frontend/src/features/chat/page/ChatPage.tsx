@@ -1,0 +1,526 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+
+import {
+  ArrowLeft,
+  MessagesSquare,
+  LoaderCircle,
+  Check,
+  CheckCheck,
+  WifiOff,
+} from 'lucide-react';
+import { useAuth } from '../../../context/AuthContext';
+import { useChatInbox } from '../context/ChatInboxContext';
+
+import {
+  getMessages,
+  sendMessage,
+  markConversationRead,
+} from '../services/chatService';
+
+import { connectChatSocket } from '../services/chatSocket';
+import MessageInput from '../components/MessageInput';
+
+const PAGE_SIZE = 50;
+
+interface Message {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  content: string;
+  createdAt: string;
+  readAt: string | null;
+}
+
+type ScrollIntent = 'bottom' | { top: number; height: number } | null;
+
+// Prevent duplicate messages
+function mergeMessages(current: Message[], incoming: Message[]) {
+  const byId = new Map<string, Message>();
+
+  for (const message of current) {
+    byId.set(message.id, message);
+  }
+
+  for (const message of incoming) {
+    const previous = byId.get(message.id);
+
+    byId.set(message.id, {
+      ...previous,
+      ...message,
+      readAt: message.readAt ?? previous?.readAt ?? null,
+    });
+  }
+
+  return [...byId.values()].sort(
+    (a, b) =>
+      a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+  );
+}
+
+// Display message time
+function formatMessageTime(date: string) {
+  return new Date(date).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export default function ChatPage() {
+  const { conversationId } = useParams();
+  const { user } = useAuth();
+  const { refreshInbox, conversations } = useChatInbox();
+
+  const currentConversation = conversations.find(
+    (conversation) => conversation.id === conversationId,
+  );
+
+  const otherUser =
+    currentConversation && user
+      ? currentConversation.userAId === user.id
+        ? currentConversation.userB
+        : currentConversation.userA
+      : null;
+
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [socketError, setSocketError] = useState('');
+  const [readError, setReadError] = useState('');
+
+  // Pagination
+  const [hasMore, setHasMore] = useState(false);
+  const [olderLoading, setOlderLoading] = useState(false);
+  const [olderError, setOlderError] = useState('');
+
+  // Scroll refs
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollIntentRef = useRef<ScrollIntent>('bottom');
+  const activeConversationRef = useRef(conversationId);
+
+  // Check if user is near bottom
+  function isNearBottom() {
+    const element = scrollContainerRef.current;
+
+    if (!element) return true;
+
+    return (
+      element.scrollHeight - element.scrollTop - element.clientHeight < 100
+    );
+  }
+
+  // Apply scroll adjustment after React renders messages
+  useLayoutEffect(() => {
+    const element = scrollContainerRef.current;
+    const intent = scrollIntentRef.current;
+
+    if (!element || !intent) return;
+
+    if (intent === 'bottom') {
+      element.scrollTop = element.scrollHeight;
+    } else {
+      // Preserve position after prepending older messages
+      const addedHeight = element.scrollHeight - intent.height;
+      element.scrollTop = intent.top + addedHeight;
+    }
+
+    scrollIntentRef.current = null;
+  }, [messages]);
+
+  // Load messages and connect Socket.IO
+  useEffect(() => {
+    activeConversationRef.current = conversationId;
+
+    if (!conversationId) {
+      setMessages([]);
+      setLoading(false);
+      setHasMore(false);
+      setError('Conversation not found');
+      return;
+    }
+
+    const id = conversationId;
+    let active = true;
+    let initialPageLoaded = false;
+    let requestVersion = 0;
+
+    const socket = connectChatSocket();
+
+    scrollIntentRef.current = 'bottom';
+
+    setMessages([]);
+    setLoading(true);
+    setError('');
+    setSocketError('');
+    setReadError('');
+    setHasMore(false);
+    setOlderLoading(false);
+    setOlderError('');
+
+    async function loadLatestMessages() {
+      const version = ++requestVersion;
+
+      try {
+        const data: Message[] = await getMessages(id, undefined, PAGE_SIZE);
+
+        if (!active || version !== requestVersion) return;
+
+        if (isNearBottom()) {
+          scrollIntentRef.current = 'bottom';
+        }
+
+        setMessages((current) => mergeMessages(current, data));
+
+        if (!initialPageLoaded) {
+          setHasMore(data.length === PAGE_SIZE);
+          initialPageLoaded = true;
+        }
+
+        setError('');
+      } catch {
+        if (active && version === requestVersion) {
+          setError('Failed to load messages');
+        }
+      } finally {
+        if (active && version === requestVersion) {
+          setLoading(false);
+        }
+      }
+    }
+
+    async function markAsRead() {
+      try {
+        let success = false;
+
+        if (socket.connected) {
+          success = await new Promise<boolean>((resolve) => {
+            socket
+              .timeout(5000)
+              .emit(
+                'message:read',
+                { conversationId: id },
+                (err: Error | null, result?: { ok: boolean }) => {
+                  resolve(!err && result?.ok === true);
+                },
+              );
+          });
+        }
+
+        if (!success) {
+          await markConversationRead(id);
+        }
+
+        if (active) {
+          setReadError('');
+          void refreshInbox();
+        }
+      } catch {
+        if (active) {
+          setReadError('Failed to mark messages as read');
+        }
+      }
+    }
+
+    // Initial load
+    void loadLatestMessages();
+    void markAsRead();
+
+    socket.on('connect', () => {
+      if (!active) return;
+
+      setSocketError('');
+      void loadLatestMessages();
+      void markAsRead();
+    });
+
+    // Receive new message
+    socket.on('message:receive', (message: Message) => {
+      if (!active || message.conversationId !== id) return;
+
+      // Only auto-scroll if user is already near bottom
+      if (isNearBottom()) {
+        scrollIntentRef.current = 'bottom';
+      }
+
+      setMessages((current) => mergeMessages(current, [message]));
+
+      void markAsRead();
+    });
+
+    // Friend read our messages
+    socket.on('message:read', (data: { conversationId: string }) => {
+      if (!active || data.conversationId !== id) return;
+
+      void loadLatestMessages();
+    });
+
+    socket.on('connect_error', () => {
+      if (active) {
+        setSocketError('Real-time connection unavailable');
+      }
+    });
+
+    return () => {
+      active = false;
+
+      if (activeConversationRef.current === id) {
+        activeConversationRef.current = undefined;
+      }
+
+      socket.disconnect();
+    };
+  }, [conversationId, refreshInbox]);
+  // Load older messages
+  async function handleLoadOlder() {
+    if (
+      !conversationId ||
+      loading ||
+      olderLoading ||
+      !hasMore ||
+      messages.length === 0
+    ) {
+      return;
+    }
+
+    const id = conversationId;
+    const oldestMessageId = messages[0].id;
+
+    setOlderLoading(true);
+    setOlderError('');
+
+    try {
+      const olderMessages: Message[] = await getMessages(
+        id,
+        oldestMessageId,
+        PAGE_SIZE,
+      );
+
+      if (activeConversationRef.current !== id) return;
+
+      // Save scroll position just before adding old messages
+      const element = scrollContainerRef.current;
+
+      if (element) {
+        scrollIntentRef.current = {
+          top: element.scrollTop,
+          height: element.scrollHeight,
+        };
+      }
+
+      setMessages((current) => mergeMessages(current, olderMessages));
+
+      setHasMore(olderMessages.length === PAGE_SIZE);
+    } catch {
+      if (activeConversationRef.current === id) {
+        setOlderError('Failed to load older messages');
+      }
+    } finally {
+      if (activeConversationRef.current === id) {
+        setOlderLoading(false);
+      }
+    }
+  }
+
+  // Send message
+  async function handleSendMessage(content: string) {
+    if (!conversationId) {
+      throw new Error('Conversation not found');
+    }
+
+    const id = conversationId;
+    const newMessage: Message = await sendMessage(id, content);
+
+    if (activeConversationRef.current !== id) return;
+
+    // Always scroll to our newest message
+    scrollIntentRef.current = 'bottom';
+
+    setMessages((current) => mergeMessages(current, [newMessage]));
+    void refreshInbox();
+  }
+
+  return (
+    <div className="mx-auto flex h-[72vh] min-h-[400px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#26303D] bg-[#111820] text-[#F2F3F7] shadow-xl shadow-black/20">
+      {/* Chat Header */}
+      <header className="flex shrink-0 items-center gap-3 border-b border-[#26303D] bg-[#151C26] px-4 py-4 sm:px-6">
+        <Link
+          to="/messages"
+          aria-label="Back to messages"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ABB7C9] transition hover:bg-[#26303D] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C4AEFF]"
+        >
+          <ArrowLeft size={20} />
+        </Link>
+
+        {/* Friend Avatar */}
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#493777] bg-[#382765] text-sm font-bold text-[#C4AEFF]">
+          {otherUser?.avatarUrl ? (
+            <img
+              src={otherUser.avatarUrl}
+              alt=""
+              className="h-full w-full object-cover"
+            />
+          ) : otherUser ? (
+            otherUser.name.charAt(0).toUpperCase()
+          ) : (
+            <MessagesSquare size={20} />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-base font-semibold sm:text-lg">
+            {otherUser?.name ?? 'Conversation'}
+          </h1>
+
+          <p className="mt-0.5 text-xs text-[#ABB7C9]">Private conversation</p>
+        </div>
+      </header>
+
+      {/* Errors */}
+      {(error || socketError || readError) && (
+        <div className="shrink-0 space-y-2 border-b border-[#26303D] px-4 py-3">
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg bg-red-500/10 p-3 text-sm text-red-300"
+            >
+              {error}
+            </p>
+          )}
+
+          {socketError && (
+            <p
+              role="status"
+              className="flex items-center gap-2 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-200"
+            >
+              <WifiOff size={16} />
+              {socketError}
+            </p>
+          )}
+
+          {readError && (
+            <p
+              role="alert"
+              className="rounded-lg bg-red-500/10 p-3 text-sm text-red-300"
+            >
+              {readError}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Scrollable Messages */}
+      <div
+        ref={scrollContainerRef}
+        role="log"
+        aria-label="Conversation messages"
+        className="min-h-0 flex-1 overflow-y-auto bg-[#0D1117] px-3 py-5 sm:px-6"
+      >
+        {loading && (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 py-10 text-sm text-[#ABB7C9]"
+          >
+            <LoaderCircle size={19} className="animate-spin text-[#C4AEFF]" />
+            Loading messages...
+          </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && hasMore && (
+          <div className="mb-6 flex justify-center">
+            <button
+              type="button"
+              onClick={handleLoadOlder}
+              disabled={olderLoading}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[#493777] bg-[#201B33] px-5 text-xs font-semibold text-[#C4AEFF] transition hover:bg-[#2B2358] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C4AEFF] disabled:opacity-50"
+            >
+              {olderLoading && (
+                <LoaderCircle size={15} className="animate-spin" />
+              )}
+
+              {olderLoading ? 'Loading...' : 'Load Older Messages'}
+            </button>
+          </div>
+        )}
+
+        {olderError && (
+          <p role="alert" className="mb-4 text-center text-sm text-red-400">
+            {olderError}
+          </p>
+        )}
+
+        {/* Empty Chat */}
+        {!loading && !error && messages.length === 0 && (
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#2B2358]">
+              <MessagesSquare size={29} className="text-[#C4AEFF]" />
+            </div>
+
+            <h2 className="text-lg font-semibold">Start a conversation</h2>
+
+            <p className="mt-2 max-w-xs text-sm text-[#ABB7C9]">
+              Send your first message to get started.
+            </p>
+          </div>
+        )}
+
+        {/* Message Bubbles */}
+        {messages.map((message) => {
+          const isMine = message.senderId === user?.id;
+
+          return (
+            <div
+              key={message.id}
+              className={`mb-3 flex ${
+                isMine ? 'justify-end' : 'justify-start'
+              }`}
+            >
+              <div
+                className={`
+                max-w-[85%] rounded-2xl border
+                px-4 py-3 shadow-sm sm:max-w-[70%]
+                ${
+                  isMine
+                    ? 'rounded-br-sm border-[#493777] bg-[#2B2358]'
+                    : 'rounded-bl-sm border-[#26303D] bg-[#1A2430]'
+                }
+              `}
+              >
+                {/* Message content */}
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#F2F3F7] [overflow-wrap:anywhere]">
+                  {message.content}
+                </p>
+
+                {/* Time and Seen */}
+                <div className="mt-2 flex items-center justify-end gap-2 text-[11px] text-[#ABB7C9]">
+                  <span>{formatMessageTime(message.createdAt)}</span>
+
+                  {isMine && (
+                    <span className="inline-flex items-center gap-1">
+                      {message.readAt ? (
+                        <>
+                          <CheckCheck size={15} className="text-[#C4AEFF]" />
+                          <span className="text-[#C4AEFF]">Seen</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check size={15} className="text-[#ABB7C9]" />
+                          <span>Sent</span>
+                        </>
+                      )}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Message Composer */}
+      <div className="shrink-0 border-t border-[#26303D] bg-[#151C26] px-3 py-3 sm:px-5">
+        <MessageInput onSend={handleSendMessage} />
+      </div>
+    </div>
+  );
+}

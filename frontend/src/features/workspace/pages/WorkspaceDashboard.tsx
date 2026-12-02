@@ -272,7 +272,7 @@ export default function WorkspaceDashboard() {
             type="text"
             placeholder="Enter workspace name"
             value={name}
-            maxLength={100}
+            maxLength={50}
             disabled={creating}
             onChange={(e) => {
               setName(e.target.value);
