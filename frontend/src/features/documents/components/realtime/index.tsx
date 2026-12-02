@@ -47,6 +47,7 @@ export default function LiveEditor() {
 		sendCursorPosition,
 		updateDocumentTitle,
 	} = useLiveEditorSocket({
+		
 		socket,
 		isConnected,
 		documentId: activeDocumentId,
