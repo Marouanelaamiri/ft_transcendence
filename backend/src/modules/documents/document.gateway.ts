@@ -19,6 +19,7 @@ import { CursorMoveDto } from './dto/cursor-move.dto';
 import { DocumentTypingDto } from './dto/document-typing.dto';
 // Runtime validation rules for AI prompt requests.
 import { AiPromptDto } from './dto/ai-prompt.dto';
+import { ApplyInlineAiDto } from './dto/apply-inline-ai.dto';
 import { PermissionsService } from '../permissions/permissions.service';
 import { NotFoundException, OnModuleDestroy, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsException, OnGatewayInit } from '@nestjs/websockets';
@@ -30,9 +31,11 @@ import {
 	ClientToServerEvents,
 	ServerToClientEvents,
 	DocumentEditPayload,
+	DocumentEditAck,
 	SystemErrorPayload,
 	DocumentSaveStatusPayload,
 	SyncEditPayload,
+	InlineAiApplyAck,
 } from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
@@ -417,7 +420,7 @@ export class DocumentGateway
 	async handleEdit(
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: DocumentEditDto,
-	) {
+	): Promise<DocumentEditAck> {
 		const { documentId, changes } = payload;
 
 		// 1. Get the server-side session for this socket
@@ -472,6 +475,46 @@ export class DocumentGateway
 			this.cancelInlineAiAfterEdit(documentId, client);
 		}
 		return { ok: true, version: sync.version };
+	}
+
+	@SubscribeMessage('doc:apply_inline_ai')
+	async handleInlineAiApply(
+		@ConnectedSocket() client: DocumentSocket,
+		@MessageBody() payload: ApplyInlineAiDto,
+	): Promise<InlineAiApplyAck> {
+		const { documentId, baseVersion, startIndex, endIndex, replacement } = payload;
+		const session = this.documentService.getClientSession(client.id);
+		if (!session || session.documentId !== documentId) {
+			return { ok: false, reason: 'unavailable' };
+		}
+
+		const canEdit = await this.permissionsService.canEditDocument(session.userId, documentId);
+		if (!canEdit || !this.isCurrentDocumentSession(client, session)) {
+			return { ok: false, reason: 'unavailable' };
+		}
+
+		// Compare and accept in one turn. Autosave may still be writing an older version.
+		const current = this.liveDocuments.get(documentId);
+		if (!current || current.version !== baseVersion) {
+			return { ok: false, reason: 'conflict' };
+		}
+		if (startIndex >= endIndex || endIndex > current.content.length) {
+			return { ok: false, reason: 'invalid-range' };
+		}
+
+		const content = current.content.slice(0, startIndex)
+			+ replacement
+			+ current.content.slice(endIndex);
+		const sync = this.acceptDocumentText(documentId, session.userId, current.version + 1, {
+			from: { line: 0, ch: 0 },
+			to: { line: 0, ch: 0 },
+			text: content.split('\n'),
+		});
+		this.server.to(documentId).emit('doc:sync', sync);
+		if (content !== current.content) {
+			this.cancelInlineAiAfterEdit(documentId, client);
+		}
+		return { ok: true };
 	}
 
 	private acceptDocumentText(

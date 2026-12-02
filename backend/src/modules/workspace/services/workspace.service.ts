@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Role, ActivityType } from "@prisma/client";
 import { PrismaService } from "../../../../prisma/prisma.service";
+import { DocumentGateway } from "../../documents/document.gateway";
 
 @Injectable()
 export class WorkspaceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly documentGateway: DocumentGateway,
+  ) {}
   async getWorkspaces(userId: string) {
     const workspaces = await this.prisma.workspace.findMany({
       where: {
@@ -166,23 +170,23 @@ export class WorkspaceService {
   async deleteWorkspace(id: string) {
     await this.getWorkspace(id);
 
-    return this.prisma.$transaction(async (tx) => {
-      //  Delete all memberships associated with the workspace
-      // await tx.message.deleteMany({
-      //   where: {
-      //     workspaceId: id,
-      //   },
-      // });
-      await tx.document.deleteMany({
-        where: {
-          workspaceId: id,
-        },
-      });
-      return tx.workspace.delete({
+    const { workspace, deletedDocuments } = await this.prisma.$transaction(async (tx) => {
+      // Return the exact document IDs removed by this transaction.
+      const deletedDocuments = await tx.$queryRaw<{ id: string }[]>`
+        DELETE FROM "Document" WHERE "workspaceId" = ${id} RETURNING "id"
+      `;
+      const workspace = await tx.workspace.delete({
         where: {
           id,
         },
       });
+      return { workspace, deletedDocuments };
     });
+
+    // Open editors should leave only after the deletion commits.
+    for (const document of deletedDocuments) {
+      this.documentGateway.handleDocumentDeleted(document.id);
+    }
+    return workspace;
   }
 }
