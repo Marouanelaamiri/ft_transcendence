@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react';
-import type { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload } from '../../../../../../../shared/types/shared-websocket-types';
+import type { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload, } from '../../../../../../shared/types/shared-websocket-types';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { useAuth } from "../../../../../context/AuthContext";
 

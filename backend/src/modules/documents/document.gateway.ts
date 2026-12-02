@@ -61,6 +61,8 @@ type ActiveAiRequest = {
 	documentId: string;
 	controller: AbortController;
 	timer?: NodeJS.Timeout;
+	requestId: string;
+	mode: AiPromptDto['mode'];
 };
 
 // Validate incoming Socket.IO payloads before handlers execute.
@@ -457,6 +459,10 @@ export class DocumentGateway
 		);
 
 		client.to(documentId).emit('doc:sync', sync);
+		// A real text change makes other editors' inline previews stale.
+		if (this.liveDocuments.get(documentId)?.content !== current.content) {
+			this.cancelInlineAiAfterEdit(documentId, client);
+		}
 		return { ok: true, version: sync.version };
 	}
 
@@ -660,7 +666,8 @@ export class DocumentGateway
 		}
 		const job: ActiveAiRequest = {
 			client, userId: user.id, documentId,
-			controller: new AbortController(),
+			controller: new AbortController(), requestId,
+			mode: payload.mode,
 		};
 		this.activeAiRequests.set(user.id, job);
 		this.socketAiRequests.set(client, job);
@@ -777,7 +784,26 @@ export class DocumentGateway
 		if (this.activeAiRequests.get(job.userId) === job) this.activeAiRequests.delete(job.userId);
 		if (this.socketAiRequests.get(job.client) === job) this.socketAiRequests.delete(job.client);
 	}
+	private cancelInlineAiAfterEdit(documentId: string, editor: DocumentSocket) {
+		for (const job of this.activeAiRequests.values()) {
+			if (
+				job.documentId !== documentId ||
+				job.mode !== 'inline' ||
+				job.client === editor ||
+				!this.isActiveAiRequest(job)
+			) {
+				continue;
+			}
 
+			this.cancelSocketAiRequest(job.client);
+			job.client.emit('system:error', {
+				code: 'AI_STREAM_ERROR',
+				documentId,
+				requestId: job.requestId,
+				message: 'The document changed. Select the text again and retry.',
+			});
+		}
+	}
 	private cancelSocketAiRequest(client: DocumentSocket) {
 		const job = this.socketAiRequests.get(client);
 		if (!job) return;
