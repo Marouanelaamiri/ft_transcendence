@@ -9,6 +9,7 @@ import type {
   InvitationPreview,
   InvitationActionResponse,
   InvitationAction,
+  InvitationResponse,
 } from "../types/workspaces.types";
 
 
@@ -98,8 +99,8 @@ export async function inviteMember(
   workspaceId: string,
   email: string,
   role: Role
-): Promise<Invitation> {
-  return api<Invitation>(`/workspace/${workspaceId}/invitations`, {
+): Promise<InvitationResponse> {
+  return api<InvitationResponse>(`/workspace/${workspaceId}/invitations`, {
     method: "POST",
     body: JSON.stringify({ email, role }),
   });

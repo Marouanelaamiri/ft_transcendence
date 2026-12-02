@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Send, ChevronDown } from "lucide-react";
-
-type Role = "ADMIN" | "EDITOR" | "VIEWER";
+import { Send, ChevronDown, CircleAlert, TriangleAlert } from "lucide-react";
+import { Invitation, Role } from "../types/workspaces.types";
+import { inviteMember } from "../services/workspaceServices";
 
 const headerStyle =
   "bg-[#121A23] px-4 py-3 border-b border-[#354151] text-xs font-medium";
@@ -16,23 +16,26 @@ const roleColors = {
   VIEWER: "bg-[#202936] text-[#C8D1E1]",
 };
 
+const messageStyles = {
+  success: "bg-[#19392E] border-[#28563E] text-[#8CDDB5]",
+  warning: "bg-[#3B2F1B] border-[#66502C] text-[#FFD589]",
+  error: "bg-[#321F27] border-[#59303E] text-[#FF777C]",
+};
+
+const messageIcons = {
+  success: CircleAlert,
+  warning: TriangleAlert,
+  error: CircleAlert,
+};
+
 const actionButtonStyle =
   "h-10 rounded-lg border border-[#354151] bg-[#192029] px-3 text-xs whitespace-nowrap cursor-pointer";
-
-type Invitation = {
-  id: string;
-  email: string;
-  role: Role;
-  status: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
-  token: string;
-  expiresAt: string;
-};
 
 type porps = {
   pendingInvitations: Invitation[];
   inviteEmail: string;
   inviteRole: Role;
-  inviteMessage: string;
+  inviteMessage: { text: string; type: "success" | "warning" | "error" };
   currentUserRole?: Role;
   onEmailChange: (email: string) => void;
   onRoleChange: (role: Role) => void;
@@ -73,6 +76,8 @@ export default function WorkspaceInvitations({
   const [actionError, setActionError] = useState("");
 
   const isAdmin = currentUserRole === "ADMIN";
+
+  const MessageIcon = inviteMessage ? messageIcons[inviteMessage.type] : null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,10 +169,17 @@ export default function WorkspaceInvitations({
             </button>
           </div>
         </form>
-        {inviteMessage && (
-          <p className="mt-4 text-[#C6B2FF]" role="status">
-            {inviteMessage}
-          </p>
+        {inviteMessage && MessageIcon && (
+          <div
+            role={inviteMessage.type === "error" ? "alert" : "status"}
+            className={`mt-4 flex items-center gap-3
+      rounded-lg border p-3 text-sm
+      ${messageStyles[inviteMessage.type]}`}
+          >
+            <MessageIcon size={20} className="shrink-0" />
+
+            <p>{inviteMessage.text}</p>
+          </div>
         )}
       </div>
 

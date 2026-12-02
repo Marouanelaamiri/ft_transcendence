@@ -1,3 +1,5 @@
+import { inviteMember } from "../services/workspaceServices";
+
 export type Role = "ADMIN" | "EDITOR" | "VIEWER";
 
 export type WorkspaceStatus = "ACTIVE" | "SUSPENDED";
@@ -48,6 +50,8 @@ export type Invitation = {
   token: string;
   expiresAt: string;
 };
+
+export type InvitationResponse = Invitation & { emailSent: boolean};
 
 export type InvitationPreview = {
   workspaceName: string;
