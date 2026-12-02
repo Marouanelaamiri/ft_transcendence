@@ -6,10 +6,6 @@ import { FileText, Plus } from "lucide-react";
 import { exportDocument, type ExportFormat } from "./exportDocument";
 /// [END] end of my changes
 
-/// [START] aykassim : this a context and its has the accessToken var
-import { useAuth } from "../../../context/AuthContext";
-/// [END] end of my changes
-
 import {
   listDocuments,
   createDocument,
@@ -35,22 +31,11 @@ export default function WorkspaceDocuments({
   onDocumentsChange,
 }: Props) {
   const navigate = useNavigate();
-  const { accessToken } = useAuth();
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [title, setTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
-
-  /// [START] aykassim this the accessToken its the var shold work within
-  //   const { accessToken } = useAuth();
-  /// [END]
-  /// shold all the function list document and oepn document...
-  /// work with it and shold use it in the documents.api.ts
-  /// shold change in the  documents.api.ts  to be compatible to use the accesstoken
-  /// to know are the user there or not and has permision
-  /// i make the change in the document.controller.ts and update all to work well u shold update
-  /// the WorkspaceDocuments.txt and the documents.api.ts
 
   /// [START] added by askour for export feature
   const [exportingId, setExportingId] = useState<string | null>(null);
@@ -66,7 +51,7 @@ export default function WorkspaceDocuments({
     setDocuments([]);
     setError("");
 
-    listDocuments(workspaceId, accessToken)
+    listDocuments(workspaceId)
       .then((result) => {
         if (active) setDocuments(result);
       })
@@ -84,7 +69,7 @@ export default function WorkspaceDocuments({
     return () => {
       active = false;
     };
-  }, [workspaceId, accessToken]);
+  }, [workspaceId]);
 
   function openDocument(documentId: string) {
 
@@ -101,7 +86,7 @@ export default function WorkspaceDocuments({
     setError("");
 
     try {
-      const document = await createDocument(workspaceId, name, accessToken);
+      const document = await createDocument(workspaceId, name);
 
       ///[START] iaskour, am try to notify workspace details that a document was create
       onDocumentsChange?.();
@@ -125,7 +110,7 @@ export default function WorkspaceDocuments({
     setError("");
 
     try {
-      await exportDocument(documentId, format, accessToken!);
+      await exportDocument(documentId, format);
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Failed to export document",

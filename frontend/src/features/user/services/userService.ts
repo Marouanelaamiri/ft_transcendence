@@ -1,10 +1,8 @@
 import { API_BASE_URL } from "../../workspace/config/api";
 
-export async function getMyProfile(accessToken: string) {
+export async function getMyProfile() {
   const response = await fetch(`${API_BASE_URL}/users/me`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    credentials: "include",
   });
 
   if (!response.ok) {
@@ -14,15 +12,15 @@ export async function getMyProfile(accessToken: string) {
   return response.json();
 }
 
-export async function updateMyProfile(
-  accessToken: string,
-  data: { name?: string; avatarUrl?: string | null },
-) {
+export async function updateMyProfile(data: {
+  name?: string;
+  avatarUrl?: string | null;
+}) {
   const response = await fetch(`${API_BASE_URL}/users/me`, {
     method: "PATCH",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
     },
     body: JSON.stringify(data),
   });
@@ -34,15 +32,13 @@ export async function updateMyProfile(
   return response.json();
 }
 
-export async function uploadMyAvatar(accessToken: string, file: File) {
+export async function uploadMyAvatar(file: File) {
   const formData = new FormData();
   formData.append("avatar", file);
 
   const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    credentials: "include",
     body: formData,
   });
 
@@ -53,26 +49,22 @@ export async function uploadMyAvatar(accessToken: string, file: File) {
   return response.json();
 }
 
-export async function getMyAvatar(accessToken: string) {
-  const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
+// export async function getMyAvatar() {
+//   const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
+//     credentials: "include",
+//   });
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch avatar.");
-  }
+//   if (!response.ok) {
+//     throw new Error("Failed to fetch avatar.");
+//   }
 
-  return response.blob();
-}
+//   return response.blob();
+// }
 
-export async function deleteMyAvatar(accessToken: string) {
+export async function deleteMyAvatar() {
   const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
     method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    credentials: "include",
   });
 
   if (!response.ok) {
@@ -82,15 +74,15 @@ export async function deleteMyAvatar(accessToken: string) {
   return response.json();
 }
 
-export async function changeMyPassword(
-  accessToken: string,
-  data: { currentPassword: string; newPassword: string },
-) {
+export async function changeMyPassword(data: {
+  currentPassword: string;
+  newPassword: string;
+}) {
   const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
     },
     body: JSON.stringify(data),
   });
@@ -108,12 +100,10 @@ export async function changeMyPassword(
   return result;
 }
 
-export async function setupTwoFactor(accessToken: string) {
+export async function setupTwoFactor() {
   const response = await fetch(`${API_BASE_URL}/auth/2fa/setup`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    credentials: "include",
   });
 
   const result = await response.json();
@@ -125,12 +115,12 @@ export async function setupTwoFactor(accessToken: string) {
   return result as { qrCode: string; message: string };
 }
 
-export async function verifyTwoFactor(accessToken: string, code: string) {
+export async function verifyTwoFactor(code: string) {
   const response = await fetch(`${API_BASE_URL}/auth/2fa/verify`, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
     },
     body: JSON.stringify({ code }),
   });
@@ -144,12 +134,12 @@ export async function verifyTwoFactor(accessToken: string, code: string) {
   return result;
 }
 
-export async function disableTwoFactor(accessToken: string, code: string) {
+export async function disableTwoFactor(code: string) {
   const response = await fetch(`${API_BASE_URL}/auth/2fa/disable`, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
     },
     body: JSON.stringify({ code }),
   });
@@ -163,11 +153,9 @@ export async function disableTwoFactor(accessToken: string, code: string) {
   return result;
 }
 
-export async function getActivities(accessToken: string) {
+export async function getActivities() {
   const response = await fetch(`${API_BASE_URL}/activity/me`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    credentials: "include",
   });
 
   if (!response.ok) {
@@ -180,11 +168,9 @@ export async function getActivities(accessToken: string) {
   return response.json();
 }
 
-export async function getActiveTime(accessToken: string) {
+export async function getActiveTime() {
   const response = await fetch(`${API_BASE_URL}/activity-session/me`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+    credentials: "include",
   });
 
   if (!response.ok) {
@@ -192,4 +178,19 @@ export async function getActiveTime(accessToken: string) {
   }
 
   return response.json();
+}
+
+export async function deleteMyAccount() {
+  const response = await fetch(`${API_BASE_URL}/users/me`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to delete account.");
+  }
+
+  return result;
 }

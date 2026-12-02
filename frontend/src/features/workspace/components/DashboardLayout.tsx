@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 import DashboardTopbar from "./DashboardTopbar";
-import { Pathname, useLocation, Outlet} from "react-router";
+import { Pathname, useLocation, Outlet } from "react-router";
 
 export default function DashboardLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -29,8 +29,6 @@ export default function DashboardLayout() {
           max-[900px]:h-auto
           max-[900px]:min-h-dvh
           max-[900px]:overflow-visible
-          dashboard-layout
-          ${isSidebarOpen ? "mobile-sidebar-open" : ""}
         `}
     >
       <div

@@ -30,13 +30,13 @@ const rowStyle = "flex justify-between gap-4 border-b border-[#26303D] py-3";
 export default function AcceptInvitation() {
   const { token } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated, accessToken, user, logout } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
 
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [accessError, setAccessError] = useState("");
-  const [status, setStatus] = useState<Status>("idle");
+  const [status , setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
 
@@ -100,7 +100,7 @@ export default function AcceptInvitation() {
   }, [token]);
 
   useEffect(() => {
-    if (!token || !accessToken || !isAuthenticated) {
+    if (!token || !isAuthenticated) {
       setAllowed(null);
       return;
     }
@@ -114,7 +114,7 @@ export default function AcceptInvitation() {
         const res = await fetch(
           `${API_BASE_URL}/workspace/invitations/${token}/eligibility`,
           {
-            headers: { Authorization: `Bearer ${accessToken}` },
+            credentials: "include",
             signal: controller.signal,
           }
         );
@@ -144,10 +144,10 @@ export default function AcceptInvitation() {
 
     void check();
     return () => controller.abort();
-  }, [token, accessToken, isAuthenticated]);
+  }, [token, isAuthenticated]);
 
   async function handleAction(action: "accept" | "decline") {
-    if (!token || !accessToken || !isAuthenticated || allowed !== true || busy || finished) return;
+    if (!token || !isAuthenticated || allowed !== true || busy || finished) return;
 
     setStatus(action === "accept" ? "accepting" : "declining");
     setMessage("");
@@ -157,7 +157,7 @@ export default function AcceptInvitation() {
         `${API_BASE_URL}/workspace/invitations/${token}/${action}`,
         {
           method: "POST",
-          headers: { Authorization: `Bearer ${accessToken}` },
+          credentials: "include",
         }
       );
 
@@ -267,7 +267,7 @@ export default function AcceptInvitation() {
                   </div>
                 </div>
 
-                {!isAuthenticated || !accessToken ? (
+                {!isAuthenticated ? (
                   <>
                     <p className="mb-4 text-sm text-gray-400">
                       Sign in with the invited account to continue.
