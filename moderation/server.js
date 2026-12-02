@@ -2,7 +2,7 @@ import http from 'node:http';
 import { pipeline, env } from '@huggingface/transformers';
 
 const MAX_TEXT_LENGTH = 20_000;
-const MAX_BODY_BYTES = MAX_TEXT_LENGTH * 6 + 1024;
+const MAX_BODY_BYTES = MAX_TEXT_LENGTH * 6 + 1024; // 6 bytes per character for UTF-8, plus some overhead for JSON formatting
 const TOXICITY_THRESHOLD = 0.8;
 
 env.cacheDir = '/app/model-cache';
