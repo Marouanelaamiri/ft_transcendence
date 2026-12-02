@@ -12,7 +12,6 @@ export default function TwoFactorLogin() {
   const navigate = useNavigate();
 
   const { authFailure, isLoading, loginSuccess, startAuth } = useAuth();
-
   const { email, password } = location.state || {};
 
   if (!email || !password) {
@@ -34,7 +33,7 @@ export default function TwoFactorLogin() {
     try {
       const data = await loginUser(email, password, code);
 
-      loginSuccess(data.user,);
+      loginSuccess(data.user);
       navigate("/workspace", { replace: true });
     } catch (err) {
       authFailure();

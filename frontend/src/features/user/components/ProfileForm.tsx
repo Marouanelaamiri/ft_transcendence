@@ -5,17 +5,21 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
+
 import { Camera, UserRound } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
+
 import {
   updateMyProfile,
   uploadMyAvatar,
-  getMyAvatar,
   deleteMyAvatar,
 } from "../services/userService";
 
+import { API_BASE_URL } from "../../workspace/config/api";
+import defaultAvatar from "../../../assets/default-avatar.png";
+
 export default function ProfileForm() {
-  const { user, updateUser, avatarImageUrl, setAvatarImageUrl } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const [name, setName] = useState(user?.name || "");
   const [isUploading, setIsUploading] = useState(false);
@@ -55,9 +59,12 @@ export default function ProfileForm() {
     setSuccess("");
 
     try {
-      await uploadMyAvatar(file);
-      const blob = await getMyAvatar();
-      setAvatarImageUrl(URL.createObjectURL(blob));
+      const result = await uploadMyAvatar(file);
+
+      updateUser({
+        ...user!,
+        avatarUrl: result.avatarUrl,
+      });
       setSuccess("Avatar uploaded successfully.");
     } catch {
       setError("Failed to upload avatar.");
@@ -72,7 +79,10 @@ export default function ProfileForm() {
     setSuccess("");
     try {
       await deleteMyAvatar();
-      setAvatarImageUrl(null);
+      updateUser({
+        ...user!,
+        avatarUrl: null,
+      });
       setSuccess("Avatar deleted successfully.");
     } catch {
       setError("Failed to delete avatar.");
@@ -124,17 +134,15 @@ export default function ProfileForm() {
 
           <div className="mt-6 flex items-center gap-5">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#382765] text-2xl font-semibold text-[#C4AEFF]">
-              {avatarImageUrl ? (
-                <img
-                  src={avatarImageUrl}
-                  alt="Profile"
-                  className="h-full w-full object-cover"
-                />
-              ) : user?.name ? (
-                user.name.charAt(0).toUpperCase()
-              ) : (
-                <UserRound size={30} />
-              )}
+              <img
+                src={
+                  user?.avatarUrl
+                    ? `${API_BASE_URL}/uploads/avatars/${user.avatarUrl}?t=${Date.now()}`
+                    : defaultAvatar
+                }
+                alt="Profile"
+                className="h-full w-full object-cover"
+              />
             </div>
 
             <div>
@@ -162,7 +170,7 @@ export default function ProfileForm() {
                 {isUploading ? "Uploading..." : "Upload photo"}
               </button>
 
-              {avatarImageUrl && (
+              {user?.avatarUrl && (
                 <button
                   type="button"
                   onClick={handleDeleteAvatar}
