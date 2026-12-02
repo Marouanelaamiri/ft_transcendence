@@ -84,7 +84,7 @@ export interface SyncEditPayload {
 	userId?: string;
 	title?: string;
 	canEdit?: boolean;
-
+	version: number;
 	changes: {
 		from: { line: number; ch: number };
 		to: { line: number; ch: number };
@@ -115,7 +115,8 @@ export interface SystemErrorPayload {
 	| 'NOT_FOUND'
 	| 'ACCESS_REVOKED'
 	| 'AUTH_EXPIRED'
-	| 'SYSTEM_ERROR';
+	| 'SYSTEM_ERROR'
+	| 'AI_PROMPT_TOO_LARGE';
 	message: string;
 	timestamp?: string;
 	documentId?: string;

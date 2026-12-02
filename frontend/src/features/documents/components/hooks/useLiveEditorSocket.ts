@@ -48,7 +48,12 @@ export function useLiveEditorSocket({
 	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 	const aiTargetRef = useRef<'sidebar' | 'inline'>('sidebar');
 	const alertTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const inlineContextRef = useRef<{ pre: string; post: string } | null>(null);
+	const inlineContextRef = useRef<{
+		pre: string;
+		post: string;
+		baseText: string;
+		changed: boolean;
+	} | null>(null);
 	const inlineAccumulatorRef = useRef<string>('');
 	const activeAiRequestRef = useRef<string | null>(null);
 
@@ -87,7 +92,7 @@ export function useLiveEditorSocket({
 
 		onTitleChange?.('Untitled');
 	}, [documentId, userId, onTitleChange]);
-	
+
 	useEffect(() => {
 		canEditRef.current = false;
 		setCanEdit(false);
@@ -106,7 +111,7 @@ export function useLiveEditorSocket({
 		const handlePresence = (payload: RoomPresencePayload) => {
 			// 1. Use an early return to reduce nesting
 			if (payload.documentId !== documentId) return;
-			
+
 			setActiveUsers(payload.activeUsers);
 
 			// 2. Use a Set for O(1) lookups instead of .includes()
@@ -123,6 +128,11 @@ export function useLiveEditorSocket({
 		const handleDocumentSync = (payload: SyncEditPayload) => {
 			if (payload.documentId !== documentId) return;
 
+			const context = inlineContextRef.current;
+			if (context && nextText !== context.baseText) {
+				context.changed = true;
+				setInlinePreview(null);
+			}
 			if (payload.canEdit !== undefined) {
 				accessRevokedRef.current = false;
 				canEditRef.current = payload.canEdit;
@@ -172,7 +182,17 @@ export function useLiveEditorSocket({
 					setInlinePreview(null);
 					return;
 				}
-
+				if (inlineContextRef.current.changed) {
+					if (payload.isComplete) {
+						handleSystemError({
+							code: 'AI_STREAM_ERROR',
+							documentId,
+							requestId: payload.requestId,
+							message: 'The document changed. Select the text again and retry.',
+						});
+					}
+					return;
+				}
 				inlineAccumulatorRef.current += payload.chunk;
 
 				const newDocText =
@@ -367,6 +387,8 @@ export function useLiveEditorSocket({
 		actionType: 'summarize' | 'rewrite' | 'translate',
 		selectedText: string,
 		startIndex: number,
+		baseText: documentText,
+		changed: false,
 		endIndex: number,
 		langCode?: 'EN' | 'FR' | 'AR',
 	) => {
