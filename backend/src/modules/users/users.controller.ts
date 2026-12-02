@@ -14,6 +14,7 @@ import {
 import { UsersService } from "./users.service";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { UpdateUserDto } from "./dto/updateUser.dto";
+
 import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
 import type { Response } from "express";
@@ -72,6 +73,11 @@ export class UsersController {
   //   res.set("Cache-Control", "private, no-cache");
   //   return res.send(avatar.data);
   // }
+
+  @Delete("me")
+  deleteAccount(@CurrentUser("userId") userId: string) {
+    return this.usersService.deleteAccount(userId);
+  }
 
   @Delete("me/avatar")
   deleteAvatar(@CurrentUser("userId") userId: string) {

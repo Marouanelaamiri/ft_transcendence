@@ -179,3 +179,18 @@ export async function getActiveTime() {
 
   return response.json();
 }
+
+export async function deleteMyAccount() {
+  const response = await fetch(`${API_BASE_URL}/users/me`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to delete account.");
+  }
+
+  return result;
+}
