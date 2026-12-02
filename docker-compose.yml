@@ -10,7 +10,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - /home/malaamir/goinfre/pgdata:/var/lib/postgresql/data
+      - /home/aykassim/goinfre/pgdata:/var/lib/postgresql/data
 
   backend:
     build:
@@ -31,6 +31,7 @@ services:
       - SMTP_USER=${SMTP_USER}
       - SMTP_PASSWORD=${SMTP_PASSWORD}
       - MAIL_FROM=${MAIL_FROM}
+      - FRONTEND_URL=${FRONTEND_URL}
     depends_on:
       - database
     volumes:
@@ -72,6 +73,5 @@ services:
     build: ./moderation
     container_name: ft_moderation
     restart: unless-stopped
-
 volumes:
     avatars_data:
