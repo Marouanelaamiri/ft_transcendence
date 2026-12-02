@@ -40,6 +40,20 @@ export interface DocumentEditPayload {
 	};
 }
 
+export type DocumentEditAck = { ok: true; version: number } | { ok: false };
+
+export interface InlineAiApplyPayload {
+	documentId: string;
+	baseVersion: number;
+	startIndex: number;
+	endIndex: number;
+	replacement: string;
+}
+
+export type InlineAiApplyAck =
+	| { ok: true }
+	| { ok: false; reason: 'conflict' | 'invalid-range' | 'unavailable' };
+
 export interface AIPromptPayload {
     requestId: string;
     documentId: string;
@@ -134,7 +148,11 @@ export interface ClientToServerEvents {
 	'doc:join': (payload: JoinDocumentPayload) => void;
 	'doc:leave': (documentId: string) => void;
 	'cursor:move': (payload: CursorMovePayload) => void;
-	'doc:edit': (payload: DocumentEditPayload) => void;
+	'doc:edit': (payload: DocumentEditPayload, acknowledge: (result: DocumentEditAck) => void) => void;
+	'doc:apply_inline_ai': (
+		payload: InlineAiApplyPayload,
+		acknowledge: (result: InlineAiApplyAck) => void,
+	) => void;
 	'ai:prompt': (payload: AIPromptPayload) => void;
 }
 
