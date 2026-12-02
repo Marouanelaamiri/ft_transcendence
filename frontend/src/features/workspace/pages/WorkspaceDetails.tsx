@@ -31,6 +31,7 @@ import {
   deleteWorkspace,
 } from "../services/workspaceServices";
 import { ArrowLeft, CircleAlert } from "lucide-react";
+import { text } from "node:stream/consumers";
 
 export default function WorkspaceDetails() {
   const { id } = useParams();
@@ -46,7 +47,10 @@ export default function WorkspaceDetails() {
 
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("VIEWER");
-  const [inviteMessage, setInviteMessage] = useState("");
+  const [inviteMessage, setInviteMessage] = useState<{
+    text: string;
+    type: "success" | "warning" | "error";
+  } | null>(null);
 
   const currentUserId = user?.id;
   const currentUserRole = members.find(
@@ -92,16 +96,16 @@ export default function WorkspaceDetails() {
     void loadWorkspace();
   }, [loadWorkspace]);
 
-  async function refreshPermissions(){
+  async function refreshPermissions() {
     if (!id) return;
-    try{
+    try {
       const updatedWorkspace = await getWorkspace(id);
       const updatedMembers = await getMembers(id);
 
       setWorkspace(updatedWorkspace);
       setMembers(updatedMembers);
       setError("");
-    }catch(err){
+    } catch (err) {
       setWorkspace(null);
       setMembers([]);
       setInvitations([]);
@@ -158,15 +162,15 @@ export default function WorkspaceDetails() {
   async function handleChangeRole(userId: string, role: Role) {
     if (!id) throw new Error("Workspace ID is missing");
 
-    try{
+    try {
       await changeMemberRole(id, userId, role);
 
-    setMembers((current) =>
-      current.map((member) =>
-        member.userId === userId ? { ...member, role } : member,
-      ),
-    );
-    }catch(error){
+      setMembers((current) =>
+        current.map((member) =>
+          member.userId === userId ? { ...member, role } : member,
+        ),
+      );
+    } catch (error) {
       await refreshPermissions();
       throw error;
     }
@@ -175,13 +179,13 @@ export default function WorkspaceDetails() {
   async function handleRemoveMember(userId: string) {
     if (!id) throw new Error("Workspace ID is missing");
 
-    try{
+    try {
       await removeMember(id, userId);
       setMembers((current) =>
         current.filter((member) => member.userId !== userId),
       );
       await loadWorkspace();
-    }catch(error){
+    } catch (error) {
       await refreshPermissions();
       throw error;
     }
@@ -189,7 +193,7 @@ export default function WorkspaceDetails() {
   async function handleInviteMember() {
     if (!id) throw new Error("Workspace ID is missing");
 
-    setInviteMessage("");
+    setInviteMessage(null);
 
     try {
       const invitation = await inviteMember(id, inviteEmail.trim(), inviteRole);
@@ -197,12 +201,19 @@ export default function WorkspaceDetails() {
       setInvitations((current) => [invitation, ...current]);
       setInviteEmail("");
       setInviteRole("VIEWER");
-      setInviteMessage("Invitation created successfully!");
+      setInviteMessage({
+        text: invitation.emailSent
+          ? "Invitation sent successfully"
+          : "Invitation created, but email could not be sent. please copy the invitation link.",
+
+        type: invitation.emailSent ? "success" : "warning",
+      });
     } catch (err) {
       await refreshPermissions();
-      setInviteMessage(
-        err instanceof Error ? err.message : "Failed to send invitation",
-      );
+      setInviteMessage({
+        text: err instanceof Error ? err.message : "Failed to send invitation",
+        type: "error",
+      });
       throw err;
     }
   }
@@ -220,10 +231,10 @@ export default function WorkspaceDetails() {
   async function handleRenameWorkspace(name: string) {
     if (!id) throw new Error("Workspace ID is missing");
 
-    try{
+    try {
       await renameWorkspace(id, name.trim());
       await loadWorkspace();
-    }catch(error){
+    } catch (error) {
       await refreshPermissions();
       throw error;
     }
@@ -231,15 +242,14 @@ export default function WorkspaceDetails() {
   async function handleDeleteWorkspace() {
     if (!id) throw new Error("Workspace ID is missing");
 
-    try{
+    try {
       await deleteWorkspace(id);
       navigate("/workspace");
-    }catch(error){
+    } catch (error) {
       await refreshPermissions();
       throw error;
     }
   }
-
 
   if (isLoading || (!error && workspace?.id !== id)) {
     return (
@@ -284,7 +294,7 @@ export default function WorkspaceDetails() {
     );
   }
 
-    const memberAvatars = Array.isArray(workspace!.memberAvatars)
+  const memberAvatars = Array.isArray(workspace!.memberAvatars)
     ? workspace!.memberAvatars
     : [];
 
