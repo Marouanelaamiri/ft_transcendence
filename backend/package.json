@@ -27,6 +27,7 @@
 		"class-validator": "^0.15.1",
 		"cookie-parser": "^1.4.7",
 		"file-type": "^20.4.1",
+		"multer": "2.5.0",
 		"nodemailer": "^10.3.1",
 		"otplib": "^13.5.0",
 		"passport": "^0.7.0",
@@ -34,7 +35,7 @@
 		"qrcode": "^1.5.4",
 		"reflect-metadata": "^0.2.0",
 		"rxjs": "^7.8.1",
-		"socket.io": "^4.8.3",
+		"socket.io": "4.8.4",
 		"strtok3": "^10.6.3",
 		"token-types": "^6.1.2",
 		"uint8array-extras": "^1.6.0"
@@ -54,5 +55,13 @@
 		"ts-jest": "^29.4.14",
 		"ts-node": "^10.9.2",
 		"typescript": "^5.9.3"
+	},
+	"overrides": {
+		"multer": "$multer",
+		"engine.io": "6.6.13",
+		"ws": "8.23.0",
+		"qs": "6.17.1",
+		"proxy-addr": "2.0.8",
+		"cross-spawn": "7.1.2"
 	}
 }
