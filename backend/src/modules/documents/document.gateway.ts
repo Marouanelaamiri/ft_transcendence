@@ -22,7 +22,7 @@ import { AiPromptDto } from './dto/ai-prompt.dto';
 import { PermissionsService } from '../permissions/permissions.service';
 import { OnModuleDestroy, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsException, OnGatewayInit } from '@nestjs/websockets';
-import { ModerationService } from '../ai/moderation.service'
+import { ModerationService, ModerationInputTooLargeError } from '../ai/moderation.service'
 import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
 import { randomUUID } from 'node:crypto';
 
@@ -32,6 +32,7 @@ import {
 	DocumentEditPayload,
 	SystemErrorPayload,
 	DocumentSaveStatusPayload,
+	SyncEditPayload,
 } from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
@@ -40,15 +41,19 @@ import { AiService } from '../ai/ai.service';
 type DocumentSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
-type PendingDocumentSave = {
+type LiveDocument = {
 	content: string;
+	version: number;
+};
+
+type PendingDocumentSave = LiveDocument & {
 	actorId: string;
 	activityId: string;
 	failures?: number;
 	save?: Promise<void>;
 };
 
-type JoinSnapshot = { content: string | undefined };
+type JoinSnapshot = { latest: LiveDocument | undefined };
 
 type ActiveAiRequest = {
 	client: DocumentSocket;
@@ -90,9 +95,10 @@ export class DocumentGateway
 	private aiRateLimitMap = new Map<string, number>();
 	private activeAiRequests = new Map<string, ActiveAiRequest>();
 	private socketAiRequests = new WeakMap<DocumentSocket, ActiveAiRequest>();
-	// 1. Add map to track pending database writes per document
+	// Open rooms track accepted text and version, including edits not yet saved.
+	private readonly liveDocuments = new Map<string, LiveDocument>();
 	private pendingSaves = new Map<string, NodeJS.Timeout>();
-	// Keep accepted text available while its database write is pending.
+	// A pending save can outlive the last editor in the room.
 	private pendingContents = new Map<string, PendingDocumentSave>();
 	private saveQueues = new Map<string, Promise<void>>();
 	// A join must retain edits accepted while its database/permission checks run.
@@ -128,7 +134,7 @@ export class DocumentGateway
 
 		const user = await this.wsJwtAuthGuard.registerConnection(client);
 		if (!user || !client.connected) return;
-		
+
 		if (!user) {
 			client.disconnect(true);
 			return;
@@ -193,7 +199,7 @@ export class DocumentGateway
 		} = this.wsJwtAuthGuard.assertAuthenticated(client);
 
 		const snapshot: JoinSnapshot = {
-			content: this.pendingContents.get(documentId)?.content,
+			latest: this.liveDocuments.get(documentId) ?? this.pendingContents.get(documentId),
 		};
 		let joins = this.joiningDocuments.get(documentId);
 		if (!joins) {
@@ -258,11 +264,19 @@ export class DocumentGateway
 				},
 			);
 
+			// A waiting join can still use this snapshot if the room emptied
+			// and its pending save finished during the permission checks.
+			const latest = this.liveDocuments.get(documentId) ?? snapshot.latest ?? {
+				content: currentDoc.content,
+				version: currentDoc.contentVersion,
+			};
+			this.liveDocuments.set(documentId, latest);
 			this.broadcastPresence(documentId);
 
-			// 5. Initial synchronization.
+			// Send the text and version from the same accepted edit.
 			client.emit('doc:sync', {
 				documentId,
+				version: latest.version,
 				title: currentDoc.title,
 				canEdit,
 				changes: {
@@ -274,7 +288,7 @@ export class DocumentGateway
 						line: 0,
 						ch: 0,
 					},
-					text: (snapshot.content ?? currentDoc.content).split('\n'),
+					text: latest.content.split('\n'),
 				},
 			});
 			const pending = this.pendingContents.get(documentId);
@@ -410,7 +424,7 @@ export class DocumentGateway
 				message: 'Socket is not registered in this document.',
 				timestamp: new Date().toISOString(),
 			});
-			return;
+			return { ok: false };
 		}
 
 		// 3. Check workspace/document permissions
@@ -420,7 +434,7 @@ export class DocumentGateway
 		);
 
 		// Permission lookups may finish after leaving, rejoining, expiry or shutdown.
-		if (!this.isCurrentDocumentSession(client, session)) return;
+		if (!this.isCurrentDocumentSession(client, session)) return { ok: false };
 
 		if (!canEdit) {
 			client.emit('system:error', {
@@ -428,33 +442,46 @@ export class DocumentGateway
 				message: 'You do not have permission to edit this document.',
 				timestamp: new Date().toISOString(),
 			});
-			return;
+			return { ok: false };
 		}
 
-		// 4. Do not trust payload.userId from the frontend.
-		// Use the userId stored by the server when this socket joined.
-		const safePayload: DocumentEditPayload = {
-			...payload,
-			userId: session.userId,
-		};
+		const current = this.liveDocuments.get(documentId);
+		if (!current) return { ok: false };
 
-		// Remember the accepted content before broadcasting it.
-		const content = changes.text.join('\n');
+		// Assign the version when the gateway accepts the edit, before autosave.
+		const sync = this.acceptDocumentText(
+			documentId,
+			session.userId,
+			current.version + 1,
+			changes,
+		);
+
+		client.to(documentId).emit('doc:sync', sync);
+		return { ok: true, version: sync.version };
+	}
+
+	private acceptDocumentText(
+		documentId: string,
+		userId: string,
+		version: number,
+		changes: DocumentEditPayload['changes'],
+	): SyncEditPayload {
+		const latest = { content: changes.text.join('\n'), version };
+
+		// Update the room, pending save, and waiting joins in the same turn.
+		this.liveDocuments.set(documentId, latest);
 		this.pendingContents.set(documentId, {
-			content,
-			actorId: session.userId,
+			...latest,
+			actorId: userId,
 			activityId: randomUUID(),
 		});
-		this.emitSaveStatus(documentId, 'pending');
 		for (const snapshot of this.joiningDocuments.get(documentId) ?? []) {
-			snapshot.content = content;
+			snapshot.latest = latest;
 		}
 
-		// 5. Broadcast immediately to the other users in the room
-		client.to(documentId).emit('doc:sync', safePayload);
-
-		// 6. Save to PostgreSQL after 2 seconds of inactivity
+		this.emitSaveStatus(documentId, 'pending');
 		this.scheduleSave(documentId, 2000);
+		return { documentId, userId, version, changes };
 	}
 
 	private scheduleSave(documentId: string, delay: number) {
@@ -491,6 +518,7 @@ export class DocumentGateway
 				pending.content,
 				pending.actorId,
 				pending.activityId,
+				pending.version,
 			);
 		});
 		pending.save = save;
@@ -718,6 +746,10 @@ export class DocumentGateway
 			}, job.controller.signal);
 		} catch (error: unknown) {
 			if (!this.isActiveAiRequest(job)) return;
+			if (error instanceof ModerationInputTooLargeError) {
+				replyError('AI_PROMPT_TOO_LARGE', error.message);
+				return;
+			}
 			if (stage === 'moderation') {
 				console.error('[Moderation] Service error:', error);
 				replyError('SYSTEM_ERROR', 'AI moderation is temporarily unavailable.');
@@ -819,6 +851,10 @@ export class DocumentGateway
 	}
 	private broadcastPresence(documentId: string) {
 		const activeUsers = this.documentService.getRoomPresences(documentId);
+		if (activeUsers.length === 0) {
+			// The pending save keeps its own copy after the last editor leaves.
+			this.liveDocuments.delete(documentId);
+		}
 
 		this.server.to(documentId).emit('room:presence', {
 			documentId,
