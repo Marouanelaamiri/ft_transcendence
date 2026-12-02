@@ -15,13 +15,17 @@ import {
   UserStatus,
   WorkspaceStatus,
 } from "@prisma/client";
+import { DocumentGateway } from "../documents/document.gateway";
 import { PrismaService } from "prisma/prisma.service";
 import { randomBytes } from "crypto";
 import * as argon2 from "argon2";
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly documentGateway: DocumentGateway,
+  ) {}
 
   async getUsers() {
     return await this.prisma.user.findMany({
@@ -526,7 +530,7 @@ export class AdminService {
   }
 
   async deleteWorkspace(actorId: string, workspaceId: string) {
-    return this.prisma.$transaction(async (tx) => {
+    const deletedDocuments = await this.prisma.$transaction(async (tx) => {
       const workspace = await tx.workspace.findUnique({
         where: {
           id: workspaceId,
@@ -540,6 +544,10 @@ export class AdminService {
       if (!workspace) {
         throw new NotFoundException("Workspace not found");
       }
+
+      const documents = await tx.$queryRaw<{ id: string }[]>`
+        DELETE FROM "Document" WHERE "workspaceId" = ${workspaceId} RETURNING "id"
+      `;
 
       await tx.workspace.delete({
         where: {
@@ -556,10 +564,15 @@ export class AdminService {
           targetName: workspace.name,
         },
       });
-      return {
-        message: "Workspace deleted successfully",
-      };
+      return documents;
     });
+
+    // Notify editors after the delete and audit log have both committed.
+    for (const document of deletedDocuments) {
+      this.documentGateway.handleDocumentDeleted(document.id);
+    }
+
+    return { message: "Workspace deleted successfully" };
   }
 
   async getAuditLogs() {

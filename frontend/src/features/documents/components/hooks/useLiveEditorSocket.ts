@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Socket } from 'socket.io-client';
-import { renameRecentDocument } from '../utils/recentDocuments';
+import { renameRecentDocument, forgetRecentDocument } from '../utils/recentDocuments';
 
 import {
 	AIStreamChunkPayload,
@@ -31,6 +32,7 @@ export function useLiveEditorSocket({
 	username,
 	onTitleChange,
 }: UseLiveEditorSocketProps) {
+	const navigate = useNavigate();
 	const [canEdit, setCanEdit] = useState<boolean>(false);
 	const canEditRef = useRef(false);
 	const [documentText, setDocumentText] = useState<string>('');
@@ -48,9 +50,18 @@ export function useLiveEditorSocket({
 	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 	const aiTargetRef = useRef<'sidebar' | 'inline'>('sidebar');
 	const alertTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-	const inlineContextRef = useRef<{ pre: string; post: string } | null>(null);
+	const inlineContextRef = useRef<{
+		pre: string;
+		post: string;
+		baseVersion: number;
+		startIndex: number;
+		endIndex: number;
+		changed: boolean;
+	} | null>(null);
 	const inlineAccumulatorRef = useRef<string>('');
 	const activeAiRequestRef = useRef<string | null>(null);
+	const confirmedDocumentRef = useRef<{ content: string; version: number } | null>(null);
+	const pendingLocalEditsRef = useRef(new Set<symbol>());
 
 	// Clear the previous document's state when the document or account changes.
 	useEffect(() => {
@@ -87,7 +98,7 @@ export function useLiveEditorSocket({
 
 		onTitleChange?.('Untitled');
 	}, [documentId, userId, onTitleChange]);
-	
+
 	useEffect(() => {
 		canEditRef.current = false;
 		setCanEdit(false);
@@ -106,7 +117,7 @@ export function useLiveEditorSocket({
 		const handlePresence = (payload: RoomPresencePayload) => {
 			// 1. Use an early return to reduce nesting
 			if (payload.documentId !== documentId) return;
-			
+
 			setActiveUsers(payload.activeUsers);
 
 			// 2. Use a Set for O(1) lookups instead of .includes()
@@ -121,10 +132,11 @@ export function useLiveEditorSocket({
 		};
 
 		const handleDocumentSync = (payload: SyncEditPayload) => {
-			if (payload.documentId !== documentId) return;
+			if (payload.documentId !== documentId || accessRevokedRef.current) return;
+			const confirmed = confirmedDocumentRef.current;
+			if (confirmed && payload.version < confirmed.version) return;
 
 			if (payload.canEdit !== undefined) {
-				accessRevokedRef.current = false;
 				canEditRef.current = payload.canEdit;
 				setCanEdit(payload.canEdit);
 			}
@@ -138,6 +150,13 @@ export function useLiveEditorSocket({
 
 			if (payload.changes?.text) {
 				const nextText = payload.changes.text.join('\n');
+				confirmedDocumentRef.current = { content: nextText, version: payload.version };
+				const context = inlineContextRef.current;
+
+				if (context && payload.version > context.baseVersion) {
+					context.changed = true;
+					setInlinePreview(null);
+				}
 
 				const textarea = textareaRef.current;
 				const start = textarea?.selectionStart ?? 0;
@@ -154,72 +173,87 @@ export function useLiveEditorSocket({
 			}
 		};
 
+		const clearAiRequest = () => {
+			activeAiRequestRef.current = null;
+			inlineContextRef.current = null;
+			inlineAccumulatorRef.current = '';
+			aiTargetRef.current = 'sidebar';
+			setStreamingMode(null);
+			setInlinePreview(null);
+		};
+
 		const handleAiStream = (payload: AIStreamChunkPayload) => {
 			if (payload.documentId !== documentId
 				|| payload.requestId !== activeAiRequestRef.current) return;
 
-			if (payload.isComplete) setStreamingMode(null);
-
 			if (aiTargetRef.current === 'sidebar') {
 				setAiResponse((prev) => prev + payload.chunk);
-			} else if (aiTargetRef.current === 'inline' && inlineContextRef.current) {
-				// Never apply a streamed inline replacement without edit permission.
-				if (!canEditRef.current) {
-					activeAiRequestRef.current = null;
-					inlineContextRef.current = null;
-					inlineAccumulatorRef.current = '';
-					setStreamingMode(null);
-					setInlinePreview(null);
-					return;
-				}
+				if (payload.isComplete) clearAiRequest();
+				return;
+			}
 
-				inlineAccumulatorRef.current += payload.chunk;
+			const context = inlineContextRef.current;
+			if (!context || !canEditRef.current || !socket.connected) {
+				clearAiRequest();
+				return;
+			}
 
-				const newDocText =
-					inlineContextRef.current.pre +
-					inlineAccumulatorRef.current +
-					inlineContextRef.current.post;
-
-				// A preview never replaces accepted document state until completion.
-				setInlinePreview(newDocText);
-
-				// Only emit the save to the network/database when the AI finishes its thought
+			const failApply = (message: string) => handleSystemError({
+				code: 'AI_STREAM_ERROR',
+				documentId,
+				requestId: payload.requestId,
+				message,
+			});
+			if (context.changed) {
 				if (payload.isComplete) {
-					setDocumentText(newDocText);
-					setInlinePreview(null);
-					setSaveStatus({ documentId, status: 'pending' });
-					socket.emit('doc:edit', {
-						documentId,
-						userId,
-						changes: {
-							from: { line: 0, ch: 0 },
-							to: { line: 0, ch: 0 },
-							text: newDocText.split('\n'),
-						},
-					});
+					failApply('The document changed. Select the text again and retry.');
 				}
+				return;
 			}
-			if (payload.isComplete) {
-				activeAiRequestRef.current = null;
-				inlineContextRef.current = null;
-				inlineAccumulatorRef.current = '';
-				aiTargetRef.current = 'sidebar';
-			}
+
+			inlineAccumulatorRef.current += payload.chunk;
+			const replacement = inlineAccumulatorRef.current;
+			setInlinePreview(context.pre + replacement + context.post);
+			if (!payload.isComplete) return;
+
+			// Keep the editor locked until the server accepts or rejects the range.
+			// The resulting doc:sync supplies the accepted text, including to this tab.
+			socket.timeout(5000).emit('doc:apply_inline_ai', {
+				documentId,
+				baseVersion: context.baseVersion,
+				startIndex: context.startIndex,
+				endIndex: context.endIndex,
+				replacement,
+			}, (error, result) => {
+				if (payload.requestId !== activeAiRequestRef.current) return;
+				if (error) {
+					failApply('Could not confirm the AI edit. Check the document before retrying.');
+				} else if (result.ok) {
+					clearAiRequest();
+				} else if (result.reason === 'conflict' || result.reason === 'invalid-range') {
+					failApply('The document changed. Select the text again and retry.');
+				} else {
+					failApply('This document is no longer available for editing.');
+				}
+			});
 		};
 		const handleSystemError = (payload: SystemErrorPayload) => {
 			if (payload.documentId && payload.documentId !== documentId) return;
 			if (payload.requestId && payload.requestId !== activeAiRequestRef.current) return;
+			const documentUnavailable = payload.documentId === documentId
+				&& (payload.code === 'DOCUMENT_DELETED'
+					|| payload.code === 'ACCESS_REVOKED'
+					|| payload.code === 'NOT_FOUND');
+
 			// Stop showing the AI loading animation when a request fails.
-			if (payload.requestId || payload.code === 'AUTH_EXPIRED' || payload.code === 'ACCESS_REVOKED') {
-				setInlinePreview(null);
-				setStreamingMode(null);
-				activeAiRequestRef.current = null;
-				inlineContextRef.current = null;
-				inlineAccumulatorRef.current = '';
+			if (payload.requestId || payload.code === 'AUTH_EXPIRED' || documentUnavailable) {
+				clearAiRequest();
 			}
 
-			if (payload.code === 'ACCESS_REVOKED') {
+			if (documentUnavailable) {
 				accessRevokedRef.current = true;
+				confirmedDocumentRef.current = null;
+				pendingLocalEditsRef.current.clear();
 				canEditRef.current = false;
 				setCanEdit(false);
 				setDocumentText('');
@@ -228,7 +262,12 @@ export function useLiveEditorSocket({
 				setRemoteCursors({});
 				setLockedBy(null);
 				setAiResponse('');
-				onTitleChange?.('Access removed');
+				onTitleChange?.('Document unavailable');
+
+				// Remove the stale shortcut and replace the unavailable editor URL.
+				if (userId) forgetRecentDocument(userId, documentId);
+				navigate('/workspace', { replace: true });
+				return;
 			}
 
 			// Display the error message to the user.
@@ -241,7 +280,6 @@ export function useLiveEditorSocket({
 				clearTimeout(alertTimeoutRef.current);
 			}
 
-			if (payload.code === 'ACCESS_REVOKED') return;
 			alertTimeoutRef.current = setTimeout(() => {
 				setSystemAlert(null);
 				alertTimeoutRef.current = null;
@@ -284,6 +322,8 @@ export function useLiveEditorSocket({
 			activeAiRequestRef.current = null;
 			inlineContextRef.current = null;
 			inlineAccumulatorRef.current = '';
+			confirmedDocumentRef.current = null;
+			pendingLocalEditsRef.current.clear();
 			setInlinePreview(null);
 			socket.off('doc:save_status', handleSaveStatus);
 			socket.off('room:presence', handlePresence);
@@ -301,7 +341,7 @@ export function useLiveEditorSocket({
 				socket.emit('doc:leave', documentId);
 			}
 		};
-	}, [isConnected, socket, documentId, userId, username, onTitleChange]);
+	}, [isConnected, socket, documentId, userId, username, onTitleChange, navigate]);
 
 	const handleEditorChange = (newContent: string) => {
 		if (!canEdit || !isConnected || !socket) return;
@@ -312,7 +352,9 @@ export function useLiveEditorSocket({
 
 		socket.emit('doc:typing', { documentId, username });
 
-		socket.emit('doc:edit', {
+		const edit = Symbol('doc:edit');
+		pendingLocalEditsRef.current.add(edit);
+		socket.timeout(5000).emit('doc:edit', {
 			documentId,
 			userId,
 			changes: {
@@ -320,6 +362,12 @@ export function useLiveEditorSocket({
 				to: { line: 0, ch: 0 },
 				text: newContent.split('\n'),
 			},
+		}, (error, result) => {
+			if (!pendingLocalEditsRef.current.delete(edit) || error || !result.ok) return;
+			const confirmed = confirmedDocumentRef.current;
+			if (!confirmed || result.version > confirmed.version) {
+				confirmedDocumentRef.current = { content: newContent, version: result.version };
+			}
 		});
 	};
 
@@ -372,6 +420,17 @@ export function useLiveEditorSocket({
 	) => {
 		if (!canEdit || !selectedText.trim() || !isConnected || !socket) return;
 
+		// Capture the server version that matches the text the user selected.
+		const confirmed = confirmedDocumentRef.current;
+		if (pendingLocalEditsRef.current.size > 0 || confirmed?.content !== documentText) {
+			setSystemAlert({ message: 'Wait for your edits to sync, then select the text again.', type: 'error' });
+			return;
+		}
+		if (documentText.slice(startIndex, endIndex) !== selectedText) {
+			setSystemAlert({ message: 'The selection changed. Select the text again.', type: 'error' });
+			return;
+		}
+
 		let targetPrompt = '';
 		switch (actionType) {
 			case 'summarize':
@@ -391,6 +450,10 @@ export function useLiveEditorSocket({
 		inlineContextRef.current = {
 			pre: documentText.substring(0, startIndex),
 			post: documentText.substring(endIndex),
+			baseVersion: confirmed.version,
+			startIndex,
+			endIndex,
+			changed: false,
 		};
 		inlineAccumulatorRef.current = '';
 		setAiResponse('');
