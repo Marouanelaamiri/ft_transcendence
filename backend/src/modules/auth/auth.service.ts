@@ -102,9 +102,22 @@ export class AuthService {
 			}
 		}
 
+		// const payload = {
+		// 	sub: user.id,
+		// 	email: user.email,
+		// };
+		//added malaamir
+		const session = await this.prisma.authSession.create({
+			data: {
+				userId: user.id,
+				expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+			},
+		});
+
 		const payload = {
 			sub: user.id,
 			email: user.email,
+			sid: session.id,
 		};
 
 		const accessToken = await this.jwtService.signAsync(payload);
@@ -324,18 +337,6 @@ export class AuthService {
 				expiresAt: new Date(Date.now() + 15 * 60 * 1000),
 			},
 		});
-		const session = await this.prisma.authSession.create({
-			data: {
-				userId: user.id,
-				expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-			},
-		});
-
-		const payload = {
-			sub: user.id,
-			email: user.email,
-			sid: session.id,
-		};
 
 		const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
 
