@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     volumes:
-      - /home/malaamir/goinfre/pgdata:/var/lib/postgresql/data
+      - ${HOME}/goinfre/pgdata:/var/lib/postgresql/data
 
   backend:
     build:
@@ -66,6 +66,6 @@ services:
     build: ./moderation
     container_name: ft_moderation
     restart: unless-stopped
-    
+
 volumes:
     avatars_data:

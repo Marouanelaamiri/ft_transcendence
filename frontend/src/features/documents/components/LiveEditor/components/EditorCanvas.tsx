@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react';
 import type { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload, } from '../../../../../../shared/types/shared-websocket-types';
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
+import { API_BASE_URL } from "../../../../workspace/config/api";
 import { useAuth } from "../../../../../context/AuthContext";
 
 interface EditorCanvasProps {
@@ -186,7 +187,10 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		setContextMenu(null);
 		setSubmenuVisible(false);
 	};
-	const { user: currentUser, avatarImageUrl } = useAuth();
+	const { user: currentUser } = useAuth();
+	const avatarImageUrl = currentUser?.avatarUrl
+		? `${API_BASE_URL}/uploads/avatars/${currentUser.avatarUrl}`
+		: null;
 	return (
 		<main className={mainAreaClass}>
 			<header className={topHeaderClass}>

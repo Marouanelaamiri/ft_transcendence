@@ -60,7 +60,6 @@ export class FriendsService {
       throw new NotFoundException('receiver not found');
     }
 
-    // Check active friendship
     const [userAId, userBId] = [senderId, receiverId].sort();
 
     const friendship = await this.prisma.friendship.findUnique({
@@ -73,25 +72,37 @@ export class FriendsService {
       throw new ConflictException('you are already friends');
     }
 
-    const existing = await this.prisma.friendRequest.findFirst({
-      where: {
-        OR: [
-          { senderId, receiverId },
-          {
-            senderId: receiverId,
-            receiverId: senderId,
-          },
-        ],
-      },
-    });
-
-    if (existing) {
-      throw new ConflictException('friend request already exists');
-    }
+    const directions = [
+      { senderId, receiverId },
+      { senderId: receiverId, receiverId: senderId },
+    ];
 
     try {
       const { friendRequest, notification } = await this.prisma.$transaction(
         async (tx) => {
+          // Block pending or accepted requests in both directions
+          const existing = await tx.friendRequest.findFirst({
+            where: {
+              OR: directions,
+              status: {
+                in: ['PENDING', 'ACCEPTED'],
+              },
+            },
+          });
+
+          if (existing) {
+            throw new ConflictException('friend request already exists');
+          }
+
+          // Clear previously rejected requests in both directions
+          await tx.friendRequest.deleteMany({
+            where: {
+              OR: directions,
+              status: 'REJECTED',
+            },
+          });
+
+          // Create new pending request
           const friendRequest = await tx.friendRequest.create({
             data: {
               senderId,
@@ -107,6 +118,7 @@ export class FriendsService {
             },
           });
 
+          // Save notification in same transaction
           const notification =
             await this.notificationsService.createNotification(
               receiverId,
@@ -118,18 +130,21 @@ export class FriendsService {
 
           return { friendRequest, notification };
         },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        },
       );
 
-      // Send notification after transaction succeeds
+      // Notify only after successful commit
       this.notificationsGateway.notifyUser(receiverId, notification);
 
       return friendRequest;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
+        (error.code === 'P2002' || error.code === 'P2034')
       ) {
-        throw new ConflictException('friend request already exists');
+        throw new ConflictException('friend request conflict, please retry');
       }
 
       throw error;
@@ -341,6 +356,19 @@ export class FriendsService {
       return {
         message: 'Friend removed successfully',
       };
+    });
+  }
+
+  // id user after request: PENDING
+  async getSentRequests(userId: string) {
+    return this.prisma.friendRequest.findMany({
+      where: {
+        senderId: userId,
+        status: 'PENDING',
+      },
+      select: {
+        receiverId: true,
+      },
     });
   }
 }

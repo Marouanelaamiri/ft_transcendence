@@ -44,11 +44,25 @@ export default function Register() {
     }
 
     try {
-      await registerUser(name.trim(), email.trim(), password);
-      navigate("/verify-email-pending", {
-        replace: true,
-        state: { email: email.trim() },
-      });
+      const response = await registerUser(name.trim(), email.trim(), password);
+
+      if (response.status === "EMAIL_ALREADY_VERIFIED") {
+        setError(
+          "This email is already registered and verified. You can log in.",
+        );
+        return;
+      }
+
+      // new account or the existing account not vrified
+      if (
+        response.status === "REGISTRATION_SUCCESS" ||
+        response.status === "EMAIL_NOT_VERIFIED"
+      ) {
+        navigate("/verify-email-pending", {
+          replace: true,
+          state: { email: email.trim() },
+        });
+      }
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
