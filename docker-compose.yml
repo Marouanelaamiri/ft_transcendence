@@ -7,8 +7,6 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
-    ports:
-      - "5432:5432"
     volumes:
       - /home/malaamir/goinfre/pgdata:/var/lib/postgresql/data
 
@@ -18,9 +16,6 @@ services:
       dockerfile: backend/Dockerfile
     container_name: ft_backend
     restart: always
-    ports:
-      - "3000:3000"
-      - "5555:5555"
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - AI_API_KEY=${AI_API_KEY}
@@ -47,8 +42,6 @@ services:
     container_name: ft_frontend
     restart: always
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
-    ports:
-      - "5173:5173"
     environment:
       - VITE_BACKEND_URL=${VITE_BACKEND_URL}
     depends_on:
@@ -64,7 +57,7 @@ services:
     container_name: ft_nginx
     restart: always
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     depends_on:
       - frontend
       - backend
