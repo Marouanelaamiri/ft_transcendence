@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { changeMemberRole, getWorkspaceById } from "../services/adminService";
 import type {
-  AdminWrokspaceDetails as WorkspaceDetails,
+  AdminWorkspaceDetails as WorkspaceDetails,
   WorkspaceRole,
 } from "../types/admin.types";
+import defaultAvatar from "../../../assets/default-avatar.png";
+import { API_BASE_URL } from "../../workspace/config/api";
 
 type AdminWorkspaceDetailsProps = {
   workspaceId: string;
   onClose: () => void;
-  onUpadte:(workspace: WorkspaceDetails) => void;
+  onUpadte: (workspace: WorkspaceDetails) => void;
 };
 
 export default function AdminWorkspaceDetails({
@@ -154,11 +156,26 @@ export default function AdminWorkspaceDetails({
                   {workspace.memberships.map((member) => (
                     <tr key={member.id} className="border-t border-[#29313D]">
                       <td className="p-4">
-                        <p className="font-medium">{member.user.name}</p>
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={
+                              member.user.avatarUrl
+                                ? `${API_BASE_URL}/uploads/avatars/${member.user.avatarUrl}`
+                                : defaultAvatar
+                            }
+                            alt={member.user.name}
+                            className="size-10 shrink-0 rounded-full
+                 border border-[#354151] object-cover"
+                          />
 
-                        <p className="text-sm text-[#8B95A7]">
-                          {member.user.email}
-                        </p>
+                          <div className="min-w-0">
+                            <p className="font-medium">{member.user.name}</p>
+
+                            <p className="text-sm text-[#8B95A7]">
+                              {member.user.email}
+                            </p>
+                          </div>
+                        </div>
                       </td>
 
                       <td className="p-4">

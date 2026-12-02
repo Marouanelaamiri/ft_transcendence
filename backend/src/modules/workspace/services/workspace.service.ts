@@ -23,7 +23,11 @@ export class WorkspaceService {
           take: 3,
           select: {
             user: {
-              select: { name: true },
+              select: {
+                id: true,
+                name: true,
+                avatarUrl: true,
+              },
             },
           },
         },
@@ -44,19 +48,7 @@ export class WorkspaceService {
       },
     });
 
-    const memberInitials = workspace.memberships.map((member) => {
-      const words = member.user.name.trim().split(/\s+/).filter(Boolean);
-
-      if (words.length === 0) {
-        return "?";
-      }
-
-      if (words.length === 1) {
-        return words[0].slice(0, 2).toUpperCase();
-      }
-
-      return (words[0][0] + words[words.length - 1][0]).toUpperCase();
-    });
+    const memberAvatars = workspace.memberships.map((member) => member.user);
 
     const { memberships, _count, ...workspaceData } = workspace;
 
@@ -64,7 +56,7 @@ export class WorkspaceService {
       ...workspaceData,
       membersCount: _count.memberships,
       documentsCount: _count.documents,
-      memberInitials,
+      memberAvatars,
       isUnmanaged: activeAdmins === 0,
     };
   }
@@ -92,7 +84,9 @@ export class WorkspaceService {
             role: true,
             user: {
               select: {
+                id: true,
                 name: true,
+                avatarUrl: true,
                 status: true,
               },
             },
@@ -109,17 +103,11 @@ export class WorkspaceService {
       const currentMember = workspace.memberships.find(
         (membership) => membership.userId === userId,
       );
-      const memberInitials = workspace.memberships.slice(0, 3).map((member) => {
-        const words = member.user.name.trim().split(/\s+/).filter(Boolean);
-        if (words.length === 0) {
-          return "?";
-        }
-        if (words.length === 1) {
-          return words[0].slice(0, 2).toUpperCase();
-        }
-
-        return (words[0][0] + words[words.length - 1][0]).toUpperCase();
-      });
+      const memberAvatars = workspace.memberships.slice(0, 3).map((member)=> ({
+        id: member.user.id,
+        name: member.user.name,
+        avatarUrl: member.user.avatarUrl,
+      }));
       return {
         id: workspace.id,
         name: workspace.name,
@@ -130,7 +118,7 @@ export class WorkspaceService {
 
         membersCount: workspace._count.memberships,
         documentsCount: workspace._count.documents,
-        memberInitials,
+        memberAvatars,
 
         status: workspace.status,
         suspensionReason: workspace.suspensionReason,

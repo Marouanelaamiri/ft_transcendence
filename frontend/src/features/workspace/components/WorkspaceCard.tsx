@@ -3,6 +3,8 @@ import { WorkspaceIconGraphic } from "./WorkspaceIcon";
 import { AlertTriangle, Lock } from "lucide-react";
 import { WorkspaceListItem } from "../types/workspaces.types";
 
+import defaultAvatar from "../../../assets/default-avatar.png";
+import { API_BASE_URL } from "../config/api";
 
 type workspaceProps = {
   workspace: WorkspaceListItem;
@@ -11,16 +13,13 @@ type workspaceProps = {
 export default function WorkspaceCard({ workspace }: workspaceProps) {
   const memberCount = workspace.membersCount;
   const documentCount = workspace.documentsCount;
-  const memberInitials = Array.isArray(workspace.memberInitials)
-    ? workspace.memberInitials
+  const memberAvatars = Array.isArray(workspace.memberAvatars)
+    ? workspace.memberAvatars
     : [];
-  const isSuspended = workspace.status === "SUSPENDED";
 
-  const avatarColors = [
-    "bg-[#314E61] text-[#BDEAFF]",
-    "bg-[#514056] text-[#F5D5EE]",
-    "bg-[#435248] text-[#D4F3DF]",
-  ];
+  console.log("Workspace:", workspace);
+  console.log("Member avatars:", workspace.memberAvatars);
+  const isSuspended = workspace.status === "SUSPENDED";
 
   const roleColors = {
     ADMIN: "bg-[#30265C] text-[#C6B2FF]",
@@ -28,7 +27,7 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
     VIEWER: "bg-[#202936] text-[#C1CADB]",
   };
 
-  const visibleMembers = memberInitials.slice(0, Math.min(memberCount, 3));
+  const visibleMembers = memberAvatars.slice(0, 3);
   const remaingMembers = Math.max(0, memberCount - visibleMembers.length);
 
   return (
@@ -56,7 +55,7 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
       state={{
         membersCount: memberCount,
         documentsCount: documentCount,
-        memberInitials: memberInitials,
+        memberAvatars: memberAvatars,
       }}
     >
       {/* workspace icon */}
@@ -115,20 +114,22 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
           className="flex items-center w-fit"
           aria-label={`${memberCount} workspace members`}
         >
-          {visibleMembers.map((initials, index) => (
-            <span
-              key={index}
-              className={`
-                inline-flex size-[30px] shrink-0
-                items-center justify-center
-                rounded-full border-2 border-[#121A23]
-                text-[10px] font-semibold leading-none
-                [&:not(:first-child)]:-ml-[7px]
-                ${avatarColors[index]}
-              `}
-            >
-              {initials}
-            </span>
+          {visibleMembers.map((member) => (
+            <img
+              key={member.id}
+              src={
+                member.avatarUrl
+                  ? `${API_BASE_URL}/uploads/avatars/${member.avatarUrl}`
+                  : defaultAvatar
+              }
+              alt={member.name}
+              title={member.name}
+              className="size-[30px] shrink-0
+            rounded-full border-2 border-[#121A23]
+            object-cover
+            [&:not(:first-child)]:-ml-[7px]
+            "
+            />
           ))}
           {remaingMembers > 0 && (
             <span

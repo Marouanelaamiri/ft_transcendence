@@ -13,18 +13,8 @@ import {
   WorkspaceIconGraphic,
   type WorkspaceIconId,
 } from "../components/WorkspaceIcon";
+import { WorkspaceListItem } from "../types/workspaces.types";
 
-type Workspace = {
-  id: string;
-  name: string;
-  icon?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  role: "ADMIN" | "EDITOR" | "VIEWER";
-  membersCount: number;
-  documentsCount: number;
-  memberInitials: string[];
-};
 
 const primaryButton =
   "flex items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 py-3 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50 cursor-pointer";
@@ -36,7 +26,7 @@ export default function WorkspaceDashboard() {
   const { isAuthenticated } = useAuth();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [workspaces, setWorkspaces] = useState<WorkspaceListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 

@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { Ban, Search, UserRoundPlus } from "lucide-react";
 import type { Role, Member } from "../types/workspaces.types";
+import { API_BASE_URL } from "../config/api";
+import defaultAvatar from "../../../assets/default-avatar.png";
 
 type WorkspaceMembersProps = {
   members: Member[];
@@ -137,9 +139,16 @@ export default function WorkspaceMembers({
                 <tr key={member.id}>
                   <td>
                     <div className="flex items-center gap-3">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#3C326D] bg-[#30265C] text-xs text-[#D9C9FF]">
-                        {initials}
-                      </div>
+                      <img
+                        src={
+                          member.user.avatarUrl
+                            ? `${API_BASE_URL}/uploads/avatars/${member.user.avatarUrl}`
+                            : defaultAvatar
+                        }
+                        alt={displayName}
+                        className="size-10 shrink-0 rounded-full
+             border border-[#354151] object-cover"
+                      />
 
                       <div className="flex min-w-0 flex-col gap-[5px]">
                         <div className="flex flex-wrap items-center gap-2">

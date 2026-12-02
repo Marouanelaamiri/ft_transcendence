@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../../workspace/config/api";
+
 import type {
   adminAuditLog,
   AdminUser,
@@ -141,7 +142,7 @@ export async function changeMemberRole(
   role: WorkspaceRole,
 ): Promise<void> {
   const response = await fetch(
-    `${API_BASE_URL}/admin/workspaces/${workspaceId}/members/${userId}`,
+    `${API_BASE_URL}/admin/workspaces/${workspaceId}/members/${userId}/role`,
     {
       method: "PATCH",
       credentials: "include",

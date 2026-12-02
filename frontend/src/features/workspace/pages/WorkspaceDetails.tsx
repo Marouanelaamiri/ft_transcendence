@@ -3,6 +3,9 @@ import { useNavigate, useParams, useOutletContext } from "react-router-dom";
 
 import { useAuth } from "../../../context/AuthContext";
 
+import { API_BASE_URL } from "../config/api";
+import defaultAvatar from "../../../assets/default-avatar.png";
+
 import WorkspaceTabs, { type WorkspaceTab } from "../components/WorkspaceTabs";
 import WorkspaceMembers from "../components/WorkspaceMembers";
 import WorkspaceInvitations from "../components/WorkspaceInvitations";
@@ -203,11 +206,6 @@ export default function WorkspaceDetails() {
     navigate("/workspace");
   }
 
-  const initials = workspace?.memberInitials?.slice(0, 3) ?? [];
-  const remaining = Math.max(
-    0,
-    (workspace?.membersCount ?? 0) - initials.length,
-  );
 
   if (isLoading || (!error && workspace?.id !== id)) {
     return (
@@ -252,6 +250,16 @@ export default function WorkspaceDetails() {
     );
   }
 
+    const memberAvatars = Array.isArray(workspace!.memberAvatars)
+    ? workspace!.memberAvatars
+    : [];
+
+  const visibleMembers = memberAvatars.slice(0, 3);
+  const remaining = Math.max(
+    0,
+    (workspace?.membersCount ?? 0) - visibleMembers!.length,
+  );
+
   return (
     <div className="w-full text-white">
       {/* WORKSPACE HEADER */}
@@ -279,13 +287,22 @@ export default function WorkspaceDetails() {
         <div className="flex shrink-0 items-center gap-3">
           {/* MEMBER AVATARS */}
           <div className="flex shrink-0 -space-x-2">
-            {initials.map((initial, index) => (
-              <span
-                key={index}
-                className="flex size-8 items-center justify-center rounded-full border-2 border-[#0D1117] bg-[#243B53] text-xs text-white"
-              >
-                {initial}
-              </span>
+            {visibleMembers.map((member) => (
+              <img
+                key={member.id}
+                src={
+                  member.avatarUrl
+                    ? `${API_BASE_URL}/uploads/avatars/${member.avatarUrl}`
+                    : defaultAvatar
+                }
+                alt={member.name}
+                title={member.name}
+                className="size-[30px] shrink-0
+                        rounded-full border-2 border-[#121A23]
+                        object-cover
+                        [&:not(:first-child)]:-ml-[7px]
+                        "
+              />
             ))}
 
             {remaining > 0 && (

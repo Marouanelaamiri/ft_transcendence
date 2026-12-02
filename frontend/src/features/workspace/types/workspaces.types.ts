@@ -2,13 +2,19 @@ export type Role = "ADMIN" | "EDITOR" | "VIEWER";
 
 export type WorkspaceStatus = "ACTIVE" | "SUSPENDED";
 
+export type memberAvatars = {
+  id: string;
+  name: string; 
+  avatarUrl: string | null;
+}
+
 export type Workspace = {
   id: string;
   name: string;
   icon?: string | null;
   membersCount: number;
   documentsCount: number;
-  memberInitials: string[];
+  memberAvatars: memberAvatars[];
   createdAt: string;
   updatedAt: string;
   isUnmanaged: boolean;

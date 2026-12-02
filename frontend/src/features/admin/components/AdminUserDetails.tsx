@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { getUserById } from "../services/adminService";
 import type { AdminUser } from "../types/admin.types";
+import { API_BASE_URL } from "../../workspace/config/api";
+import defaultAvatar from "../../../assets/default-avatar.png";
 
 type AdminUserDetailsProps = {
   userId: string;
@@ -23,9 +25,7 @@ export default function AdminUserDetails({
         setUser(data);
       } catch (err) {
         setError(
-          err instanceof Error
-            ? err.message
-            : "Failed to retrieve user"
+          err instanceof Error ? err.message : "Failed to retrieve user",
         );
       } finally {
         setIsLoading(false);
@@ -36,9 +36,10 @@ export default function AdminUserDetails({
   }, [userId]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center
-      justify-center bg-black/60 p-4">
-
+    <div
+      className="fixed inset-0 z-50 flex items-center
+      justify-center bg-black/60 p-4"
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -48,9 +49,7 @@ export default function AdminUserDetails({
           border-[#29313D] bg-[#151C24] p-6"
       >
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-xl font-semibold text-[#C8D1E1]">
-            User details
-          </h2>
+          <h2 className="text-xl font-semibold text-[#C8D1E1]">User details</h2>
 
           <button
             type="button"
@@ -62,113 +61,100 @@ export default function AdminUserDetails({
           </button>
         </div>
 
-        {isLoading && (
-          <p className="text-[#8B95A7]">
-            Loading user...
-          </p>
-        )}
+        {isLoading && <p className="text-[#8B95A7]">Loading user...</p>}
 
-        {error && (
-          <p className="text-red-400">{error}</p>
-        )}
+        {error && <p className="text-red-400">{error}</p>}
 
         {!isLoading && !error && user && (
           <div className="text-[#C8D1E1]">
+            <td className="p-4">
+              <div className="flex items-center gap-3">
+                <img
+                  src={
+                    user.status !== "DELETED" && user.avatarUrl
+                      ? `${API_BASE_URL}/uploads/avatars/${user.avatarUrl}`
+                      : defaultAvatar
+                  }
+                  alt={user.name}
+                  className="size-10 shrink-0 rounded-full
+                 border border-[#354151] object-cover"
+                />
 
-            <div className="flex items-center gap-4 mb-6">
-              <div className="flex h-14 w-14 items-center
-                justify-center rounded-full bg-[#29233D]
-                text-xl font-semibold text-[#A88AFF]">
-                {user.name.slice(0, 2).toUpperCase()}
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#C8D1E1]">{user.name}</p>
+
+                  <p className="text-sm text-[#8B95A7]">
+                    {user.status === "DELETED"
+                      ? "Anonymized account"
+                      : user.email}
+                  </p>
+                </div>
               </div>
-
-              <div className="min-w-0">
-                <h3 className="text-lg font-semibold">
-                  {user.name}
-                </h3>
-
-                <p className="text-sm text-[#8B95A7] break-all">
-                  {user.status === "DELETED"
-                    ? "Anonymized account"
-                    : user.email}
-                </p>
-              </div>
-            </div>
+            </td>
 
             <div className="grid grid-cols-2 gap-3">
-
-              <div className="rounded-lg border
-                border-[#29313D] bg-[#0D1117] p-4">
-                <p className="text-sm text-[#8B95A7]">
-                  Global role
-                </p>
-                <p className="mt-2 font-semibold">
-                  {user.globalRole}
-                </p>
+              <div
+                className="rounded-lg border
+                border-[#29313D] bg-[#0D1117] p-4"
+              >
+                <p className="text-sm text-[#8B95A7]">Global role</p>
+                <p className="mt-2 font-semibold">{user.globalRole}</p>
               </div>
 
-              <div className="rounded-lg border
-                border-[#29313D] bg-[#0D1117] p-4">
-                <p className="text-sm text-[#8B95A7]">
-                  Account status
-                </p>
-                <p className="mt-2 font-semibold">
-                  {user.status}
-                </p>
+              <div
+                className="rounded-lg border
+                border-[#29313D] bg-[#0D1117] p-4"
+              >
+                <p className="text-sm text-[#8B95A7]">Account status</p>
+                <p className="mt-2 font-semibold">{user.status}</p>
               </div>
 
-              <div className="rounded-lg border
-                border-[#29313D] bg-[#0D1117] p-4">
-                <p className="text-sm text-[#8B95A7]">
-                  Email verified
-                </p>
+              <div
+                className="rounded-lg border
+                border-[#29313D] bg-[#0D1117] p-4"
+              >
+                <p className="text-sm text-[#8B95A7]">Email verified</p>
                 <p className="mt-2 font-semibold">
                   {user.status === "DELETED"
                     ? "Not applicable"
-                    : user.emailVerified ? "Yes" : "No"}
+                    : user.emailVerified
+                      ? "Yes"
+                      : "No"}
                 </p>
               </div>
 
-              <div className="rounded-lg border
-                border-[#29313D] bg-[#0D1117] p-4">
-                <p className="text-sm text-[#8B95A7]">
-                  Account ID
-                </p>
-                <p className="mt-2 text-xs break-all">
-                  {user.id}
-                </p>
+              <div
+                className="rounded-lg border
+                border-[#29313D] bg-[#0D1117] p-4"
+              >
+                <p className="text-sm text-[#8B95A7]">Account ID</p>
+                <p className="mt-2 text-xs break-all">{user.id}</p>
               </div>
-
             </div>
 
             {user.status === "BANNED" && (
-              <div className="mt-5 rounded-lg border
-                border-red-900 bg-[#412B32] p-4">
+              <div
+                className="mt-5 rounded-lg border
+                border-red-900 bg-[#412B32] p-4"
+              >
+                <h4 className="font-semibold text-red-300">Ban information</h4>
 
-                <h4 className="font-semibold text-red-300">
-                  Ban information
-                </h4>
-
-                <p className="mt-2 text-sm">
-                  Reason: {user.banReason}
-                </p>
+                <p className="mt-2 text-sm">Reason: {user.banReason}</p>
 
                 {user.bannedAt && (
                   <p className="mt-2 text-sm">
-                    Banned at:{" "}
-                    {new Date(user.bannedAt).toLocaleString()}
+                    Banned at: {new Date(user.bannedAt).toLocaleString()}
                   </p>
                 )}
               </div>
             )}
 
             {user.status === "DELETED" && (
-              <div className="mt-5 rounded-lg border
-                border-[#29313D] bg-[#0D1117] p-4">
-
-                <h4 className="font-semibold">
-                  Deleted account
-                </h4>
+              <div
+                className="mt-5 rounded-lg border
+                border-[#29313D] bg-[#0D1117] p-4"
+              >
+                <h4 className="font-semibold">Deleted account</h4>
 
                 <p className="mt-2 text-sm text-[#8B95A7]">
                   This account has been anonymized.
@@ -176,13 +162,11 @@ export default function AdminUserDetails({
 
                 {user.deletedAt && (
                   <p className="mt-2 text-sm">
-                    Deleted at:{" "}
-                    {new Date(user.deletedAt).toLocaleString()}
+                    Deleted at: {new Date(user.deletedAt).toLocaleString()}
                   </p>
                 )}
               </div>
             )}
-
           </div>
         )}
       </div>
