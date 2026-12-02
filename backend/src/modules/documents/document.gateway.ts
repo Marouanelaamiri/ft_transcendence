@@ -33,7 +33,7 @@ import {
 	SystemErrorPayload,
 	DocumentSaveStatusPayload,
 	SyncEditPayload,
-} from '../../../shared/types/shared-websocket-types';
+} from '../../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
 import { AiService } from '../ai/ai.service';
@@ -53,7 +53,7 @@ type PendingDocumentSave = LiveDocument & {
 	save?: Promise<void>;
 };
 
-type JoinSnapshot = { latest: LiveDocument | undefined };
+type JoinSnapshot = { latest: LiveDocument | undefined, deleted?: boolean };
 
 type ActiveAiRequest = {
 	client: DocumentSocket;
@@ -203,6 +203,14 @@ export class DocumentGateway
 		const snapshot: JoinSnapshot = {
 			latest: this.liveDocuments.get(documentId) ?? this.pendingContents.get(documentId),
 		};
+		if (snapshot.deleted) {
+			client.emit('system:error', {
+				code: 'NOT_FOUND',
+				documentId,
+				message: 'Document unavailable.',
+			});
+			return;
+		}
 		let joins = this.joiningDocuments.get(documentId);
 		if (!joins) {
 			joins = new Set<JoinSnapshot>();
@@ -519,6 +527,7 @@ export class DocumentGateway
 		// Serialize writes so a slow older save cannot overwrite a newer save.
 		const previous = this.saveQueues.get(documentId) ?? Promise.resolve();
 		const save = previous.catch(() => undefined).then(async () => {
+			if (!this.pendingContents.has(documentId)) return;
 			await this.documentService.updateDocumentText(
 				documentId,
 				pending.content,
@@ -842,8 +851,35 @@ export class DocumentGateway
 			});
 		}
 		for (const documentId of changedRooms) this.broadcastPresence(documentId);
-	}
 
+	}
+	handleDocumentDeleted(documentId: string) {
+		clearTimeout(this.pendingSaves.get(documentId));
+		this.pendingSaves.delete(documentId);
+		this.pendingContents.delete(documentId);
+		this.liveDocuments.delete(documentId);
+
+		// A join may already have read the document before deletion committed.
+		for (const snapshot of this.joiningDocuments.get(documentId) ?? []) {
+			snapshot.deleted = true;
+			snapshot.latest = undefined;
+		}
+
+		for (const client of this.server.sockets.sockets.values()) {
+			const session = this.documentService.getClientSession(client.id);
+			if (session?.documentId !== documentId) continue;
+
+			this.cancelSocketAiRequest(client);
+			client.emit('system:error', {
+				code: 'DOCUMENT_DELETED',
+				documentId,
+				message: 'This document was deleted.',
+			});
+			this.documentService.removeClient(client.id);
+			delete client.data.documentWorkspaceId;
+			client.leave(documentId);
+		}
+	}
 	async onModuleDestroy() {
 		this.stopping = true;
 		for (const job of [...this.activeAiRequests.values()]) this.cancelSocketAiRequest(job.client);

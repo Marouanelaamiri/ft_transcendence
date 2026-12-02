@@ -116,6 +116,7 @@ export interface SystemErrorPayload {
 	| 'ACCESS_REVOKED'
 	| 'AUTH_EXPIRED'
 	| 'SYSTEM_ERROR'
+	| 'DOCUMENT_DELETED'
 	| 'AI_PROMPT_TOO_LARGE';
 	message: string;
 	timestamp?: string;

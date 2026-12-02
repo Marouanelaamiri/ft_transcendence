@@ -152,7 +152,9 @@ export class DocumentController {
 			throw new ForbiddenException("You cannot delete this document");
 		}
 
-		return this.documentService.deleteDocument(documentId);
+		const deleted = await this.documentService.deleteDocument(documentId);
+		this.documentGateway.handleDocumentDeleted(documentId);
+		return deleted;
 	}
 
 	// POST /documents
