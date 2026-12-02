@@ -11,6 +11,7 @@ import type {
   InvitationAction,
 } from "../types/workspaces.types";
 
+
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
