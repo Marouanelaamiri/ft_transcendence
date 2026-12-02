@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { AdminUser } from "../types/admin.types";
+import { API_BASE_URL } from "../../workspace/config/api";
+import defaultAvatar from "../../../assets/default-avatar.png";
 import {
   banUser,
   getUserById,
@@ -181,13 +183,30 @@ export default function AdminUsers() {
                 className="border-b border-[#29313D] last:border-b-0 hover:bg-[#151C24]"
               >
                 <td className="p-4">
-                  <p className="font-semibold text-[#C8D1E1]">{user.name}</p>
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={
+                        user.status !== "DELETED" && user.avatarUrl
+                          ? `${API_BASE_URL}/uploads/avatars/${user.avatarUrl}`
+                          : defaultAvatar
+                      }
+                      alt={user.name}
+                      className="size-10 shrink-0 rounded-full
+                 border border-[#354151] object-cover"
+                    />
 
-                  <p className="text-sm text-[#8B95A7]">
-                    {user.status === "DELETED"
-                      ? "Anonymized account"
-                      : user.email}
-                  </p>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#C8D1E1]">
+                        {user.name}
+                      </p>
+
+                      <p className="text-sm text-[#8B95A7]">
+                        {user.status === "DELETED"
+                          ? "Anonymized account"
+                          : user.email}
+                      </p>
+                    </div>
+                  </div>
                 </td>
 
                 <td className="p-4">
@@ -273,7 +292,7 @@ export default function AdminUsers() {
                   <div className="flex flex-col items-center justify-center gap-3">
                     <Users size={40} className="text-[#8B95A7]" />
                     <h3 className="font-medium text-[#C8D1E1]">
-                         No users found
+                      No users found
                     </h3>
 
                     <p className="text-sm text-[#8B95A7]">
