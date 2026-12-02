@@ -20,7 +20,7 @@ import { DocumentTypingDto } from './dto/document-typing.dto';
 // Runtime validation rules for AI prompt requests.
 import { AiPromptDto } from './dto/ai-prompt.dto';
 import { PermissionsService } from '../permissions/permissions.service';
-import { OnModuleDestroy, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { NotFoundException, OnModuleDestroy, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { WsException, OnGatewayInit } from '@nestjs/websockets';
 import { ModerationService, ModerationInputTooLargeError } from '../ai/moderation.service'
 import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
@@ -33,7 +33,7 @@ import {
 	SystemErrorPayload,
 	DocumentSaveStatusPayload,
 	SyncEditPayload,
-} from '../../../../shared/types/shared-websocket-types';
+} from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
 import { AiService } from '../ai/ai.service';
@@ -53,7 +53,12 @@ type PendingDocumentSave = LiveDocument & {
 	save?: Promise<void>;
 };
 
-type JoinSnapshot = { latest: LiveDocument | undefined, deleted?: boolean };
+type JoinSnapshot = {
+	latest: LiveDocument | undefined;
+	userId: string;
+	workspaceId?: string;
+	unavailable?: boolean;
+};
 
 type ActiveAiRequest = {
 	client: DocumentSocket;
@@ -202,15 +207,9 @@ export class DocumentGateway
 
 		const snapshot: JoinSnapshot = {
 			latest: this.liveDocuments.get(documentId) ?? this.pendingContents.get(documentId),
+			userId,
 		};
-		if (snapshot.deleted) {
-			client.emit('system:error', {
-				code: 'NOT_FOUND',
-				documentId,
-				message: 'Document unavailable.',
-			});
-			return;
-		}
+
 		let joins = this.joiningDocuments.get(documentId);
 		if (!joins) {
 			joins = new Set<JoinSnapshot>();
@@ -222,6 +221,7 @@ export class DocumentGateway
 			// 1. Make sure the document actually exists.
 			const currentDoc =
 				await this.documentService.getDocument(documentId);
+			snapshot.workspaceId = currentDoc.workspaceId;
 
 			const canRead =
 				await this.permissionsService.canReadWorkspace(
@@ -240,14 +240,13 @@ export class DocumentGateway
 			// The token may have expired while the permission checks were running.
 			this.wsJwtAuthGuard.assertAuthenticated(client);
 
-			if (!canRead) {
+			// Access or the document can disappear while the join checks are running.
+			if (snapshot.unavailable || !canRead) {
 				client.emit('system:error', {
-					code: 'UNAUTHORIZED',
-					message:
-						'You do not have permission to access this document.',
-					timestamp: new Date().toISOString(),
+					code: 'NOT_FOUND',
+					documentId,
+					message: 'Document unavailable.',
 				});
-
 				return;
 			}
 
@@ -311,14 +310,15 @@ export class DocumentGateway
 			if (this.stopping || !client.connected || this.joinAttempts.get(client) !== joinAttempt) {
 				return;
 			}
-			const message =
-				error instanceof Error
-					? error.message
-					: 'Error fetching document';
+			const unavailable = snapshot.unavailable || error instanceof NotFoundException;
+			if (!unavailable) {
+				console.error(`[Document join] Failed to open document ${documentId}:`, error);
+			}
 
 			client.emit('system:error', {
-				code: 'NOT_FOUND',
-				message,
+				code: unavailable ? 'NOT_FOUND' : 'SYSTEM_ERROR',
+				documentId,
+				message: unavailable ? 'Document unavailable.' : 'Could not open the document. Please try again.',
 				timestamp: new Date().toISOString(),
 			});
 		} finally {
@@ -831,13 +831,20 @@ export class DocumentGateway
 		return user.id === session.userId;
 	}
 
-	// WorkspaceService calls this immediately after a successful membership removal.
+	// MembershipService calls this after the membership removal commits.
 	revokeWorkspaceAccess(workspaceId: string, userId: string) {
+		// Mark matching pending joins so they can reply with a scoped error.
+		for (const joins of this.joiningDocuments.values()) {
+			for (const snapshot of joins) {
+				if (snapshot.userId === userId && snapshot.workspaceId === workspaceId) {
+					snapshot.unavailable = true;
+				}
+			}
+		}
+
 		const changedRooms = new Set<string>();
 		for (const client of this.server.sockets.sockets.values()) {
 			if (client.data.user?.id !== userId) continue;
-			// Also invalidate joins whose earlier membership lookup is still in flight.
-			this.joinAttempts.delete(client);
 			if (client.data.documentWorkspaceId !== workspaceId) continue;
 			this.cancelSocketAiRequest(client);
 			const documentId = this.documentService.removeClient(client.id);
@@ -861,7 +868,7 @@ export class DocumentGateway
 
 		// A join may already have read the document before deletion committed.
 		for (const snapshot of this.joiningDocuments.get(documentId) ?? []) {
-			snapshot.deleted = true;
+			snapshot.unavailable = true;
 			snapshot.latest = undefined;
 		}
 

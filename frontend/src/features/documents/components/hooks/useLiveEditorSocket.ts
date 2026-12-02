@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Socket } from 'socket.io-client';
-import { renameRecentDocument } from '../utils/recentDocuments';
+import { renameRecentDocument, forgetRecentDocument } from '../utils/recentDocuments';
 
 import {
 	AIStreamChunkPayload,
@@ -31,6 +32,7 @@ export function useLiveEditorSocket({
 	username,
 	onTitleChange,
 }: UseLiveEditorSocketProps) {
+	const navigate = useNavigate();
 	const [canEdit, setCanEdit] = useState<boolean>(false);
 	const canEditRef = useRef(false);
 	const [documentText, setDocumentText] = useState<string>('');
@@ -126,10 +128,9 @@ export function useLiveEditorSocket({
 		};
 
 		const handleDocumentSync = (payload: SyncEditPayload) => {
-			if (payload.documentId !== documentId) return;
+			if (payload.documentId !== documentId || accessRevokedRef.current) return;
 
 			if (payload.canEdit !== undefined) {
-				accessRevokedRef.current = false;
 				canEditRef.current = payload.canEdit;
 				setCanEdit(payload.canEdit);
 			}
@@ -230,8 +231,13 @@ export function useLiveEditorSocket({
 		const handleSystemError = (payload: SystemErrorPayload) => {
 			if (payload.documentId && payload.documentId !== documentId) return;
 			if (payload.requestId && payload.requestId !== activeAiRequestRef.current) return;
+			const documentUnavailable = payload.documentId === documentId
+				&& (payload.code === 'DOCUMENT_DELETED'
+					|| payload.code === 'ACCESS_REVOKED'
+					|| payload.code === 'NOT_FOUND');
+
 			// Stop showing the AI loading animation when a request fails.
-			if (payload.requestId || payload.code === 'AUTH_EXPIRED' || payload.code === 'ACCESS_REVOKED') {
+			if (payload.requestId || payload.code === 'AUTH_EXPIRED' || documentUnavailable) {
 				setInlinePreview(null);
 				setStreamingMode(null);
 				activeAiRequestRef.current = null;
@@ -239,7 +245,7 @@ export function useLiveEditorSocket({
 				inlineAccumulatorRef.current = '';
 			}
 
-			if (payload.code === 'ACCESS_REVOKED') {
+			if (documentUnavailable) {
 				accessRevokedRef.current = true;
 				canEditRef.current = false;
 				setCanEdit(false);
@@ -249,7 +255,12 @@ export function useLiveEditorSocket({
 				setRemoteCursors({});
 				setLockedBy(null);
 				setAiResponse('');
-				onTitleChange?.('Access removed');
+				onTitleChange?.('Document unavailable');
+
+				// Remove the stale shortcut and replace the unavailable editor URL.
+				if (userId) forgetRecentDocument(userId, documentId);
+				navigate('/workspace', { replace: true });
+				return;
 			}
 
 			// Display the error message to the user.
@@ -262,7 +273,6 @@ export function useLiveEditorSocket({
 				clearTimeout(alertTimeoutRef.current);
 			}
 
-			if (payload.code === 'ACCESS_REVOKED') return;
 			alertTimeoutRef.current = setTimeout(() => {
 				setSystemAlert(null);
 				alertTimeoutRef.current = null;
@@ -322,7 +332,7 @@ export function useLiveEditorSocket({
 				socket.emit('doc:leave', documentId);
 			}
 		};
-	}, [isConnected, socket, documentId, userId, username, onTitleChange]);
+	}, [isConnected, socket, documentId, userId, username, onTitleChange, navigate]);
 
 	const handleEditorChange = (newContent: string) => {
 		if (!canEdit || !isConnected || !socket) return;
