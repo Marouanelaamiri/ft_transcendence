@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Send, ChevronDown, CircleAlert, TriangleAlert } from "lucide-react";
+import {
+  Send,
+  ChevronDown,
+  CircleAlert,
+  TriangleAlert,
+  ShieldAlert,
+} from "lucide-react";
 import { Invitation, Role } from "../types/workspaces.types";
 import { inviteMember } from "../services/workspaceServices";
 
@@ -36,9 +42,9 @@ type porps = {
   inviteEmail: string;
   inviteRole: Role;
   inviteMessage: {
-  text: string;
-  type: "success" | "warning" | "error";
-} | null;
+    text: string;
+    type: "success" | "warning" | "error";
+  } | null;
   currentUserRole?: Role;
   onEmailChange: (email: string) => void;
   onRoleChange: (role: Role) => void;
@@ -111,10 +117,27 @@ export default function WorkspaceInvitations({
 
   if (!isAdmin) {
     return (
-      <section className="df-invitation">
-        <p className="df-invitation-empty">
-          Only workspace admins can manage invitations.
-        </p>
+      <section
+        className="flex min-h-[350px] flex-col items-center justify-center gap-4 rounded-xl border
+      border-[#26303D] bg-[#111820] px-6 py-12 text-center"
+      >
+        <div className="flex size-20 items-center justify-center rounded-full bg-[#A88AFF]/10">
+          <ShieldAlert size={18} className="text-[#A88AFF]" />
+        </div>
+
+        <h2 className="text-xl font-semibold text-[#F2F3F7]">
+          Restricted Access
+        </h2>
+
+        <div className="max-w-sm space-y-2">
+          <p className="text-sm text-[#8B95A7]">
+            Only workspace administrators can send and manage Invitations.
+          </p>
+
+          <p className="text-sm text-[#8B95A7]">
+            Contact you workspace administrator if you need to invite someone
+          </p>
+        </div>
       </section>
     );
   }
