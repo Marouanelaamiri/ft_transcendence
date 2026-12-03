@@ -5,7 +5,7 @@ import type { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload, } from
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { API_BASE_URL } from "../../../../workspace/config/api";
 import { useAuth } from "../../../../../context/AuthContext";
-
+import defaultAvatar from '../../../../../assets/default-avatar.png';
 interface EditorCanvasProps {
 	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
@@ -194,12 +194,22 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 			: user.avatarUrl;
 		const photo = filename
 			? `${API_BASE_URL}/uploads/avatars/${encodeURIComponent(filename)}`
-			: null;
+			: defaultAvatar;
 
 		return (
 			<div key={user.userId} className={avatarBubbleClass}>
 				{photo ? (
-					<img src={photo} alt="" className="block h-full w-full object-cover" />
+					<img
+						src={photo}
+						alt=""
+						className="block h-full w-full object-cover"
+						onError={(e) => {
+							const img = e.currentTarget;
+							if (img.getAttribute('src') !== defaultAvatar) {
+								img.src = defaultAvatar;
+							}
+						}}
+					/>
 				) : (
 					user.username.substring(0, 2).toUpperCase()
 				)}
