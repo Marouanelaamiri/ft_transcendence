@@ -63,7 +63,7 @@ export class MembershipService {
             membership.role === Role.ADMIN &&
             membership.user.status === UserStatus.ACTIVE
           ) {
-            const activeAdminCount = await this.prisma.membership.count({
+            const activeAdminCount = await tx.membership.count({
               where: {
                 workspaceId,
                 role: Role.ADMIN,
@@ -164,7 +164,7 @@ export class MembershipService {
           }
 
           if (membership.role === Role.ADMIN && role !== Role.ADMIN) {
-            const activeAdminCount = await this.prisma.membership.count({
+            const activeAdminCount = await tx.membership.count({
               where: {
                 workspaceId,
                 role: Role.ADMIN,
