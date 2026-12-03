@@ -36,7 +36,7 @@ import {
 	DocumentSaveStatusPayload,
 	SyncEditPayload,
 	InlineAiApplyAck,
-} from '../../../../shared-websocket-types';
+} from '../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
 import { AiService } from '../ai/ai.service';
@@ -98,7 +98,7 @@ type ActiveAiRequest = {
 export class DocumentGateway
 	implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, OnModuleDestroy {
 	@WebSocketServer()
-	server: DocumentServer | undefined;
+	server!: DocumentServer;
 
 	private stopping = false;
 	private expiryTimers = new Map<string, NodeJS.Timeout>();

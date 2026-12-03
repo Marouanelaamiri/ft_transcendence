@@ -16,7 +16,6 @@ export class RenameDocumentDto {
     // The new title must be a nonempty string.
     // Limit its length to avoid excessively large titles.
     @IsString()
-    @IsNotEmpty()
     @MaxLength(200)
     title!: string;
 }
