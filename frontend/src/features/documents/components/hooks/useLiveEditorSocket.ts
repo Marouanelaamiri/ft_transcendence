@@ -263,6 +263,7 @@ export function useLiveEditorSocket({
 			}
 
 			if (documentUnavailable) {
+				setReadyDocumentKey(null);
 				accessRevokedRef.current = true;
 				confirmedDocumentRef.current = null;
 				pendingLocalEditsRef.current.clear();
