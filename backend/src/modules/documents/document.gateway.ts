@@ -98,7 +98,7 @@ type ActiveAiRequest = {
 export class DocumentGateway
 	implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, OnModuleDestroy {
 	@WebSocketServer()
-	server: DocumentServer;
+	server!: DocumentServer;
 
 	private stopping = false;
 	private expiryTimers = new Map<string, NodeJS.Timeout>();
@@ -115,6 +115,8 @@ export class DocumentGateway
 	private joiningDocuments = new Map<string, Set<JoinSnapshot>>();
 	// Only the newest join attempt for a connected socket may complete.
 	private joinAttempts = new WeakMap<DocumentSocket, symbol>();
+	private nextEditOrder = 0;
+	private readonly lastAcceptedEdit = new WeakMap<object, number>();
 
 	constructor(
 		private readonly documentService: DocumentService,
@@ -439,6 +441,7 @@ export class DocumentGateway
 			});
 			return { ok: false };
 		}
+		const editOrder = ++this.nextEditOrder;
 
 		// 3. Check workspace/document permissions
 		const canEdit = await this.permissionsService.canEditDocument(
@@ -460,7 +463,11 @@ export class DocumentGateway
 
 		const current = this.liveDocuments.get(documentId);
 		if (!current) return { ok: false };
-
+		// 4. Compare and accept in one turn. Autosave may still be writing an older version.
+		if (editOrder < (this.lastAcceptedEdit.get(session) ?? 0)) {
+			return { ok: false };
+		}
+		this.lastAcceptedEdit.set(session, editOrder);
 		// Assign the version when the gateway accepts the edit, before autosave.
 		const sync = this.acceptDocumentText(
 			documentId,
@@ -489,6 +496,7 @@ export class DocumentGateway
 		}
 
 		const canEdit = await this.permissionsService.canEditDocument(session.userId, documentId);
+		
 		if (!canEdit || !this.isCurrentDocumentSession(client, session)) {
 			return { ok: false, reason: 'unavailable' };
 		}
