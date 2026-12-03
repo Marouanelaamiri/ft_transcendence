@@ -208,6 +208,7 @@ export class DocumentGateway
 		const {
 			id: userId,
 			name: username,
+			avatarUrl,
 		} = this.wsJwtAuthGuard.assertAuthenticated(client);
 
 		const snapshot: JoinSnapshot = {
@@ -275,6 +276,8 @@ export class DocumentGateway
 				{
 					userId,
 					username,
+					avatarUrl: avatarUrl ?? undefined,
+
 				},
 			);
 
@@ -496,7 +499,7 @@ export class DocumentGateway
 		}
 
 		const canEdit = await this.permissionsService.canEditDocument(session.userId, documentId);
-		
+
 		if (!canEdit || !this.isCurrentDocumentSession(client, session)) {
 			return { ok: false, reason: 'unavailable' };
 		}
