@@ -10,6 +10,7 @@ export type SocketUser = {
   name: string;
   sid: string;
   expiresAt: number;
+  avatarUrl: string | null;
 };
 
 type VerifiedIdentity = {
@@ -39,7 +40,7 @@ export class WsJwtAuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true },
+      select: { id: true, name: true, avatarUrl: true },
     });
 
     if (!user || expiresAt <= Date.now()) {
@@ -48,7 +49,7 @@ export class WsJwtAuthGuard implements CanActivate {
 
     // Keep sid on the server-side socket so logout can close this login's
     // sockets without closing other sessions belonging to the same user.
-    const identity: SocketUser = { id: user.id, name: user.name, sid, expiresAt };
+    const identity: SocketUser = { id: user.id, name: user.name, sid, expiresAt, avatarUrl: user.avatarUrl };
     client.data.user = identity;
     return identity;
   }

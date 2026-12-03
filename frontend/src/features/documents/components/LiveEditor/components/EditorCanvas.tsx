@@ -44,7 +44,7 @@ const topHeaderClass = ['box-border flex h-14 shrink-0 items-center justify-betw
 const breadcrumbClass = 'flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-[#94a0b2]';
 const documentTitleClass = 'min-w-0 truncate font-semibold text-[#eef1f6]';
 const headerRightClass = 'flex shrink-0 items-center gap-2';
-const avatarGroupClass ='flex max-w-[min(88px,18vw)] items-center gap-1.5 overflow-hidden max-[480px]:hidden';
+const avatarGroupClass = 'flex max-w-[min(88px,18vw)] items-center gap-1.5 overflow-hidden max-[480px]:hidden';
 const onlineCountClass = 'whitespace-nowrap text-[10px] font-semibold text-[#94a0b2]';
 const avatarBubbleClass = ['flex size-[26px] shrink-0 items-center justify-center overflow-hidden', 'rounded-full border-2 border-[#0d1117] bg-[#ffe8d4] text-[11px] font-bold text-[#854e2b]', 'shadow-[0_1px_3px_rgba(0,0,0,0.2)]',].join(' ');
 const menuSurfaceClass = 'rounded-[10px] border border-[#2a323d] bg-[#111820]/[0.98] py-1.5 shadow-[0_16px_48px_-8px_rgba(0,0,0,0.4)]';
@@ -188,9 +188,24 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		setSubmenuVisible(false);
 	};
 	const { user: currentUser } = useAuth();
-	const avatarImageUrl = currentUser?.avatarUrl
-		? `${API_BASE_URL}/uploads/avatars/${currentUser.avatarUrl}`
-		: null;
+	const avatarBubbles = activeUsers.map((user) => {
+		const filename = user.userId === currentUser?.id
+			? currentUser?.avatarUrl
+			: user.avatarUrl;
+		const photo = filename
+			? `${API_BASE_URL}/uploads/avatars/${encodeURIComponent(filename)}`
+			: null;
+
+		return (
+			<div key={user.userId} className={avatarBubbleClass}>
+				{photo ? (
+					<img src={photo} alt="" className="block h-full w-full object-cover" />
+				) : (
+					user.username.substring(0, 2).toUpperCase()
+				)}
+			</div>
+		);
+	});
 	return (
 		<main className={mainAreaClass}>
 			<header className={topHeaderClass}>
@@ -212,25 +227,10 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				</div>
 
 				<div className={headerRightClass}>
-					<div className={avatarGroupClass}>
-						{activeUsers.map((user) => {
-							const photo = user.userId === currentUser?.id ? avatarImageUrl : null;
-
-							return (
-								<div
-									key={user.userId}
-									className={avatarBubbleClass}
-								>
-									{photo ? (
-										<img src={photo} alt="" className="block h-full w-full object-cover" />
-									) : (
-										user.username.substring(0, 2).toUpperCase()
-									)}
-								</div>
-							);
-						})}
-					</div>
-					{activeUsers.length > 0 && <span className={onlineCountClass}>{activeUsers.length} online</span>}
+					<div className={avatarGroupClass}>{avatarBubbles}</div>
+					{activeUsers.length > 0 && (
+						<span className={onlineCountClass}>{activeUsers.length} online</span>
+					)}
 					{!isAiSidebarVisible && onToggleAiSidebar && (
 						<button type="button" className={panelToggleClass}
 							onClick={onToggleAiSidebar} aria-label="Show AI sidebar" title="Show AI sidebar"
@@ -311,40 +311,42 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 			</div>
 
 
-			{contextMenu?.visible && (
-				<div ref={contextMenuRef} className={contextMenuClass}>
-					<div className={menuHeadingClass}>
-						Ask AI Copilot
-					</div>
-					<button onClick={() => handleActionClick('summarize')} className={contextItemClass}>
-						<span>📝</span> Summarize
-					</button>
-					<button onClick={() => handleActionClick('rewrite')} className={contextItemClass}>
-						<span>✍️</span> Correct Grammar
-					</button>
-
-					<div>
-						<button
-							type="button"
-							className={contextItemClass}
-							aria-expanded={submenuVisible}
-							onClick={() => setSubmenuVisible(open => !open)}
-						>
-							<span aria-hidden="true">🌐</span> Translate to...
-							<span className={submenuArrowClass} aria-hidden="true">
-								{submenuVisible ? '▾' : '▸'}
-							</span>
+			{
+				contextMenu?.visible && (
+					<div ref={contextMenuRef} className={contextMenuClass}>
+						<div className={menuHeadingClass}>
+							Ask AI Copilot
+						</div>
+						<button onClick={() => handleActionClick('summarize')} className={contextItemClass}>
+							<span>📝</span> Summarize
 						</button>
-						{submenuVisible && (
-							<div className={submenuClass}>
-								<button onClick={() => handleActionClick('translate', 'EN')} className={contextItemClass}>🇬🇧 English</button>
-								<button onClick={() => handleActionClick('translate', 'FR')} className={contextItemClass}>🇫🇷 French</button>
-								<button onClick={() => handleActionClick('translate', 'AR')} className={contextItemClass}>🇸🇦 Arabic</button>
-							</div>
-						)}
+						<button onClick={() => handleActionClick('rewrite')} className={contextItemClass}>
+							<span>✍️</span> Correct Grammar
+						</button>
+
+						<div>
+							<button
+								type="button"
+								className={contextItemClass}
+								aria-expanded={submenuVisible}
+								onClick={() => setSubmenuVisible(open => !open)}
+							>
+								<span aria-hidden="true">🌐</span> Translate to...
+								<span className={submenuArrowClass} aria-hidden="true">
+									{submenuVisible ? '▾' : '▸'}
+								</span>
+							</button>
+							{submenuVisible && (
+								<div className={submenuClass}>
+									<button onClick={() => handleActionClick('translate', 'EN')} className={contextItemClass}>🇬🇧 English</button>
+									<button onClick={() => handleActionClick('translate', 'FR')} className={contextItemClass}>🇫🇷 French</button>
+									<button onClick={() => handleActionClick('translate', 'AR')} className={contextItemClass}>🇸🇦 Arabic</button>
+								</div>
+							)}
+						</div>
 					</div>
-				</div>
-			)}
-		</main>
+				)
+			}
+		</main >
 	);
 };
