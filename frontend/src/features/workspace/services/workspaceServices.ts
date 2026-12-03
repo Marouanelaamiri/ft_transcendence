@@ -9,7 +9,9 @@ import type {
   InvitationPreview,
   InvitationActionResponse,
   InvitationAction,
+  InvitationResponse,
 } from "../types/workspaces.types";
+
 
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -97,8 +99,8 @@ export async function inviteMember(
   workspaceId: string,
   email: string,
   role: Role
-): Promise<Invitation> {
-  return api<Invitation>(`/workspace/${workspaceId}/invitations`, {
+): Promise<InvitationResponse> {
+  return api<InvitationResponse>(`/workspace/${workspaceId}/invitations`, {
     method: "POST",
     body: JSON.stringify({ email, role }),
   });
