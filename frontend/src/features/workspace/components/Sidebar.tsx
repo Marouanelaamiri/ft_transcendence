@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../../context/AuthContext";
-import { useState, useSyncExternalStore, useEffect, } from "react";
+import { useState, useSyncExternalStore, useEffect } from "react";
 import {
 	forgetRecentDocument,
 	getRecentDocumentsSnapshot,
@@ -25,7 +25,7 @@ import defaultAvatar from "../../../assets/default-avatar.png";
 import ConfirmActionModal from "../../../components/ConfirmActionModal";
 import { useNotifications } from "../../notifications/context/NotificationsContext";
 import { useChatInbox } from "../../chat/context/ChatInboxContext";
-
+import { renameRecentDocument } from "../../documents/components/utils/recentDocuments";
 type SidebarProps = {
 	title: string;
 	isSidebarOpen: boolean;
@@ -70,7 +70,13 @@ export default function Sidebar({
 	//added by malaamir
 	const { pathname } = useLocation();
 	const userId = user?.id;
+	const [recentRefresh, setRecentRefresh] = useState(0);
 
+	useEffect(() => {
+		const refreshRecent = () => setRecentRefresh((count) => count + 1);
+		window.addEventListener('focus', refreshRecent);
+		return () => window.removeEventListener('focus', refreshRecent);
+	}, []);
 	useEffect(() => {
 		if (!userId) return;
 
@@ -78,21 +84,33 @@ export default function Sidebar({
 		const { signal } = controller;
 		const entries = parseRecentDocuments(getRecentDocumentsSnapshot(userId));
 
-		for (const { id } of entries) {
+		for (const { id, title: cachedTitle } of entries) {
 			void fetch(`/api/documents/${encodeURIComponent(id)}`, {
-				credentials: "include",
-				cache: "no-store",
+				credentials: 'include',
+				cache: 'no-store',
 				signal,
-			}).then(({ status }) => {
-				if (!signal.aborted && (status === 404 || status === 403)) {
+			}).then(async (response) => {
+				if (signal.aborted) return;
+				if (response.status === 403 || response.status === 404) {
 					forgetRecentDocument(userId, id);
+					return;
+				}
+				if (!response.ok) return;
+
+				const document = await response.json();
+				if (signal.aborted || typeof document?.title !== 'string') return;
+
+				const current = parseRecentDocuments(getRecentDocumentsSnapshot(userId))
+					.find((entry) => entry.id === id);
+				if (current?.title === cachedTitle) {
+					renameRecentDocument(userId, { id, title: document.title });
 				}
 			}).catch(() => {
 			});
 		}
 
 		return () => controller.abort();
-	}, [pathname, userId]);
+	}, [pathname, userId, recentRefresh]);
 	//end
 
 	const isSuperAdmin =
@@ -354,37 +372,37 @@ export default function Sidebar({
 
 							<div className="my-1 border-t border-[#26303D]" />
 
-              {/* Logout */}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setIsAccountMenuOpen(false);
-                  setShowLogoutModal(true);
-                }}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-red-400 transition hover:bg-red-500/10"
-              >
-                <LogOut size={18} />
-                <span>Logout</span>
-              </button>
-            </div>
-          )}
-        </div>
-      
-        {/* END */}
-            </aside>
+							{/* Logout */}
+							<button
+								type="button"
+								role="menuitem"
+								onClick={() => {
+									setIsAccountMenuOpen(false);
+									setShowLogoutModal(true);
+								}}
+								className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-red-400 transition hover:bg-red-500/10"
+							>
+								<LogOut size={18} />
+								<span>Logout</span>
+							</button>
+						</div>
+					)}
+				</div>
 
-      {/* LOGOUT CONFIRMATION */}
-      {showLogoutModal && (
-        <ConfirmActionModal
-          title="Logout"
-          message="Are you sure you want to logout? You will need to sign in again to access your account."
-          confirmText="Logout"
-          icon={<LogOut size={26} />}
-          onCancel={() => setShowLogoutModal(false)}
-          onConfirm={handleLogout}
-        />
-      )}
-    </>
-  );
+				{/* END */}
+			</aside>
+
+			{/* LOGOUT CONFIRMATION */}
+			{showLogoutModal && (
+				<ConfirmActionModal
+					title="Logout"
+					message="Are you sure you want to logout? You will need to sign in again to access your account."
+					confirmText="Logout"
+					icon={<LogOut size={26} />}
+					onCancel={() => setShowLogoutModal(false)}
+					onConfirm={handleLogout}
+				/>
+			)}
+		</>
+	);
 }

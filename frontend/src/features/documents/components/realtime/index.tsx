@@ -45,6 +45,7 @@ export default function LiveEditor() {
 		lockedBy,
 		remoteCursors,
 		sendCursorPosition,
+		failedDraft,
 		updateDocumentTitle,
 	} = useLiveEditorSocket({
 		
@@ -54,6 +55,7 @@ export default function LiveEditor() {
 		userId: activeUserId,
 		username: activeUsername,
 		onTitleChange: setTitle,
+
 	});
 
 	// Combine UI state update with network broadcast
@@ -184,6 +186,7 @@ export default function LiveEditor() {
 				onContextAction={sendContextAction}
 				workspaceName={workspaceName}
 				isInlineAiStreaming={isInlineAiStreaming}
+				failedDraft={failedDraft}
 			/>
 			<AiAssistant
 				isVisible={isAiSidebarVisible}
