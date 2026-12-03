@@ -445,9 +445,6 @@ export class DocumentGateway
 			return { ok: false };
 		}
 		const editOrder = ++this.nextEditOrder;
-		if (changes.text.join('\n') === 'A wins') {
-			await new Promise<void>((resolve) => setTimeout(resolve, 3500));
-		}
 		// 3. Check workspace/document permissions
 		const canEdit = await this.permissionsService.canEditDocument(
 			session.userId,
