@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileText, Plus } from "lucide-react";
 import { exportDocument, type ExportFormat } from "./exportDocument";
-
+import Button from '../../../components/ui/Button';
 import {
 	listDocuments,
 	createDocument,
@@ -76,7 +76,7 @@ export default function WorkspaceDocuments({
 
 		navigate(`/workspace/document/${documentId}`);
 	}
-	
+
 	async function handleCreate(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 
@@ -150,14 +150,15 @@ export default function WorkspaceDocuments({
 						required
 					/>
 
-					<button
-						className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#7649FF] bg-[#6840EE] px-4 py-2.5 text-sm font-semibold text-white hover:enabled:bg-[#7649FF] disabled:cursor-not-allowed disabled:opacity-50"
+					<Button
+						variant="docflow"
 						type="submit"
 						disabled={creating || !title.trim()}
+						className="shrink-0 whitespace-nowrap"
 					>
 						<Plus size={16} />
-						{creating ? "Creating..." : "New Document"}
-					</button>
+						{creating ? 'Creating...' : 'New Document'}
+					</Button>
 				</form>
 			)}
 

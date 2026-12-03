@@ -287,9 +287,9 @@ export default function Sidebar({
 											onClick={onClose}
 											title={document.title}
 											className={({ isActive }) =>
-												`flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${isActive
-													? "bg-[#2B2358] text-[#F0EAFF]"
-													: "text-[#C8D1E1] hover:bg-[#1E2734]"
+												`flex items-center gap-2 rounded-lg bg-transparent border  px-3 py-2 text-sm ${isActive
+													? 'border-[#7649FF] text-white'
+													: 'border-transparent text-[#C8D1E1] hover:border-[#7649FF] hover:text-white'
 												}`
 											}
 										>
