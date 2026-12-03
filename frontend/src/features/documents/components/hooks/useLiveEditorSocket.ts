@@ -69,8 +69,12 @@ export function useLiveEditorSocket({
 		message: string;
 	} | null>(null);
 
+	const documentKey = JSON.stringify([documentId, userId]);
+	const [readyDocumentKey, setReadyDocumentKey] = useState<string | null>(null);
+
 	// Clear the previous document's state when the document or account changes.
 	useEffect(() => {
+		setReadyDocumentKey(null);
 		canEditRef.current = false;
 		setCanEdit(false);
 
@@ -171,7 +175,7 @@ export function useLiveEditorSocket({
 				const end = textarea?.selectionEnd ?? 0;
 
 				setDocumentText(nextText);
-
+				if (payload.canEdit !== undefined) setReadyDocumentKey(documentKey);
 				if (textarea) {
 					requestAnimationFrame(() => {
 						textarea.selectionStart = start;
@@ -496,6 +500,7 @@ export function useLiveEditorSocket({
 	};
 
 	return {
+		isDocumentReady: readyDocumentKey === documentKey,
 		documentText: inlinePreview ?? documentText,
 		saveStatus: failedEdit
 			? { documentId, status: 'error' as const, message: failedEdit.message }
