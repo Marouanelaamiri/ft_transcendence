@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { Role, ActivityType, UserStatus } from "@prisma/client";
 import { PrismaService } from "../../../../prisma/prisma.service";
 import { DocumentGateway } from "../../documents/document.gateway";
@@ -9,6 +13,19 @@ export class WorkspaceService {
     private readonly prisma: PrismaService,
     private readonly documentGateway: DocumentGateway,
   ) {}
+
+  async checkActivity(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        status: true,
+      },
+    });
+
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      throw new ForbiddenException("Account access denied");
+    }
+  }
 
   async getWorkspace(id: string) {
     const workspace = await this.prisma.workspace.findUnique({
@@ -66,6 +83,7 @@ export class WorkspaceService {
   }
 
   async getWorkspaces(userId: string) {
+    await this.checkActivity(userId);
     const workspaces = await this.prisma.workspace.findMany({
       where: {
         memberships: {
@@ -107,7 +125,7 @@ export class WorkspaceService {
       const currentMember = workspace.memberships.find(
         (membership) => membership.userId === userId,
       );
-      const memberAvatars = workspace.memberships.slice(0, 3).map((member)=> ({
+      const memberAvatars = workspace.memberships.slice(0, 3).map((member) => ({
         id: member.user.id,
         name: member.user.name,
         avatarUrl: member.user.avatarUrl,
@@ -138,6 +156,7 @@ export class WorkspaceService {
     icon: string | undefined,
     userId: string,
   ) {
+    await this.checkActivity(userId);
     return this.prisma.$transaction(async (tx) => {
       const workspace = await tx.workspace.create({
         data: {

@@ -1,5 +1,8 @@
 import { Injectable } from "@nestjs/common";
+import { text } from "node:stream/consumers";
+import { from } from "node:stream/iter";
 import * as nodemailer from "nodemailer";
+import { Subject } from "rxjs";
 
 @Injectable()
 export class MailService {
@@ -72,5 +75,54 @@ If you did not create this account, ignore this email.`,
     });
 
     console.log("Email verification sent:", info.messageId);
+  }
+
+  async sendWorkspaceInvitationEmail(email: string, invitationLink: string){
+    const info = await this.transporter.sendMail({
+        from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
+      to: email,
+      subject: "You've been invited to Docflow workspace",
+      text: `You've been invited to join a workspace on Docflow.
+      
+      Open this link to view your invitations: ${invitationLink}
+      
+      this invitation expires in 24 hours.
+      
+      if you were not expecting this invitation, ignore this email.`,
+       html: `
+      <div style="font-family: Arial, sans-serif;
+                  max-width: 520px;
+                  margin: auto;
+                  padding: 30px;
+                  color: #192029;">
+
+        <h2>You're invited to DocFlow!</h2>
+
+        <p>
+          You've been invited to join a workspace
+          and collaborate with your team.
+        </p>
+
+        <a href="${invitationLink}"
+           style="display: inline-block;
+                  padding: 14px 24px;
+                  background: #7048ff;
+                  color: white;
+                  text-decoration: none;
+                  border-radius: 8px;">
+          View invitation
+        </a>
+
+        <p>This invitation expires in 24 hours.</p>
+
+        <p>
+          If you were not expecting this invitation,
+          ignore this email.
+        </p>
+
+      </div>
+    `,
+  });
+    
   }
 }
