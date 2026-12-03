@@ -245,7 +245,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				<article className={canvasWrapperClass}>
 					<div className="mb-[18px] grid min-w-0 grid-cols-[minmax(0,1fr)]">
 						<div aria-hidden="true" className={titleMirrorClass}>
-							{title || 'Untitled Page'}{'\u200b'}
+							{title || 'Untitled'}{'\u200b'}
 						</div>
 						<textarea
 							aria-label="Document title"
@@ -253,7 +253,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							value={title}
 							onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
 							onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault(); }}
-							placeholder="Untitled Page"
+							placeholder="Untitled"
 							readOnly={!canEdit || !isConnected}
 							className={titleTextareaClass}
 						/>
