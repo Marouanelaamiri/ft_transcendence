@@ -1,89 +1,82 @@
-import { useEffect, useState, type FormEvent} from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileText, Plus } from "lucide-react";
 import { exportDocument, type ExportFormat } from "./exportDocument";
 
-// [START] malaamir — document API dependencies
 import {
 	listDocuments,
 	createDocument,
 	type DocumentSummary,
 } from "./api/documents.api";
-// [END] malaamir — document API dependencies
 
 
 type Props = {
-	// [START] malaamir — inputs for listing and creating documents
 	workspaceId: string;
 	role?: "ADMIN" | "EDITOR" | "VIEWER";
-	// [END] malaamir — inputs for listing and creating documents
 
 	/// [START] iaskour added by to triggle the update on the workspace details when the documents change
 	onDocumentsChange?: () => void;
 	/// [END] end of my changes
 };
 
-/// [START] change from this
-// export default function WorkspaceDocuments({ workspaceId, role }: Props) {
-// to this
+
 export default function WorkspaceDocuments({
 	workspaceId,
 	role,
 	onDocumentsChange,
 }: Props) {
-	// [START] malaamir — navigation and document list/form state
 	const navigate = useNavigate();
 	const [documents, setDocuments] = useState<DocumentSummary[]>([]);
 	const [title, setTitle] = useState("");
 	const [loading, setLoading] = useState(true);
 	const [creating, setCreating] = useState(false);
-	// [END] malaamir — navigation and document list/form state
 	const [error, setError] = useState("");
 
 	/// [START] added by askour for export feature
 	const [exportingId, setExportingId] = useState<string | null>(null);
 	/// [END] end of my changes
-
-	// [START] malaamir — create permission and workspace document loading
 	const canCreate = role === "ADMIN" || role === "EDITOR";
 
 	// Load documents for the selected workspace.
 	useEffect(() => {
 		let active = true;
+		let latestRequest = 0;
+		let hasLoaded = false;
 
 		setLoading(true);
 		setDocuments([]);
-		setError("");
+		setError('');
 
-		listDocuments(workspaceId)
-			.then((result) => {
-				if (active) setDocuments(result);
-			})
-			.catch((err: unknown) => {
-				if (active) {
-					setError(
-						err instanceof Error ? err.message : "Failed to load documents",
-					);
+		async function refreshDocuments() {
+			const requestId = ++latestRequest;
+			try {
+				const result = await listDocuments(workspaceId);
+				if (!active || requestId !== latestRequest) return;
+				if (!hasLoaded) setError('');
+				hasLoaded = true;
+				setDocuments(result);
+			} catch (err) {
+				if (active && requestId === latestRequest && !hasLoaded) {
+					setError(err instanceof Error ? err.message : 'Failed to load documents');
 				}
-			})
-			.finally(() => {
-				if (active) setLoading(false);
-			});
+			} finally {
+				if (active && requestId === latestRequest) setLoading(false);
+			}
+		}
 
+		void refreshDocuments();
+		window.addEventListener('focus', refreshDocuments);
 		return () => {
 			active = false;
+			window.removeEventListener('focus', refreshDocuments);
 		};
 	}, [workspaceId]);
-	// [END] malaamir — create permission and workspace document loading
 
-	// [START] malaamir — open the selected document in LiveEditor
 	function openDocument(documentId: string) {
 
 		navigate(`/workspace/document/${documentId}`);
 	}
-	// [END] malaamir — open the selected document in LiveEditor
-
-	// [START] malaamir — validate and submit the new document
+	
 	async function handleCreate(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 
@@ -95,14 +88,10 @@ export default function WorkspaceDocuments({
 
 		try {
 			const document = await createDocument(workspaceId, name);
-			// [END] malaamir — validate and submit the new document
 
 			///[START] iaskour, am try to notify workspace details that a document was create
 			onDocumentsChange?.();
 			//[END] end of my changes
-
-			// [START] malaamir — open the new document and handle the create result
-			// Open the new document directly in LiveEditor.
 			openDocument(document.id);
 		} catch (err) {
 			setError(
@@ -112,8 +101,6 @@ export default function WorkspaceDocuments({
 			setCreating(false);
 		}
 	}
-	// [END] malaamir — open the new document and handle the create result
-
 	/// [START] added by askour for export feature
 	async function handleExport(documentId: string, format: ExportFormat) {
 		if (exportingId) return; // Prevent multiple exports at the same time
@@ -134,7 +121,6 @@ export default function WorkspaceDocuments({
 
 	return (
 		<section aria-labelledby="workspace-documents-heading" className="min-w-0">
-			{/* [START] malaamir — document count and creation form */}
 			<div className="mb-5">
 				<div>
 					<h2 id="workspace-documents-heading" className="flex items-center gap-2 text-lg font-semibold text-[#F2F3F7]">
@@ -175,15 +161,12 @@ export default function WorkspaceDocuments({
 				</form>
 			)}
 
-			{/* [END] malaamir — document count and creation form */}
-
 			{error && (
 				<p className="mb-4 rounded-lg border border-[#6E3340] bg-[#321D28] px-4 py-3 text-sm text-[#FFB0BC]" role="alert">
 					{error}
 				</p>
 			)}
 
-			{/* [START] malaamir — loading and empty states, then the document table */}
 			{loading ? (
 				<p className="text-sm text-[#9CAABD]" role="status">Loading documents...</p>
 			) : documents.length === 0 ? (
@@ -192,7 +175,6 @@ export default function WorkspaceDocuments({
 				</p>
 			) : (
 				<div className="overflow-x-auto rounded-xl border border-[#354151]">
-					{/* Keep the table scrollable on narrow screens. */}
 					<table className="w-full min-w-[420px] table-fixed border-collapse text-left text-sm">
 						<thead className="bg-[#121A23] text-[#C8D1E1] [&_th]:px-4 [&_th]:py-3 [&_th]:font-medium">
 							<tr>
@@ -203,9 +185,7 @@ export default function WorkspaceDocuments({
 						</thead>
 
 						<tbody className="[&_td]:border-t [&_td]:border-[#26303D] [&_td]:px-4 [&_td]:py-3 [&_td]:align-middle">
-							{/* [END] malaamir — loading and empty states, then the document table */}
 							{documents.map((document) => (
-								// [START] malaamir — clickable document row, title, date, and Open button
 								<tr
 									key={document.id}
 									className="cursor-pointer hover:bg-[#192029]"
@@ -236,8 +216,6 @@ export default function WorkspaceDocuments({
 											>
 												Open
 											</button>
-
-											{/* [END] malaamir — clickable document row, title, date, and Open button */}
 
 											{/* [START] added by askour for export feature */}
 											<select

@@ -32,6 +32,7 @@ interface EditorCanvasProps {
 	) => void;
 	remoteCursors: Record<string, SyncCursorPayload>;
 	sendCursorPosition: (position: number, currentText?: string) => void;
+	failedDraft?: string | null;
 }
 // prop classes
 const titleTextClass = ['col-start-1 row-start-1 box-border w-full min-w-0 border-0 p-0', 'text-[34px] font-bold leading-[1.2] tracking-[-0.5px]', 'whitespace-pre-wrap [font-family:inherit] [overflow-wrap:anywhere]',].join(' ');
@@ -57,6 +58,7 @@ const contextMenuClass = [menuSurfaceClass, 'fixed left-0 top-0 z-[100] w-[210px
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	saveStatus,
+	failedDraft = null,
 	isDocumentSidebarVisible = true,
 	isAiSidebarVisible = true,
 	onToggleDocumentSidebar,
@@ -75,6 +77,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	onContextAction,
 	remoteCursors,
 	sendCursorPosition,
+
 
 }) => {
 	const [contextMenu, setContextMenu] = useState<{
@@ -288,7 +291,17 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							</div>
 						)}
 					</div>
-
+					{failedDraft !== null && (
+						<label className="mb-4 block rounded border border-[#ff777c] p-3">
+							Unsaved draft. Copy it before refreshing.
+							<textarea
+								readOnly
+								value={failedDraft}
+								rows={4}
+								className="mt-2 block w-full rounded bg-[#0D1117] p-2"
+							/>
+						</label>
+					)}
 					<div className="relative min-h-[400px] w-full">
 						{Object.entries(cursorCoords).map(([id, cursor]) => (
 							<div

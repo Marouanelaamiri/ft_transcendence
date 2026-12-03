@@ -396,8 +396,8 @@ export function useLiveEditorSocket({
 					content: newContent,
 					version: result.version,
 				};
+				if (isLatest) setDocumentText(newContent);
 			}
-			if (isLatest) setDocumentText(newContent);
 		});
 	};
 

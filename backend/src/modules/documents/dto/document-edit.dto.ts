@@ -69,13 +69,7 @@ export class DocumentEditDto {
     @IsNotEmpty()
     @MaxLength(128)
     documentId!: string;
-
-    // TEMPORARY: Required for compatibility with the frontend.
-    //
-    // The gateway already uses the user ID from the
-    // server-side socket session for authorization.
-    //
-    // Never trust this client-provided value as proof of identity.
+	
     @IsString()
     @IsNotEmpty()
     @MaxLength(128)

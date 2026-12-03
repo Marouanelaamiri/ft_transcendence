@@ -67,7 +67,15 @@ const server = http.createServer(async (request, response) => {
 				error: `Text exceeds ${MAX_TEXT_LENGTH} characters.`,
 			});
 		}
+		const tokenCount = classifyToxicity.tokenizer.encode(text, {
+			add_special_tokens: true,
+		}).length;
 
+		if (tokenCount > 512) {
+			return sendJson(response, 413, {
+				error: 'Text is too long to moderate. Shorten it and try again.',
+			});
+		}
 		const categoryScores = await classifyToxicity(text, {
 			top_k: null,
 		});

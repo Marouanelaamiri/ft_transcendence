@@ -465,7 +465,6 @@ export class DocumentGateway
 			});
 			return { ok: false };
 		}
-
 		const current = this.liveDocuments.get(documentId);
 		if (!current) return { ok: false };
 		// 4. Compare and accept in one turn. Autosave may still be writing an older version.
