@@ -7,6 +7,6 @@ import {
 export class SuspendWorkspaceDto {
     @IsString()
     @IsNotEmpty()
-    @MaxLength(500)
+    @MaxLength(50)
     reason!: string;
 }
