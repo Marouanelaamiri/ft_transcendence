@@ -30,10 +30,10 @@ services:
     depends_on:
       - database
     volumes:
-      - ./backend:/app
+      - ./backend:/app/backend
       - ./shared:/app/shared:ro
-      - /app/node_modules
-      - avatars_data:/app/uploads/avatars
+      - /app/backend/node_modules
+      - avatars_data:/app/backend/uploads/avatars
 
   frontend:
     build:

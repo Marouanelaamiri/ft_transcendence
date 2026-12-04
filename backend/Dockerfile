@@ -1,5 +1,5 @@
 FROM node:20-alpine
-WORKDIR /app
+WORKDIR /app/backend
 
 # Installs OpenSSL during the Docker build, prisma error
 # RUN apk add --no-cache openssl
@@ -12,9 +12,10 @@ RUN npm install
 
 # 3. Copy the rest of the backend code
 COPY backend/ ./
+COPY shared/ ../shared/
 
 RUN npx prisma generate
 
 #CMD ["npm", "run", "start:dev"]
 
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run start:dev"]
+CMD ["sh", "-c", "npx prisma db push --skip-generate && npm run start:dev"]
