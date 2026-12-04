@@ -16,6 +16,8 @@ type User = {
   twoFactorEnabled: boolean;
   globalRole: "SUPER_ADMIN" | "USER";
   status: "ACTIVE" | "BANNED" | "DELETED";
+  banReason: string | null;
+  bannedAt: string | null;
 };
 
 type AuthState = {

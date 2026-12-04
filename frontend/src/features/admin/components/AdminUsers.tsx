@@ -359,11 +359,16 @@ export default function AdminUsers() {
               onChange={(e) => setBanReason(e.target.value)}
               placeholder="Enter the ban reason..."
               rows={4}
+              maxLength={50}
               disabled={isBanning}
               className="w-full rounded-lg border border-[#29313D]
           bg-[#0D1117] p-3 text-sm text-[#C8D1E1]
           outline-none focus:border-[#A88AFF]"
             />
+
+            <p className="mt-1 text-right text-xs text-[#8B95A7]">
+              {banReason.length}/50
+            </p>
 
             {banError && (
               <p className="mt-2 text-sm text-red-400">{banError}</p>
