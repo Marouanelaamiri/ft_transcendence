@@ -232,15 +232,15 @@ export default function AdminWorkspaces() {
                 </td>
 
                 <td className="p-4">
-                    <span
-                      className={`inline-block rounded-md px-2 py-1 text-xs font-semibold ${
-                        workspace.status === "ACTIVE"
-                          ? "bg-[#16352C] text-[#6EE7B7]"
-                          : "bg-[#412B32] text-[#FCA5A5]"
-                      }`}
-                    >
-                      {workspace.status}
-                    </span>
+                  <span
+                    className={`inline-block rounded-md px-2 py-1 text-xs font-semibold ${
+                      workspace.status === "ACTIVE"
+                        ? "bg-[#16352C] text-[#6EE7B7]"
+                        : "bg-[#412B32] text-[#FCA5A5]"
+                    }`}
+                  >
+                    {workspace.status}
+                  </span>
                 </td>
 
                 <td className="p-4">
@@ -364,12 +364,17 @@ export default function AdminWorkspaces() {
               value={suspensionReason}
               onChange={(e) => setSuspensionReason(e.target.value)}
               placeholder="Enter the suspension reason..."
+              maxLength={50}
               rows={4}
               disabled={isSuspending}
               className="w-full rounded-lg border border-[#29313D]
           bg-[#0D1117] p-3 text-sm text-[#C8D1E1]
           outline-none focus:border-[#A88AFF]"
             />
+
+            <p className="mt-1 text-right text-xs text-[#8B95A7]">
+              {suspensionReason.length}/50
+            </p>
 
             {suspensionError && (
               <p className="mt-2 text-sm text-red-400">{suspensionError}</p>
