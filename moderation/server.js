@@ -98,7 +98,7 @@ const server = http.createServer(async (request, response) => {
 		});
 	}
 });
-
+//why 3001
 server.listen(3001, '0.0.0.0', () => {
 	console.log('Moderation service listening on port 3001');
 });
