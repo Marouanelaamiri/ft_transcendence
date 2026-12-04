@@ -1,4 +1,4 @@
-import { Outlet, useMatch } from "react-router-dom";
+import { Outlet, useMatch } from "react-router";
 import AuthProductPreview from "./AuthProductPreview";
 
 export default function AuthLayout() {
