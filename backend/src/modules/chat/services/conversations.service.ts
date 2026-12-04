@@ -58,8 +58,11 @@ export class ConversationsService {
   }
 
   // get conversation
+
   async getConversations(userId: string) {
-    return this.prisma.conversation.findMany({
+    const friendIds = new Set(await this.getFriendIds(userId));
+
+    const conversations = await this.prisma.conversation.findMany({
       where: {
         OR: [{ userAId: userId }, { userBId: userId }],
       },
@@ -80,11 +83,35 @@ export class ConversationsService {
             avatarUrl: true,
           },
         },
+
+        messages: {
+          take: 1,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: {
+            id: true,
+            content: true,
+            senderId: true,
+            createdAt: true,
+          },
+        },
       },
 
       orderBy: {
         updatedAt: 'desc',
       },
+    });
+
+    return conversations.map(({ messages, ...conversation }) => {
+      const otherUserId =
+        conversation.userAId === userId
+          ? conversation.userBId
+          : conversation.userAId;
+
+      return {
+        ...conversation,
+        lastMessage: messages[0] ?? null,
+        isFriend: friendIds.has(otherUserId),
+      };
     });
   }
 
