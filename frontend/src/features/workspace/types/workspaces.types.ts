@@ -38,7 +38,7 @@ export type Member = {
     email: string;
     name: string;
     avatarUrl?: string | null;
-    status: "ACTIVE" | "BANNED" | "DELETED";
+    status: "ACTIVE" | "BANNED";
   };
 };
 

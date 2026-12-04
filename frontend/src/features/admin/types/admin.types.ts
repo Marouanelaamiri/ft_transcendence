@@ -1,5 +1,5 @@
 export type GlobalRole = "SUPER_ADMIN" | "USER";
-export type UserStatus = "ACTIVE" | "BANNED" | "DELETED";
+export type UserStatus = "ACTIVE" | "BANNED";
 export type WorkspaceRole = "ADMIN" | "EDITOR" | "VIEWER";
 export type WorkspaceStatus = "ACTIVE" | "SUSPENDED";
 export type AdminTab =
@@ -18,7 +18,6 @@ export type AdminUser = {
     status: UserStatus;
     banReason: string | null;
     bannedAt: string | null;
-    deletedAt: string | null;
 };
 
 export type AdminWorkspace = {
