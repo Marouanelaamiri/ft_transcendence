@@ -445,8 +445,7 @@ export class DocumentGateway
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: DocumentEditDto,
 	): Promise<DocumentEditAck> {
-		const { documentId, changes } = payload;
-
+		const { documentId, changes, baseVersion } = payload;
 		// 1. Get the server-side session for this socket
 		const session = this.documentService.getClientSession(client.id);
 
@@ -483,9 +482,9 @@ export class DocumentGateway
 		}
 		const current = this.liveDocuments.get(documentId);
 		if (!current) return { ok: false };
-		// 4. Compare and accept in one turn. Autosave may still be writing an older version.
-		if (editOrder < (this.lastAcceptedEdit.get(session) ?? 0)) {
-			return { ok: false };
+
+		if (baseVersion !== current.version) {
+			return { ok: false, conflict: current };
 		}
 		this.lastAcceptedEdit.set(session, editOrder);
 		// Assign the version when the gateway accepts the edit, before autosave.
