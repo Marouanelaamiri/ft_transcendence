@@ -93,10 +93,12 @@ const routes = createBrowserRouter([
           {
             path: '/messages',
             element: <MessagesPage />,
-          },
-          {
-            path: '/messages/:conversationId',
-            element: <ChatPage />,
+            children: [
+              {
+                path: ':conversationId',
+                element: <ChatPage />,
+              },
+            ],
           },
           {
             path: '/workspace/:id',

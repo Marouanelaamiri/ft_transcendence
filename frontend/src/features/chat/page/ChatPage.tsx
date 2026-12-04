@@ -66,10 +66,36 @@ function formatMessageTime(date: string) {
   });
 }
 
+function isSameDay(first: string, second: string) {
+  return new Date(first).toDateString() === new Date(second).toDateString();
+}
+
+function formatMessageDate(date: string) {
+  const messageDate = new Date(date);
+  const today = new Date();
+
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (messageDate.toDateString() === today.toDateString()) {
+    return 'Today';
+  }
+
+  if (messageDate.toDateString() === yesterday.toDateString()) {
+    return 'Yesterday';
+  }
+
+  return messageDate.toLocaleDateString([], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export default function ChatPage() {
   const { conversationId } = useParams();
   const { user } = useAuth();
-  const { refreshInbox, conversations } = useChatInbox();
+  const { refreshInbox, conversations, onlineUserIds } = useChatInbox();
 
   const currentConversation = conversations.find(
     (conversation) => conversation.id === conversationId,
@@ -80,6 +106,11 @@ export default function ChatPage() {
       ? currentConversation.userAId === user.id
         ? currentConversation.userB
         : currentConversation.userA
+      : null;
+
+  const isOtherUserOnline =
+    otherUser && onlineUserIds !== null
+      ? onlineUserIds.has(otherUser.id)
       : null;
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -340,13 +371,13 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="mx-auto flex h-[72vh] min-h-[400px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#26303D] bg-[#111820] text-[#F2F3F7] shadow-xl shadow-black/20">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[#111820] text-[#F2F3F7]">
       {/* Chat Header */}
       <header className="flex shrink-0 items-center gap-3 border-b border-[#26303D] bg-[#151C26] px-4 py-4 sm:px-6">
         <Link
           to="/messages"
           aria-label="Back to messages"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ABB7C9] transition hover:bg-[#26303D] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C4AEFF]"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ABB7C9] transition hover:bg-[#26303D] hover:text-white lg:hidden"
         >
           <ArrowLeft size={20} />
         </Link>
@@ -371,7 +402,29 @@ export default function ChatPage() {
             {otherUser?.name ?? 'Conversation'}
           </h1>
 
-          <p className="mt-0.5 text-xs text-[#ABB7C9]">Private conversation</p>
+          {/* Friend Presence Status */}
+          <div className="mt-1 flex items-center gap-1.5">
+            {isOtherUserOnline === null ? (
+              <span className="text-xs text-[#718096]">Status unavailable</span>
+            ) : (
+              <>
+                <span
+                  className={`
+          h-2 w-2 rounded-full
+          ${isOtherUserOnline ? 'bg-green-500' : 'bg-slate-500'}
+        `}
+                />
+
+                <span
+                  className={`text-xs font-medium ${
+                    isOtherUserOnline ? 'text-green-400' : 'text-[#ABB7C9]'
+                  }`}
+                >
+                  {isOtherUserOnline ? 'Online' : 'Offline'}
+                </span>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -413,7 +466,7 @@ export default function ChatPage() {
         ref={scrollContainerRef}
         role="log"
         aria-label="Conversation messages"
-        className="min-h-0 flex-1 overflow-y-auto bg-[#0D1117] px-3 py-5 sm:px-6"
+        className="min-h-0 flex-1 overflow-y-auto bg-[#0D1117] px-3 py-5 sm:px-6 [overflow-anchor:none]"
       >
         {loading && (
           <div
@@ -465,51 +518,90 @@ export default function ChatPage() {
         )}
 
         {/* Message Bubbles */}
-        {messages.map((message) => {
+        {messages.map((message, index) => {
           const isMine = message.senderId === user?.id;
 
+          const previousMessage = messages[index - 1];
+
+          const showDate =
+            !previousMessage ||
+            !isSameDay(previousMessage.createdAt, message.createdAt);
+
+          const timeDifference = previousMessage
+            ? new Date(message.createdAt).getTime() -
+              new Date(previousMessage.createdAt).getTime()
+            : Infinity;
+
+          const isGrouped =
+            !!previousMessage &&
+            !showDate &&
+            previousMessage.senderId === message.senderId &&
+            timeDifference >= 0 &&
+            timeDifference <= 5 * 60 * 1000;
+
           return (
-            <div
-              key={message.id}
-              className={`mb-3 flex ${
-                isMine ? 'justify-end' : 'justify-start'
-              }`}
-            >
+            <div key={message.id}>
+              {/* Date Separator */}
+              {showDate && (
+                <div className="my-6 flex items-center justify-center gap-4">
+                  <div className="h-px flex-1 bg-[#26303D]" />
+
+                  <span className="shrink-0 rounded-full border border-[#26303D] bg-[#151C26] px-4 py-1.5 text-xs font-medium text-[#ABB7C9]">
+                    {formatMessageDate(message.createdAt)}
+                  </span>
+
+                  <div className="h-px flex-1 bg-[#26303D]" />
+                </div>
+              )}
+
+              {/* Message Row */}
               <div
                 className={`
-                max-w-[85%] rounded-2xl border
-                px-4 py-3 shadow-sm sm:max-w-[70%]
-                ${
-                  isMine
-                    ? 'rounded-br-sm border-[#493777] bg-[#2B2358]'
-                    : 'rounded-bl-sm border-[#26303D] bg-[#1A2430]'
-                }
-              `}
+          flex min-w-0
+          ${isMine ? 'justify-end' : 'justify-start'}
+          ${isGrouped ? 'mt-1' : 'mt-4'}
+        `}
               >
-                {/* Message content */}
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#F2F3F7] [overflow-wrap:anywhere]">
-                  {message.content}
-                </p>
+                {/* Message Bubble */}
+                <div
+                  className={`
+            min-w-0 max-w-[85%] rounded-2xl
+            border px-4 py-2.5 shadow-sm
+            sm:max-w-[70%]
+            ${
+              isMine
+                ? 'rounded-br-sm border-[#493777] bg-[#2B2358]'
+                : 'rounded-bl-sm border-[#26303D] bg-[#1A2430]'
+            }
+          `}
+                >
+                  {/* Content */}
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#F2F3F7] [overflow-wrap:anywhere]">
+                    {message.content}
+                  </p>
 
-                {/* Time and Seen */}
-                <div className="mt-2 flex items-center justify-end gap-2 text-[11px] text-[#ABB7C9]">
-                  <span>{formatMessageTime(message.createdAt)}</span>
+                  {/* Timestamp and Read Receipt */}
+                  <div className="mt-1.5 flex items-center justify-end gap-2 text-[11px] text-[#ABB7C9]">
+                    <span>{formatMessageTime(message.createdAt)}</span>
 
-                  {isMine && (
-                    <span className="inline-flex items-center gap-1">
-                      {message.readAt ? (
-                        <>
-                          <CheckCheck size={15} className="text-[#C4AEFF]" />
-                          <span className="text-[#C4AEFF]">Seen</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check size={15} className="text-[#ABB7C9]" />
-                          <span>Sent</span>
-                        </>
-                      )}
-                    </span>
-                  )}
+                    {isMine && (
+                      <span className="inline-flex items-center gap-1">
+                        {message.readAt ? (
+                          <>
+                            <CheckCheck size={15} className="text-[#C4AEFF]" />
+
+                            <span className="text-[#C4AEFF]">Seen</span>
+                          </>
+                        ) : (
+                          <>
+                            <Check size={15} className="text-[#ABB7C9]" />
+
+                            <span>Sent</span>
+                          </>
+                        )}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

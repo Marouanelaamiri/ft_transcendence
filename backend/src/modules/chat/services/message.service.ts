@@ -47,18 +47,7 @@ export class MessageService {
       throw new NotFoundException('Conversation not found');
     }
 
-    const friendship = await this.prisma.friendship.findUnique({
-      where: {
-        userAId_userBId: {
-          userAId: conversation.userAId,
-          userBId: conversation.userBId,
-        },
-      },
-    });
-
-    if (!friendship) {
-      throw new ForbiddenException('You can only chat with friends');
-    }
+    return conversation;
   }
 
   private checkMessageRateLimit(userId: string) {
