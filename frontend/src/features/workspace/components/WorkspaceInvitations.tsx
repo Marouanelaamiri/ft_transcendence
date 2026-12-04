@@ -350,7 +350,7 @@ export default function WorkspaceInvitations({
               invitation later.
             </p>
 
-            {!isInvitationPending && !isCancelling && (
+            {!isInvitaionPending && !isCancelling && (
               <p className="mt-3 text-sm text-[#FBBF24]">
                 This invitation is no longer available.
               </p>
@@ -374,7 +374,7 @@ export default function WorkspaceInvitations({
 
               <button
                 type="button"
-                onClick={handleCancelInvitation}
+                onClick={()=> handleCancelInvitation(invitationToCancel)}
                 disabled={isCancelling || !isInvitaionPending}
                 className="rounded-lg bg-red-600 px-4 py-2
           text-sm font-medium text-white hover:bg-red-700
