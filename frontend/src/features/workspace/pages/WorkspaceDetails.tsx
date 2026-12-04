@@ -144,20 +144,41 @@ export default function WorkspaceDetails() {
       return;
     }
 
-    let active = true;
+    if (activeTab !== "invitations") return;
 
-    getInvitations(id)
-      .then((data) => {
-        if (active) setInvitations(data);
-      })
-      .catch((err) => {
-        if (active) setInviteMessage(err.message);
-      });
+    let active = true;
+    let isFetching = false;
+
+    async function refreshInvitations(){
+      if (!id || isFetching) return;
+      isFetching = true;
+
+      try {
+        const data = await getInvitations(id);
+        if (active){
+          setInvitations(data);
+        }
+      }catch(error){
+        if (active){
+          setInvitations([]);
+          setInviteMessage({
+            text: "Failed to load invitations",
+            type: "error",
+          })
+        }
+      }finally{
+        isFetching = false;
+      }
+    }
+
+ void refreshInvitations();
+ const interval = setInterval(refreshInvitations, 5000);
 
     return () => {
       active = false;
+      clearInterval(interval);
     };
-  }, [id, workspace?.id, isAdmin]);
+  }, [id, workspace?.id, isAdmin, activeTab]);
 
   async function handleChangeRole(userId: string, role: Role) {
     if (!id) throw new Error("Workspace ID is missing");

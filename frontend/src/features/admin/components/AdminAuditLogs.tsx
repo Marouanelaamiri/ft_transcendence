@@ -121,7 +121,7 @@ export default function AdminAuditLogs() {
         border border-[#29313D]"
       >
         <table
-          className="w-full min-w-[850px]
+          className="w-full min-w-[850px] table-fixed
           border-collapse text-left text-sm"
         >
           <thead
