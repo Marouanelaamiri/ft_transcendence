@@ -33,18 +33,18 @@ export interface CursorMovePayload {
 export interface DocumentEditPayload {
 	documentId: string;
 	userId: string;
+	baseVersion: number;
 	changes: {
 		from: { line: number; ch: number };
 		to: { line: number; ch: number };
 		text: string[];
-		baseVersion: number;
 	};
 }
 
 export type DocumentEditAck =
 	| { ok: true; version: number }
 	| { ok: false; conflict?: { content: string; version: number } };
-	
+
 export interface InlineAiApplyPayload {
 	documentId: string;
 	baseVersion: number;
