@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { UserPresence } from '../../../shared/types/shared-websocket-types';
+import { UserPresence } from '../../../../shared/types/shared-websocket-types';
 import { ActivityType, type Document } from '@prisma/client';
 @Injectable()
 export class DocumentService {
