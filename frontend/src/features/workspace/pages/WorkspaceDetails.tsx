@@ -31,7 +31,6 @@ import {
   deleteWorkspace,
 } from "../services/workspaceServices";
 import { ArrowLeft, CircleAlert } from "lucide-react";
-import { text } from "node:stream/consumers";
 
 export default function WorkspaceDetails() {
   const { id } = useParams();
@@ -114,29 +113,49 @@ export default function WorkspaceDetails() {
     }
   }
 
-  useEffect(() => {
-    if (!id || workspace?.id !== id) {
-      setMembers([]);
-      return;
+useEffect(() => {
+  if (!id || workspace?.id !== id) {
+    setMembers([]);
+    return;
+  }
+
+  let active = true;
+  let isFetching = false;
+
+  async function refreshMembers() {
+    if (!id || isFetching) return;
+
+    isFetching = true;
+
+    try {
+      const data = await getMembers(id);
+
+      if (active) {
+        setMembers(data);
+      }
+    } catch (error) {
+      if (active) {
+        setMembers([]);
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Failed to load members",
+        );
+      }
+    } finally {
+      isFetching = false;
     }
+  }
 
-    let active = true;
+  void refreshMembers();
 
-    getMembers(id)
-      .then((data) => {
-        if (active) setMembers(data);
-      })
-      .catch((err) => {
-        if (active) {
-          setError(err.message);
-          setMembers([]);
-        }
-      });
+  const interval = setInterval(refreshMembers, 3000);
 
-    return () => {
-      active = false;
-    };
-  }, [id, workspace?.id]);
+  return () => {
+    active = false;
+    clearInterval(interval);
+  };
+}, [id, workspace?.id]);
 
   useEffect(() => {
     if (!id || workspace?.id !== id || !isAdmin) {

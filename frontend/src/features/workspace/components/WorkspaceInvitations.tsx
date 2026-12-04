@@ -8,7 +8,6 @@ import {
   MailX,
 } from "lucide-react";
 import { Invitation, Role } from "../types/workspaces.types";
-import { userInfo } from "node:os";
 
 const headerStyle =
   "bg-[#121A23] px-4 py-3 border-b border-[#354151] text-xs font-medium";
