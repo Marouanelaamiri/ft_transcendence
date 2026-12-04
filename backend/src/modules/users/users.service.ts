@@ -47,6 +47,7 @@ export class UsersService {
           name: true,
           email: true,
           avatarUrl: true,
+          status: true,
         },
       });
     } catch (error) {
@@ -117,52 +118,6 @@ export class UsersService {
       avatarUrl: filename,
     };
   }
-
-  // async getAvatar(userId: string) {
-  //   const user = await this.prisma.user.findUnique({
-  //     where: { id: userId },
-  //     select: { avatarUrl: true },
-  //   });
-
-  //   if (!user) {
-  //     throw new NotFoundException("User not found.");
-  //   }
-
-  //   if (!user.avatarUrl) {
-  //     throw new NotFoundException("Avatar not found.");
-  //   }
-
-  //   const filePath = join(this.avatarDirectory, user.avatarUrl);
-
-  //   let data: Buffer;
-
-  //   try {
-  //     data = await readFile(filePath);
-  //   } catch (error) {
-  //     if (
-  //       error instanceof Error &&
-  //       "code" in error &&
-  //       error.code === "ENOENT"
-  //     ) {
-  //       throw new NotFoundException("Avatar file not found.");
-  //     }
-
-  //     throw error;
-  //   }
-
-  //   const fileType = await fileTypeFromBuffer(data);
-  //   if (
-  //     !fileType ||
-  //     !["image/jpeg", "image/png", "image/webp"].includes(fileType.mime)
-  //   ) {
-  //     throw new BadRequestException("Invalid avatar file.");
-  //   }
-
-  //   return {
-  //     data,
-  //     mimeType: fileType.mime,
-  //   };
-  // }
 
   async deleteAvatar(userId: string) {
     const user = await this.prisma.user.findUnique({

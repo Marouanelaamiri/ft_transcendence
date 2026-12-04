@@ -125,6 +125,18 @@ export class AdminService {
         throw new ConflictException("User status has changed");
       }
 
+      //aykassim : revoke all sessionId for the baneduser
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+      ///
+
       await tx.adminAuditLog.create({
         data: {
           adminId: actorId,
@@ -409,8 +421,8 @@ export class AdminService {
         },
       );
     } catch (error) {
-      //// this check is to handle the concurant : if use try remove each other at the same tiem 
-      /// instead of showing internal service and gonna show this this clear msg 
+      //// this check is to handle the concurant : if use try remove each other at the same tiem
+      /// instead of showing internal service and gonna show this this clear msg
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2034"
@@ -602,7 +614,7 @@ export class AdminService {
   async deleteUser(actorId: string, userId: string) {
     const passwordHash = await argon2.hash(randomBytes(32).toString("hex"));
     return this.prisma.$transaction(async (tx) => {
-      const user = await this.prisma.user.findUnique({
+      const user = await tx.user.findUnique({
         where: { id: userId },
         select: {
           id: true,
@@ -650,6 +662,18 @@ export class AdminService {
       if (result.count !== 1) {
         throw new ConflictException("User status has changed");
       }
+
+      // aykassim : revoke all the seeionId of the dleted user
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+      //
 
       await tx.membership.deleteMany({
         where: { userId },

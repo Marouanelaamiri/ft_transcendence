@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   UnauthorizedException,
+  ForbiddenException,
 } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
 import { RegisterDto } from "./dto/register.dto";
@@ -34,20 +35,16 @@ export class AuthService {
       },
     });
 
-    // email already exists
     if (existingUser) {
-      // existing account but not verified
       if (!existingUser.emailVerified) {
-        await this.sendVerificationEmail(existingUser.email, existingUser.id);
-
         return {
           status: "EMAIL_NOT_VERIFIED",
-          message: "Verification email resent. Please verify your account.",
+          message:
+            "An account with this email already exists but is not verified. Please log in to request a new verification email.",
           email: existingUser.email,
         };
       }
 
-      // existing account and already verified
       return {
         status: "EMAIL_ALREADY_VERIFIED",
         message:
@@ -55,7 +52,6 @@ export class AuthService {
       };
     }
 
-    // new account craetion
     const hashPassword = await argon2.hash(dto.password, {
       type: argon2.argon2id,
     });
@@ -78,7 +74,7 @@ export class AuthService {
     return {
       status: "REGISTRATION_SUCCESS",
       message:
-        "Registration successful. Please check your email to verify your account.",
+        "Registration successful. Please check your inbox and spam folder for the verification link. You can request another link from the login page.",
       email: user.email,
     };
   }
@@ -89,7 +85,7 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new UnauthorizedException("Invalid email or password.");
+      throw new UnauthorizedException("ACCOUNT_NOT_FOUND");
     }
 
     const passwordMatches = await argon2.verify(
@@ -101,10 +97,16 @@ export class AuthService {
       throw new UnauthorizedException("Invalid email or password.");
     }
 
+    if (user.status !== "ACTIVE") {
+      throw new UnauthorizedException("Your account is not active.");
+    }
+
     if (!user.emailVerified) {
-      throw new UnauthorizedException(
-        "Please verify your email before logging in.",
-      );
+      throw new ForbiddenException({
+        code: "EMAIL_NOT_VERIFIED",
+        message: "Please verify your email before logging in.",
+        email: user.email,
+      });
     }
 
     if (user.twoFactorEnabled) {
@@ -153,6 +155,20 @@ export class AuthService {
         status: user.status,
       },
     };
+  }
+
+  async logout(sid: string) {
+    await this.prisma.authSession.updateMany({
+      where: {
+        id: sid,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+
+    return { message: "Logged out successfully." };
   }
 
   async getMe(userId: string) {
@@ -206,13 +222,22 @@ export class AuthService {
 
     const qrCode = await QRCode.toDataURL(uri);
 
-    await this.prisma.user.update({
-      where: { id: userId },
+    const updated = await this.prisma.user.updateMany({
+      where: {
+        id: userId,
+        twoFactorEnabled: false,
+        twoFactorSecret: null,
+      },
       data: {
         twoFactorSecret: secret,
-        twoFactorEnabled: false,
       },
     });
+
+    if (updated.count !== 1) {
+      throw new ConflictException(
+        "2FA setup has already started. Please try again.",
+      );
+    }
 
     return {
       qrCode,
@@ -250,12 +275,24 @@ export class AuthService {
       throw new UnauthorizedException("Invalid verification code.");
     }
 
-    await this.prisma.user.update({
-      where: { id: userId },
+    const updated = await this.prisma.user.updateMany({
+      where: {
+        id: userId,
+        twoFactorEnabled: false,
+        twoFactorSecret: {
+          not: null,
+        },
+      },
       data: {
         twoFactorEnabled: true,
       },
     });
+
+    if (updated.count !== 1) {
+      throw new ConflictException(
+        "2FA setup has already been completed. Please try again.",
+      );
+    }
 
     return {
       message: "Two-factor authentication enabled successfully.",
@@ -288,16 +325,41 @@ export class AuthService {
       throw new UnauthorizedException("Invalid verification code.");
     }
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        twoFactorEnabled: false,
-        twoFactorSecret: null,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: {
+          id: userId,
+          twoFactorEnabled: true,
+          twoFactorSecret: {
+            not: null,
+          },
+        },
+        data: {
+          twoFactorEnabled: false,
+          twoFactorSecret: null,
+        },
+      });
+
+      if (updated.count !== 1) {
+        throw new ConflictException(
+          "2FA has already been disabled. Please try again.",
+        );
+      }
+
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
     });
 
     return {
-      message: "Two-factor authentication disabled successfully.",
+      message:
+        "Two-factor authentication disabled successfully. Please log in again.",
     };
   }
 
@@ -328,9 +390,21 @@ export class AuthService {
       type: argon2.argon2id,
     });
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { passwordHash: newHash },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash: newHash },
+      });
+
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
     });
 
     return { message: "Password updated successfully." };
@@ -376,32 +450,59 @@ export class AuthService {
   async resetPassword(token: string, newPassword: string) {
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
-    const resetToken = await this.prisma.passwordResetToken.findUnique({
-      where: { tokenHash },
-      select: {
-        id: true,
-        userId: true,
-        expiresAt: true,
-      },
-    });
-
-    if (!resetToken || resetToken.expiresAt < new Date()) {
-      throw new UnauthorizedException("Invalid or expired reset link.");
-    }
-
     const newHash = await argon2.hash(newPassword, {
       type: argon2.argon2id,
     });
 
-    await this.prisma.$transaction([
-      this.prisma.user.update({
+    await this.prisma.$transaction(async (tx) => {
+      const resetToken = await tx.passwordResetToken.findUnique({
+        where: { tokenHash },
+        select: {
+          id: true,
+          userId: true,
+        },
+      });
+
+      if (!resetToken) {
+        throw new UnauthorizedException("Invalid or expired reset link.");
+      }
+
+      // Consume the token only if it hasn't expired or already been used.
+      const consumed = await tx.passwordResetToken.deleteMany({
+        where: {
+          id: resetToken.id,
+          expiresAt: {
+            gt: new Date(),
+          },
+        },
+      });
+
+      if (consumed.count !== 1) {
+        throw new UnauthorizedException("Invalid or expired reset link.");
+      }
+
+      // Update the password.
+      await tx.user.update({
         where: { id: resetToken.userId },
         data: { passwordHash: newHash },
-      }),
-      this.prisma.passwordResetToken.deleteMany({
+      });
+
+      // Invalidate any other reset tokens.
+      await tx.passwordResetToken.deleteMany({
         where: { userId: resetToken.userId },
-      }),
-    ]);
+      });
+
+      // Revoke all active sessions.
+      await tx.authSession.updateMany({
+        where: {
+          userId: resetToken.userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+    });
 
     return {
       message: "Password reset successfully.",
@@ -411,40 +512,56 @@ export class AuthService {
   async verifyEmail(token: string) {
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
-    const verificationToken =
-      await this.prisma.emailVerificationToken.findUnique({
+    await this.prisma.$transaction(async (tx) => {
+      const verificationToken = await tx.emailVerificationToken.findUnique({
         where: { tokenHash },
         select: {
           id: true,
           userId: true,
-          expiresAt: true,
         },
       });
 
-    if (!verificationToken || verificationToken.expiresAt < new Date()) {
-      throw new UnauthorizedException("Invalid or expired verification link.");
-    }
+      if (!verificationToken) {
+        throw new UnauthorizedException(
+          "Invalid or expired verification link.",
+        );
+      }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: verificationToken.userId },
-      select: { emailVerified: true },
+      const consumed = await tx.emailVerificationToken.deleteMany({
+        where: {
+          id: verificationToken.id,
+          expiresAt: { gt: new Date() },
+        },
+      });
+
+      if (consumed.count !== 1) {
+        throw new UnauthorizedException(
+          "Invalid or expired verification link.",
+        );
+      }
+
+      const updatedUser = await tx.user.updateMany({
+        where: {
+          id: verificationToken.userId,
+          emailVerified: false,
+        },
+        data: {
+          emailVerified: true,
+        },
+      });
+
+      if (updatedUser.count !== 1) {
+        throw new UnauthorizedException(
+          "Invalid or already used verification link.",
+        );
+      }
+
+      await tx.emailVerificationToken.deleteMany({
+        where: {
+          userId: verificationToken.userId,
+        },
+      });
     });
-
-    if (!user || user.emailVerified) {
-      throw new UnauthorizedException(
-        "Invalid or already used verification link.",
-      );
-    }
-
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: verificationToken.userId },
-        data: { emailVerified: true },
-      }),
-      this.prisma.emailVerificationToken.deleteMany({
-        where: { userId: verificationToken.userId },
-      }),
-    ]);
 
     return {
       message: "Email verified successfully. You can now log in.",
@@ -462,10 +579,6 @@ export class AuthService {
     });
 
     if (user && !user.emailVerified) {
-      await this.prisma.emailVerificationToken.deleteMany({
-        where: { userId: user.id },
-      });
-
       await this.sendVerificationEmail(user.email, user.id);
     }
 
@@ -480,12 +593,20 @@ export class AuthService {
 
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
-    await this.prisma.emailVerificationToken.create({
-      data: {
-        tokenHash,
-        userId,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      // Invalidate previous verification tokens.
+      await tx.emailVerificationToken.deleteMany({
+        where: { userId },
+      });
+
+      // Create the new verification token.
+      await tx.emailVerificationToken.create({
+        data: {
+          tokenHash,
+          userId,
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
     });
 
     const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
