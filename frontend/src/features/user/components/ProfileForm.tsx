@@ -62,7 +62,6 @@ export default function ProfileForm() {
       const result = await uploadMyAvatar(file);
 
       updateUser({
-        ...user!,
         avatarUrl: result.avatarUrl,
       });
       setSuccess("Avatar uploaded successfully.");
@@ -80,7 +79,6 @@ export default function ProfileForm() {
     try {
       await deleteMyAvatar();
       updateUser({
-        ...user!,
         avatarUrl: null,
       });
       setSuccess("Avatar deleted successfully.");
@@ -112,7 +110,7 @@ export default function ProfileForm() {
         name: name.trim(),
       });
 
-      updateUser(updatedUser);
+      updateUser({ name: updatedUser.name });
       setSuccess("Profile updated successfully.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
