@@ -57,7 +57,10 @@ services:
     container_name: ft_nginx
     restart: always
     ports:
-      - "127.0.0.1:8080:80"
+      - "8080:80"
+      - "8443:443"
+    volumes:
+      - nginx_certs:/etc/nginx/certs
     depends_on:
       - frontend
       - backend
@@ -68,4 +71,5 @@ services:
     restart: unless-stopped
 
 volumes:
-    avatars_data:
+  avatars_data:
+  nginx_certs:

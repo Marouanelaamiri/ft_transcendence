@@ -23,7 +23,12 @@ export async function loginUser(
 
   if (!response.ok) {
     const result = await response.json();
-    throw new Error(result.message || "Login failed.");
+
+    const message = Array.isArray(result.message)
+      ? result.message.join(" ")
+      : result.message;
+
+    throw new Error(message || "Login failed.");
   }
 
   return response.json();

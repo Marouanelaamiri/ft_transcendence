@@ -20,6 +20,10 @@ type User = {
   bannedAt: string | null;
 };
 
+type UserUpdate = Partial<
+  Pick<User, "name" | "avatarUrl" | "twoFactorEnabled">
+>;
+
 type AuthState = {
   user: User | null;
   isAuthenticated: boolean;
@@ -29,7 +33,7 @@ type AuthState = {
 type AuthAction =
   | { type: "auth/start" }
   | { type: "auth/success"; payload: User }
-  | { type: "auth/update-user"; payload: User }
+  | { type: "auth/update-user"; payload: UserUpdate }
   | { type: "auth/unavailable" }
   | { type: "logout" }
   | { type: "auth/failure" };
@@ -39,7 +43,7 @@ type AuthContextValue = AuthState & {
   loginSuccess: (user: User) => void;
   logout: () => void;
   authFailure: () => void;
-  updateUser: (user: User) => void;
+  updateUser: (user: UserUpdate) => void;
 };
 
 type AuthProviderProps = {
@@ -68,9 +72,14 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
     case "auth/unavailable":
       return { ...state, isLoading: false };
     case "auth/update-user":
+      if (!state.user) return state;
+
       return {
         ...state,
-        user: action.payload,
+        user: {
+          ...state.user,
+          ...action.payload,
+        },
       };
     case "logout":
     case "auth/failure":
@@ -120,7 +129,7 @@ function AuthProvider({ children }: AuthProviderProps) {
     checkUserAuth();
   }, []);
 
-  function updateUser(user: User) {
+  function updateUser(user: UserUpdate) {
     dispatch({ type: "auth/update-user", payload: user });
   }
 

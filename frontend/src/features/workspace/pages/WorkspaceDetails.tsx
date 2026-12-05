@@ -39,17 +39,21 @@ export default function WorkspaceDetails() {
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
+
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("documents");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
+
+  /// invitations states
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("VIEWER");
   const [inviteMessage, setInviteMessage] = useState<{
     text: string;
     type: "success" | "warning" | "error";
   } | null>(null);
+
 
   const currentUserId = user?.id;
   const currentUserRole = members.find(

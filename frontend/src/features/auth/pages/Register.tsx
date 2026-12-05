@@ -46,28 +46,35 @@ export default function Register() {
     try {
       const response = await registerUser(name.trim(), email.trim(), password);
 
-      if (response.status === "EMAIL_ALREADY_VERIFIED") {
-        setError(
-          "This email is already registered and verified. You can log in.",
-        );
-        return;
-      }
-
-      // new account or the existing account not vrified
-      if (
-        response.status === "REGISTRATION_SUCCESS" ||
-        response.status === "EMAIL_NOT_VERIFIED"
-      ) {
+      // First registration: email sent successfully
+      if (response.status === "REGISTRATION_SUCCESS") {
         navigate("/verify-email-pending", {
           replace: true,
           state: { email: email.trim() },
         });
+        return;
+      }
+
+      // Second registration: account exists but email isn't verified
+      if (response.status === "EMAIL_NOT_VERIFIED") {
+        setError(
+          "An account with this email already exists but is not verified. Please go to Login to request another verification email.",
+        );
+        return;
+      }
+
+      // Account already verified
+      if (response.status === "EMAIL_ALREADY_VERIFIED") {
+        setError(
+          "This email is already registered and verified. Please go to Login.",
+        );
+        return;
       }
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError("Something went wrong");
+        setError("Something went wrong.");
       }
     }
   }

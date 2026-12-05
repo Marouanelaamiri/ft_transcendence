@@ -120,6 +120,18 @@ export class AdminService {
         throw new ConflictException("User status has changed");
       }
 
+      //aykassim : revoke all sessionId for the baneduser
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+      ///
+
       await tx.adminAuditLog.create({
         data: {
           adminId: actorId,
@@ -400,8 +412,8 @@ export class AdminService {
         },
       );
     } catch (error) {
-      //// this check is to handle the concurant : if use try remove each other at the same tiem 
-      /// instead of showing internal service and gonna show this this clear msg 
+      //// this check is to handle the concurant : if use try remove each other at the same tiem
+      /// instead of showing internal service and gonna show this this clear msg
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2034"
@@ -536,6 +548,7 @@ export class AdminService {
         throw new NotFoundException("Workspace not found");
       }
 
+      /// malaamir
       const documents = await tx.$queryRaw<{ id: string }[]>`
         DELETE FROM "Document" WHERE "workspaceId" = ${workspaceId} RETURNING "id"
       `;
@@ -692,60 +705,60 @@ export class AdminService {
   //   });
   // }
 
- async deleteUser(actorId: string, userId: string) {
-  return this.prisma.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        email: true,
-        globalRole: true,
-      },
+  async deleteUser(actorId: string, userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          email: true,
+          globalRole: true,
+        },
+      });
+
+      if (!user) {
+        throw new NotFoundException("User not found");
+      }
+
+      if (user.globalRole === GlobalRole.SUPER_ADMIN) {
+        throw new ForbiddenException("Cannot delete the Super Admin");
+      }
+
+      // Remove invitations addressed to this user.
+      await tx.invitation.deleteMany({
+        where: { email: user.email },
+      });
+
+      // Remove notifications triggered by this user.
+      await tx.notification.deleteMany({
+        where: { actorId: userId },
+      });
+
+      // Permanently delete the user.
+      const result = await tx.user.deleteMany({
+        where: {
+          id: userId,
+          globalRole: GlobalRole.USER,
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new ConflictException("User status has changed");
+      }
+
+      await tx.adminAuditLog.create({
+        data: {
+          adminId: actorId,
+          action: AdminAction.USER_DELETED,
+          targetType: AdminTargetType.USER,
+          targetId: user.id,
+          targetName: "Deleted User",
+        },
+      });
+
+      return {
+        message: "User deleted successfully",
+      };
     });
-
-    if (!user) {
-      throw new NotFoundException("User not found");
-    }
-
-    if (user.globalRole === GlobalRole.SUPER_ADMIN) {
-      throw new ForbiddenException("Cannot delete the Super Admin");
-    }
-
-    // Remove invitations addressed to this user.
-    await tx.invitation.deleteMany({
-      where: { email: user.email },
-    });
-
-    // Remove notifications triggered by this user.
-    await tx.notification.deleteMany({
-      where: { actorId: userId },
-    });
-
-    // Permanently delete the user.
-    const result = await tx.user.deleteMany({
-      where: {
-        id: userId,
-        globalRole: GlobalRole.USER,
-      },
-    });
-
-    if (result.count !== 1) {
-      throw new ConflictException("User status has changed");
-    }
-
-    await tx.adminAuditLog.create({
-      data: {
-        adminId: actorId,
-        action: AdminAction.USER_DELETED,
-        targetType: AdminTargetType.USER,
-        targetId: user.id,
-        targetName: "Deleted User",
-      },
-    });
-
-    return {
-      message: "User deleted successfully",
-    };
-  });
-}
+  }
 }

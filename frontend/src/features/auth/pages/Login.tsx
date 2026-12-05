@@ -79,9 +79,23 @@ export default function Login() {
           return;
         }
 
+        if (err.message === "Please verify your email before logging in.") {
+          navigate("/verify-email-pending", {
+            replace: true,
+            state: { email: email.trim() },
+          });
+          return;
+        }
+
+        if (err.message === "ACCOUNT_NOT_FOUND") {
+          setError("Account not found. Please create an account first.");
+
+          return;
+        }
+
         setError(err.message);
       } else {
-        setError("Something went wrong");
+        setError("Something went wrong.");
       }
     }
   }

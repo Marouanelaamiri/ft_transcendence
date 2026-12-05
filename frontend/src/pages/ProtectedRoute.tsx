@@ -11,10 +11,6 @@ export default function ProtectedRoute({
 }: ProtectedRouteProps) {
   const { logout, user, isAuthenticated, isLoading } = useAuth();
   
-  console.log("User status:", user?.status);
-  console.log("Ban reason:", user?.banReason);
-  console.log("Banned at:", user?.bannedAt);
-
   if (isLoading) {
     return (
       <div className="flex  min-h-screen items-center justify-center">
