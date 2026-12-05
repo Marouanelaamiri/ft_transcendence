@@ -110,7 +110,8 @@ export class ConversationsService {
       return {
         ...conversation,
         lastMessage: messages[0] ?? null,
-        isFriend: friendIds.has(otherUserId),
+        // isFriend: friendIds.has(otherUserId),
+        isFriend: otherUserId !== null && friendIds.has(otherUserId),
       };
     });
   }

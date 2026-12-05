@@ -43,7 +43,7 @@ export class MemberGuard implements CanActivate {
     );
 
     if (!canRead) {
-      throw new ForbiddenException("workspace membership is required");
+      throw new ForbiddenException("Workspace access denied");
     }
     return true;
   }

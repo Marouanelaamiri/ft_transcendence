@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Sidebar from './Sidebar';
 import DashboardTopbar from './DashboardTopbar';
 
-import { useLocation, Outlet } from 'react-router';
+import { useLocation, Outlet, useMatch } from 'react-router';
 
 import { ChatInboxProvider } from '../../chat/context/ChatInboxContext';
 import { NotificationsProvider } from '../../notifications/context/NotificationsContext';
@@ -14,6 +14,7 @@ function DashboardContent() {
   const [sectionName, setSectionName] = useState('');
 
   const { pathname } = useLocation();
+  const isEditor = Boolean(useMatch('/workspace/document/:documentId'));
 
   const isMessagesPage =
     pathname === '/messages' || pathname.startsWith('/messages/');

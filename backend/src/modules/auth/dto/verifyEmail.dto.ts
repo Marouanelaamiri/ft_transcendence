@@ -1,7 +1,8 @@
-import { IsNotEmpty, IsString } from "class-validator";
+import { IsNotEmpty, IsString, Length } from "class-validator";
 
 export class VerifyEmailDto {
-  @IsString()
   @IsNotEmpty()
+  @IsString()
+  @Length(64, 64)
   token!: string;
 }

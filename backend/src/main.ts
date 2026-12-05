@@ -3,19 +3,19 @@ import { AppModule } from "./app.module";
 import { ValidationPipe } from "@nestjs/common";
 // import cookieParser from "cookie-parser";
 import cookieParser = require("cookie-parser");
-
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { join } from "node:path";
 async function crt0() {
-  const app = await NestFactory.create(AppModule);
-  // this when browser send Cookie: access_token=eyJhbG
-  // Cookie parser makes it available to backend code through
-  // req.cookies.access_token
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  app.useStaticAssets(join(process.cwd(), "uploads", "avatars"), {
+    prefix: "/uploads/avatars",
+  });
 
   app.use(cookieParser());
+
+
   
-  app.enableCors({
-    origin: ["http://localhost:5173", "http://localhost:8080"], //Allows your frontend origin
-    credentials: true, //Allows credentialed requests, including cookies
-  });
   // Run document flush and Prisma shutdown hooks on SIGTERM/SIGINT.
   app.enableShutdownHooks();
 

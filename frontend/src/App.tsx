@@ -29,6 +29,7 @@ import ChatPage from './features/chat/page/ChatPage';
 import FriendsPage from './features/friends/pages/FriendsPage';
 import MessagesPage from './features/chat/page/MessagesPage';
 import NotificationsPage from './features/notifications/pages/NotificationsPage';
+import Administration from './features/admin/page/Administration';
 
 const routes = createBrowserRouter([
   {
@@ -111,6 +112,15 @@ const routes = createBrowserRouter([
           {
             path: 'workspace/document/:documentId',
             element: <LiveEditor />,
+          },
+          {
+            element: <ProtectedRoute requiredSuperAdmin />,
+            children: [
+              {
+                path: '/admin',
+                element: <Administration />,
+              },
+            ],
           },
         ],
       },

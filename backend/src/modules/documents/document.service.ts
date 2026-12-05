@@ -17,7 +17,7 @@ export class DocumentService {
 	addClientToRoom(
 		documentId: string,
 		clientId: string,
-		user: Pick<UserPresence, 'userId' | 'username'>,
+		user: Pick<UserPresence, 'userId' | 'username' | 'avatarUrl'>,
 	) {
 		this.clientMap.set(clientId, {
 			documentId,
@@ -35,9 +35,11 @@ export class DocumentService {
 			presences.push({
 				userId: user.userId,
 				username: user.username,
+				avatarUrl: user.avatarUrl,
 			});
 		} else {
 			existingUser.username = user.username;
+			existingUser.avatarUrl = user.avatarUrl;
 		}
 
 		this.roomPresences.set(documentId, presences);
@@ -158,6 +160,7 @@ export class DocumentService {
 		content: string,
 		actorId: string,
 		activityId: string,
+		version: number,
 	) {
 		return this.prisma.$transaction(async (tx) => {
 			// A previous attempt may have committed before its response was lost.
@@ -170,7 +173,7 @@ export class DocumentService {
 
 			const document = await tx.document.update({
 				where: { id: documentId },
-				data: { content },
+				data: { content, contentVersion: version },
 			});
 
 			const revision = await tx.documentRevision.create({

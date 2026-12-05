@@ -134,7 +134,7 @@ export class AiService {
 
 						const text = choice?.delta?.content;
 						if (typeof text === 'string' && text.length > 0) {
-							if (!firstTextReceived) {
+							if (!firstTextReceived && text.trim().length > 0) {
 								firstTextReceived = true;
 								console.log(`[AI timing] OpenRouter first text: ${Date.now() - startedAt} ms`);
 							}

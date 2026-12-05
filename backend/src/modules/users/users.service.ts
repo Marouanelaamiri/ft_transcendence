@@ -10,7 +10,8 @@ import { fileTypeFromBuffer } from "file-type";
 
 import { join } from "path";
 import { randomUUID } from "crypto";
-import { mkdir, writeFile, readFile, unlink } from "fs/promises";
+import { mkdir, writeFile, unlink } from "fs/promises";
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -46,6 +47,7 @@ export class UsersService {
           name: true,
           email: true,
           avatarUrl: true,
+          status: true,
         },
       });
     } catch (error) {
@@ -117,52 +119,6 @@ export class UsersService {
     };
   }
 
-  async getAvatar(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { avatarUrl: true },
-    });
-
-    if (!user) {
-      throw new NotFoundException("User not found.");
-    }
-
-    if (!user.avatarUrl) {
-      throw new NotFoundException("Avatar not found.");
-    }
-
-    const filePath = join(this.avatarDirectory, user.avatarUrl);
-
-    let data: Buffer;
-
-    try {
-      data = await readFile(filePath);
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "ENOENT"
-      ) {
-        throw new NotFoundException("Avatar file not found.");
-      }
-
-      throw error;
-    }
-
-    const fileType = await fileTypeFromBuffer(data);
-    if (
-      !fileType ||
-      !["image/jpeg", "image/png", "image/webp"].includes(fileType.mime)
-    ) {
-      throw new BadRequestException("Invalid avatar file.");
-    }
-    
-    return {
-      data,
-      mimeType: fileType.mime,
-    };
-  }
-
   async deleteAvatar(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -185,5 +141,68 @@ export class UsersService {
 
     await unlink(filePath);
     return { message: "Avatar deleted successfully." };
+  }
+
+  async deleteAccount(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        avatarUrl: true,
+        globalRole: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found.");
+    }
+
+    if (user.globalRole === "SUPER_ADMIN") {
+      throw new BadRequestException("Super Admin accounts cannot be deleted.");
+    }
+
+    // Find workspaces that will become empty after this user leaves.
+    const emptyWorkspaces = await this.prisma.workspace.findMany({
+      where: {
+        memberships: {
+          some: { userId },
+          none: { userId: { not: userId } },
+        },
+      },
+      select: { id: true },
+    });
+
+    const workspaceIds = emptyWorkspaces.map((workspace) => workspace.id);
+
+    // Delete database data in one transaction.
+    await this.prisma.$transaction(async (tx) => {
+      // Delete workspaces that will have no remaining members.
+      if (workspaceIds.length > 0) {
+        await tx.workspace.deleteMany({
+          where: {
+            id: { in: workspaceIds },
+          },
+        });
+      }
+
+      // Delete the user and let the configured relations handle the rest.
+      await tx.user.delete({
+        where: { id: userId },
+      });
+    });
+
+    // Delete the avatar from disk after the database transaction succeeds.
+    if (user.avatarUrl) {
+      const filePath = join(this.avatarDirectory, user.avatarUrl);
+
+      await unlink(filePath).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") {
+          throw error;
+        }
+      });
+    }
+
+    return {
+      message: "Account deleted successfully.",
+    };
   }
 }
