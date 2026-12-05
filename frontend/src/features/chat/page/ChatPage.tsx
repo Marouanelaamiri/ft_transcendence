@@ -8,7 +8,9 @@ import {
   Check,
   CheckCheck,
   WifiOff,
+  Lock,
 } from 'lucide-react';
+
 import { useAuth } from '../../../context/AuthContext';
 import { useChatInbox } from '../context/ChatInboxContext';
 
@@ -95,11 +97,22 @@ function formatMessageDate(date: string) {
 export default function ChatPage() {
   const { conversationId } = useParams();
   const { user } = useAuth();
-  const { refreshInbox, conversations, onlineUserIds } = useChatInbox();
+
+  const {
+    refreshInbox,
+    conversations,
+    onlineUserIds,
+    loading: inboxLoading,
+    error: inboxError,
+  } = useChatInbox();
 
   const currentConversation = conversations.find(
     (conversation) => conversation.id === conversationId,
   );
+
+  // Fail closed until the server confirms an active friendship.
+  const canSendMessage = currentConversation?.isFriend === true;
+  const isReadOnly = currentConversation?.isFriend === false;
 
   const otherUser =
     currentConversation && user
@@ -109,7 +122,7 @@ export default function ChatPage() {
       : null;
 
   const isOtherUserOnline =
-    otherUser && onlineUserIds !== null
+    canSendMessage && otherUser && onlineUserIds !== null
       ? onlineUserIds.has(otherUser.id)
       : null;
 
@@ -171,6 +184,7 @@ export default function ChatPage() {
     }
 
     const id = conversationId;
+
     let active = true;
     let initialPageLoaded = false;
     let requestVersion = 0;
@@ -260,6 +274,7 @@ export default function ChatPage() {
       if (!active) return;
 
       setSocketError('');
+
       void loadLatestMessages();
       void markAsRead();
     });
@@ -301,6 +316,7 @@ export default function ChatPage() {
       socket.disconnect();
     };
   }, [conversationId, refreshInbox]);
+
   // Load older messages
   async function handleLoadOlder() {
     if (
@@ -328,7 +344,7 @@ export default function ChatPage() {
 
       if (activeConversationRef.current !== id) return;
 
-      // Save scroll position just before adding old messages
+      // Save scroll position before adding old messages
       const element = scrollContainerRef.current;
 
       if (element) {
@@ -352,32 +368,45 @@ export default function ChatPage() {
     }
   }
 
-  // Send message
+  // Send message — the backend also enforces friendship.
   async function handleSendMessage(content: string) {
     if (!conversationId) {
       throw new Error('Conversation not found');
     }
 
+    if (!canSendMessage) {
+      throw new Error('You can only chat with friends');
+    }
+
     const id = conversationId;
-    const newMessage: Message = await sendMessage(id, content);
 
-    if (activeConversationRef.current !== id) return;
+    try {
+      const newMessage: Message = await sendMessage(id, content);
 
-    // Always scroll to our newest message
-    scrollIntentRef.current = 'bottom';
+      if (activeConversationRef.current !== id) return;
 
-    setMessages((current) => mergeMessages(current, [newMessage]));
-    void refreshInbox();
+      // Always scroll to our newest message
+      scrollIntentRef.current = 'bottom';
+
+      setMessages((current) => mergeMessages(current, [newMessage]));
+
+      void refreshInbox();
+    } catch (error) {
+      // Recheck friendship if the server rejected the message.
+      void refreshInbox();
+      throw error;
+    }
   }
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[#111820] text-[#F2F3F7]">
       {/* Chat Header */}
       <header className="flex shrink-0 items-center gap-3 border-b border-[#26303D] bg-[#151C26] px-4 py-4 sm:px-6">
+        {/* Mobile Back Button */}
         <Link
           to="/messages"
           aria-label="Back to messages"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ABB7C9] transition hover:bg-[#26303D] hover:text-white lg:hidden"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#ABB7C9] transition hover:bg-[#26303D] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C4AEFF] lg:hidden"
         >
           <ArrowLeft size={20} />
         </Link>
@@ -397,6 +426,7 @@ export default function ChatPage() {
           )}
         </div>
 
+        {/* Friend Information */}
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base font-semibold sm:text-lg">
             {otherUser?.name ?? 'Conversation'}
@@ -404,15 +434,22 @@ export default function ChatPage() {
 
           {/* Friend Presence Status */}
           <div className="mt-1 flex items-center gap-1.5">
-            {isOtherUserOnline === null ? (
+            {isReadOnly ? (
+              <>
+                <Lock size={12} className="text-[#718096]" />
+
+                <span className="text-xs text-[#ABB7C9]">
+                  No longer friends
+                </span>
+              </>
+            ) : isOtherUserOnline === null ? (
               <span className="text-xs text-[#718096]">Status unavailable</span>
             ) : (
               <>
                 <span
-                  className={`
-          h-2 w-2 rounded-full
-          ${isOtherUserOnline ? 'bg-green-500' : 'bg-slate-500'}
-        `}
+                  className={`h-2 w-2 rounded-full ${
+                    isOtherUserOnline ? 'bg-green-500' : 'bg-slate-500'
+                  }`}
                 />
 
                 <span
@@ -468,6 +505,7 @@ export default function ChatPage() {
         aria-label="Conversation messages"
         className="min-h-0 flex-1 overflow-y-auto bg-[#0D1117] px-3 py-5 sm:px-6 [overflow-anchor:none]"
       >
+        {/* Loading Messages */}
         {loading && (
           <div
             role="status"
@@ -496,6 +534,7 @@ export default function ChatPage() {
           </div>
         )}
 
+        {/* Pagination Error */}
         {olderError && (
           <p role="alert" className="mb-4 text-center text-sm text-red-400">
             {olderError}
@@ -509,10 +548,16 @@ export default function ChatPage() {
               <MessagesSquare size={29} className="text-[#C4AEFF]" />
             </div>
 
-            <h2 className="text-lg font-semibold">Start a conversation</h2>
+            <h2 className="text-lg font-semibold">
+              {canSendMessage ? 'Start a conversation' : 'No messages yet'}
+            </h2>
 
             <p className="mt-2 max-w-xs text-sm text-[#ABB7C9]">
-              Send your first message to get started.
+              {canSendMessage
+                ? 'Send your first message to get started.'
+                : isReadOnly
+                  ? 'You must be friends to exchange messages.'
+                  : 'There are no messages in this conversation.'}
             </p>
           </div>
         )}
@@ -556,26 +601,19 @@ export default function ChatPage() {
 
               {/* Message Row */}
               <div
-                className={`
-          flex min-w-0
-          ${isMine ? 'justify-end' : 'justify-start'}
-          ${isGrouped ? 'mt-1' : 'mt-4'}
-        `}
+                className={`flex min-w-0 ${
+                  isMine ? 'justify-end' : 'justify-start'
+                } ${isGrouped ? 'mt-1' : 'mt-4'}`}
               >
                 {/* Message Bubble */}
                 <div
-                  className={`
-            min-w-0 max-w-[85%] rounded-2xl
-            border px-4 py-2.5 shadow-sm
-            sm:max-w-[70%]
-            ${
-              isMine
-                ? 'rounded-br-sm border-[#493777] bg-[#2B2358]'
-                : 'rounded-bl-sm border-[#26303D] bg-[#1A2430]'
-            }
-          `}
+                  className={`min-w-0 max-w-[85%] rounded-2xl border px-4 py-2.5 shadow-sm sm:max-w-[70%] ${
+                    isMine
+                      ? 'rounded-br-sm border-[#493777] bg-[#2B2358]'
+                      : 'rounded-bl-sm border-[#26303D] bg-[#1A2430]'
+                  }`}
                 >
-                  {/* Content */}
+                  {/* Message Content */}
                   <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#F2F3F7] [overflow-wrap:anywhere]">
                     {message.content}
                   </p>
@@ -611,7 +649,50 @@ export default function ChatPage() {
 
       {/* Message Composer */}
       <div className="shrink-0 border-t border-[#26303D] bg-[#151C26] px-3 py-3 sm:px-5">
-        <MessageInput onSend={handleSendMessage} />
+        {canSendMessage ? (
+          <MessageInput onSend={handleSendMessage} />
+        ) : (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-3 rounded-xl border border-[#26303D] bg-[#111820] px-4 py-5"
+          >
+            {/* Lock Icon */}
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#201B33]">
+              <Lock size={20} className="text-[#A88AFF]" />
+            </div>
+
+            {/* Messaging Restriction Information */}
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#F2F3F7]">
+                {isReadOnly
+                  ? 'Messaging unavailable'
+                  : inboxLoading
+                    ? 'Checking conversation...'
+                    : 'Messaging unavailable'}
+              </p>
+
+              <p className="mt-1 text-xs leading-relaxed text-[#ABB7C9]">
+                {isReadOnly
+                  ? 'You must be friends to exchange messages.'
+                  : inboxLoading
+                    ? 'Checking conversation availability...'
+                    : inboxError
+                      ? 'Unable to verify friendship. Please try again.'
+                      : 'Conversation availability could not be verified.'}
+              </p>
+
+              {!isReadOnly && !inboxLoading && (
+                <button
+                  type="button"
+                  onClick={() => void refreshInbox()}
+                  className="mt-2 text-xs font-medium text-[#C4AEFF] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C4AEFF]"
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
