@@ -484,7 +484,7 @@ export class DocumentGateway
 		if (!current) return { ok: false };
 
 		if (baseVersion !== current.version) {
-			return { ok: false, conflict: current };
+			return { ok: false };
 		}
 		this.lastAcceptedEdit.set(session, editOrder);
 		// Assign the version when the gateway accepts the edit, before autosave.
