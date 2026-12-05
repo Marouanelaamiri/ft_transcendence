@@ -69,13 +69,13 @@ export default function WorkspaceMembers({
   );
 
   return (
-    <section className="mx-auto w-full max-w-[1360px]">
+    <section className="w-full ">
       {/* PAGE HEADER */}
       <div className="mb-6 flex items-center justify-between gap-4 max-[600px]:flex-col max-[600px]:items-start">
         <div>
           <h2 className="mb-2 text-xl font-semibold">
             Members{" "}
-            <span className="text-sm font-normal text-[#ABB7C9]">
+            <span className="rounded-full bg-[#30265C] px-2 py-0.5 text-xs font-medium text-[#D9C9FF]">
               {members.length}
             </span>
           </h2>
@@ -250,12 +250,6 @@ export default function WorkspaceMembers({
           </p>
         )}
       </div>
-
-      {/* ROLE SELECTOR */}
-      <p className="mt-5 border-l-2 border-[#A88AFF] bg-[#19192B] px-4 py-3 text-xs leading-[1.6] text-[#C8C4EF]">
-        Admins manage access. Editors can create and edit documents Viewers have
-        read-only access.
-      </p>
 
       <dialog
         ref={removeDialogRef}

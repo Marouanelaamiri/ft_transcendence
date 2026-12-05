@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from "react-router-dom";
 import {
   PanelsTopLeft,
   ChevronRight,
@@ -6,8 +6,8 @@ import {
   X,
   ArrowLeft,
   Bell,
-} from 'lucide-react';
-import { useNotifications } from '../../notifications/context/NotificationsContext';
+} from "lucide-react";
+import { useNotifications } from "../../notifications/context/NotificationsContext";
 
 type DashboardTopbarProps = {
   isSidebarOpen: boolean;
@@ -26,7 +26,7 @@ export default function DashboardTopbar({
 
   const isWorkspaceDetails = /^\/workspace\/[^/]+\/?$/.test(pathname);
 
-  const isAccountSettings = pathname === '/account/settings/profile';
+  const isAccountSettings = pathname === "/account/settings/profile";
 
   const showBackButton = isWorkspaceDetails || isAccountSettings;
   const { unreadCount } = useNotifications();
@@ -37,7 +37,7 @@ export default function DashboardTopbar({
         type="button"
         className="hidden size-9 shrink-0 items-center justify-center rounded-lg hover:bg-[#242C39] max-[900px]:flex"
         onClick={onToggleSidebar}
-        aria-label={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+        aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
         aria-expanded={isSidebarOpen}
         aria-controls="docflow-sidebar"
       >
@@ -48,7 +48,7 @@ export default function DashboardTopbar({
         className="flex min-w-0 items-center gap-2 text-xs text-[#ABB7C9]"
         aria-label="Breadcrumb"
       >
-        {showBackButton ? (
+        {showBackButton && (
           <Link
             to="/workspace"
             className="flex size-8 shrink-0 items-center justify-center rounded-lg  hover:bg-[#242C39] hover:text-white"
@@ -57,8 +57,6 @@ export default function DashboardTopbar({
           >
             <ArrowLeft size={20} />
           </Link>
-        ) : (
-          <PanelsTopLeft size={17} className="shrink-0" />
         )}
 
         <span className="max-w-48 truncate" title={pageName}>
@@ -80,7 +78,7 @@ export default function DashboardTopbar({
         aria-label={
           unreadCount > 0
             ? `Notifications, ${unreadCount} unread`
-            : 'Notifications'
+            : "Notifications"
         }
         className="
     ml-auto flex items-center gap-2 rounded-lg
@@ -98,7 +96,7 @@ export default function DashboardTopbar({
         text-[#0D1117]
       "
           >
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </Link>

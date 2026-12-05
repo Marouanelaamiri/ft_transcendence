@@ -153,6 +153,8 @@ export class AuthService {
         twoFactorEnabled: user.twoFactorEnabled,
         globalRole: user.globalRole,
         status: user.status,
+        banReason: user.banReason,
+        bannedAt: user.bannedAt,
       },
     };
   }
@@ -172,7 +174,7 @@ export class AuthService {
   }
 
   async getMe(userId: string) {
-    return this.prisma.user.findUnique({
+    return await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -183,6 +185,8 @@ export class AuthService {
         /// [iaskour]
         globalRole: true,
         status: true,
+        banReason: true,
+        bannedAt: true,
         /// [end]
       },
     });
