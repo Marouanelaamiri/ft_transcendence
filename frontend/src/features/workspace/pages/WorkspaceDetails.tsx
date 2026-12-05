@@ -31,7 +31,6 @@ import {
   deleteWorkspace,
 } from "../services/workspaceServices";
 import { ArrowLeft, CircleAlert } from "lucide-react";
-import { text } from "node:stream/consumers";
 
 export default function WorkspaceDetails() {
   const { id } = useParams();
@@ -40,17 +39,21 @@ export default function WorkspaceDetails() {
 
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
+
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("documents");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
+
+  /// invitations states
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<Role>("VIEWER");
   const [inviteMessage, setInviteMessage] = useState<{
     text: string;
     type: "success" | "warning" | "error";
   } | null>(null);
+
 
   const currentUserId = user?.id;
   const currentUserRole = members.find(
@@ -114,29 +117,49 @@ export default function WorkspaceDetails() {
     }
   }
 
-  useEffect(() => {
-    if (!id || workspace?.id !== id) {
-      setMembers([]);
-      return;
+useEffect(() => {
+  if (!id || workspace?.id !== id) {
+    setMembers([]);
+    return;
+  }
+
+  let active = true;
+  let isFetching = false;
+
+  async function refreshMembers() {
+    if (!id || isFetching) return;
+
+    isFetching = true;
+
+    try {
+      const data = await getMembers(id);
+
+      if (active) {
+        setMembers(data);
+      }
+    } catch (error) {
+      if (active) {
+        setMembers([]);
+        setError(
+          error instanceof Error
+            ? error.message
+            : "Failed to load members",
+        );
+      }
+    } finally {
+      isFetching = false;
     }
+  }
 
-    let active = true;
+  void refreshMembers();
 
-    getMembers(id)
-      .then((data) => {
-        if (active) setMembers(data);
-      })
-      .catch((err) => {
-        if (active) {
-          setError(err.message);
-          setMembers([]);
-        }
-      });
+  const interval = setInterval(refreshMembers, 3000);
 
-    return () => {
-      active = false;
-    };
-  }, [id, workspace?.id]);
+  return () => {
+    active = false;
+    clearInterval(interval);
+  };
+}, [id, workspace?.id]);
 
   useEffect(() => {
     if (!id || workspace?.id !== id || !isAdmin) {
@@ -144,20 +167,41 @@ export default function WorkspaceDetails() {
       return;
     }
 
-    let active = true;
+    if (activeTab !== "invitations") return;
 
-    getInvitations(id)
-      .then((data) => {
-        if (active) setInvitations(data);
-      })
-      .catch((err) => {
-        if (active) setInviteMessage(err.message);
-      });
+    let active = true;
+    let isFetching = false;
+
+    async function refreshInvitations(){
+      if (!id || isFetching) return;
+      isFetching = true;
+
+      try {
+        const data = await getInvitations(id);
+        if (active){
+          setInvitations(data);
+        }
+      }catch(error){
+        if (active){
+          setInvitations([]);
+          setInviteMessage({
+            text: "Failed to load invitations",
+            type: "error",
+          })
+        }
+      }finally{
+        isFetching = false;
+      }
+    }
+
+ void refreshInvitations();
+ const interval = setInterval(refreshInvitations, 5000);
 
     return () => {
       active = false;
+      clearInterval(interval);
     };
-  }, [id, workspace?.id, isAdmin]);
+  }, [id, workspace?.id, isAdmin, activeTab]);
 
   async function handleChangeRole(userId: string, role: Role) {
     if (!id) throw new Error("Workspace ID is missing");

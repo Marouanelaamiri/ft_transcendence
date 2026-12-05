@@ -1,5 +1,15 @@
 import { API_BASE_URL } from "../../workspace/config/api";
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public code?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 type RegisterResponse = {
   status:
     "REGISTRATION_SUCCESS" | "EMAIL_NOT_VERIFIED" | "EMAIL_ALREADY_VERIFIED";
@@ -23,7 +33,12 @@ export async function loginUser(
 
   if (!response.ok) {
     const result = await response.json();
-    throw new Error(result.message || "Login failed.");
+
+    const message = Array.isArray(result.message)
+      ? result.message.join(" ")
+      : result.message;
+
+    throw new ApiError(message || "Login failed.", result.code);
   }
 
   return response.json();

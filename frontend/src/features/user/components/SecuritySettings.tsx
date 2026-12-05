@@ -121,9 +121,7 @@ export default function SecuritySettings() {
 
     try {
       await verifyTwoFactor(twoFactorCode);
-      if (user) {
-        updateUser({ ...user, twoFactorEnabled: true });
-      }
+      updateUser({ twoFactorEnabled: true });
       setQrCode(null);
       setTwoFactorCode("");
       setTwoFactorSuccess("Two-factor authentication enabled successfully.");
@@ -143,9 +141,7 @@ export default function SecuritySettings() {
 
     try {
       await disableTwoFactor(twoFactorCode);
-      if (user) {
-        updateUser({ ...user, twoFactorEnabled: false });
-      }
+      updateUser({ twoFactorEnabled: false });
       setTwoFactorCode("");
       setTwoFactorSuccess("Two-factor authentication disabled successfully.");
     } catch (err) {

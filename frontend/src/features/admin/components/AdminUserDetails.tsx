@@ -71,7 +71,7 @@ export default function AdminUserDetails({
               <div className="flex items-center gap-3">
                 <img
                   src={
-                    user.status !== "DELETED" && user.avatarUrl
+                    user.avatarUrl
                       ? `${API_BASE_URL}/uploads/avatars/${user.avatarUrl}`
                       : defaultAvatar
                   }
@@ -84,9 +84,7 @@ export default function AdminUserDetails({
                   <p className="font-semibold text-[#C8D1E1]">{user.name}</p>
 
                   <p className="text-sm text-[#8B95A7]">
-                    {user.status === "DELETED"
-                      ? "Anonymized account"
-                      : user.email}
+                    {user.email}
                   </p>
                 </div>
               </div>
@@ -115,11 +113,7 @@ export default function AdminUserDetails({
               >
                 <p className="text-sm text-[#8B95A7]">Email verified</p>
                 <p className="mt-2 font-semibold">
-                  {user.status === "DELETED"
-                    ? "Not applicable"
-                    : user.emailVerified
-                      ? "Yes"
-                      : "No"}
+                  {user.emailVerified ? "Yes" : "No"}
                 </p>
               </div>
 
@@ -144,25 +138,6 @@ export default function AdminUserDetails({
                 {user.bannedAt && (
                   <p className="mt-2 text-sm">
                     Banned at: {new Date(user.bannedAt).toLocaleString()}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {user.status === "DELETED" && (
-              <div
-                className="mt-5 rounded-lg border
-                border-[#29313D] bg-[#0D1117] p-4"
-              >
-                <h4 className="font-semibold">Deleted account</h4>
-
-                <p className="mt-2 text-sm text-[#8B95A7]">
-                  This account has been anonymized.
-                </p>
-
-                {user.deletedAt && (
-                  <p className="mt-2 text-sm">
-                    Deleted at: {new Date(user.deletedAt).toLocaleString()}
                   </p>
                 )}
               </div>

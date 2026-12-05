@@ -1,5 +1,5 @@
 import { IsInt, IsNotEmpty, IsString, MaxLength, Min } from 'class-validator';
-import type { InlineAiApplyPayload } from '../../../../shared/types/shared-websocket-types';
+import type { InlineAiApplyPayload } from '../../../../../shared/types/shared-websocket-types';
 
 export class ApplyInlineAiDto implements InlineAiApplyPayload {
 	@IsString()

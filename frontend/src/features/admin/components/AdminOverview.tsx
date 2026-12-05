@@ -66,7 +66,11 @@ export default function AdminOverView() {
 
   const bannedUsers = users.filter((user) => user.status === "BANNED").length;
 
-  const deletedUsers = users.filter((user) => user.status === "DELETED").length;
+const deletedUsers = new Set(
+  auditLogs
+    .filter((log) => log.action === "USER_DELETED")
+    .map((log) => log.targetId),
+).size;
 
   const totalWorkspaces = workspaces.length;
 

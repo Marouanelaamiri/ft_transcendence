@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Socket } from 'socket.io-client';
 import { renameRecentDocument, forgetRecentDocument } from '../utils/recentDocuments';
@@ -14,7 +14,12 @@ import {
 	UserPresence,
 	SyncCursorPayload,
 } from '../../../../../shared/types/shared-websocket-types';
-import { error } from 'console';
+
+type DocumentSnapshot = { content: string; version: number };
+type PendingEdit = { text: string; queuedText: string | null };
+
+const editConflictMessage = 'The document changed. Merge your unsaved draft into the latest text.';
+const uncertainEditMessage = 'Could not confirm your edit. Review the latest text and your unsaved draft.';
 
 interface UseLiveEditorSocketProps {
 	socket: Socket<ServerToClientEvents, ClientToServerEvents> | null;
@@ -36,7 +41,9 @@ export function useLiveEditorSocket({
 	const navigate = useNavigate();
 	const [canEdit, setCanEdit] = useState<boolean>(false);
 	const canEditRef = useRef(false);
-	const [documentText, setDocumentText] = useState<string>('');
+	const editorRevisionRef = useRef(0);
+	const [editorView, setEditorView] = useState({ text: '', revision: 0 });
+	const documentText = editorView.text;
 	const [inlinePreview, setInlinePreview] = useState<string | null>(null);
 	const [saveStatus, setSaveStatus] = useState<DocumentSaveStatusPayload | null>(null);
 	const accessRevokedRef = useRef(false);
@@ -61,23 +68,38 @@ export function useLiveEditorSocket({
 	} | null>(null);
 	const inlineAccumulatorRef = useRef<string>('');
 	const activeAiRequestRef = useRef<string | null>(null);
-	const confirmedDocumentRef = useRef<{ content: string; version: number } | null>(null);
-	const pendingLocalEditsRef = useRef(new Set<symbol>());
-	const latestEditRef = useRef<symbol | null>(null);
+	const confirmedDocumentRef = useRef<DocumentSnapshot | null>(null);
+	const pendingEditRef = useRef<PendingEdit | null>(null);
 	const [failedEdit, setFailedEdit] = useState<{
 		text: string;
 		message: string;
 	} | null>(null);
 
+	const showServerSnapshot = useCallback((snapshot: DocumentSnapshot) => {
+		confirmedDocumentRef.current = snapshot;
+		// A change event from the previous render still belongs to the older text.
+		setEditorView({ text: snapshot.content, revision: ++editorRevisionRef.current });
+	}, []);
+
+	const preservePendingEdit = useCallback((message: string) => {
+		const pending = pendingEditRef.current;
+		if (!pending) return;
+		pendingEditRef.current = null;
+		setFailedEdit({ text: pending.queuedText ?? pending.text, message });
+	}, []);
+
+	const documentKey = JSON.stringify([documentId, userId]);
+	const [readyDocumentKey, setReadyDocumentKey] = useState<string | null>(null);
+
 	// Clear the previous document's state when the document or account changes.
 	useEffect(() => {
+		setReadyDocumentKey(null);
 		canEditRef.current = false;
 		setCanEdit(false);
 
-		setDocumentText('');
+		setEditorView({ text: '', revision: ++editorRevisionRef.current });
 		setInlinePreview(null);
 		setSaveStatus(null);
-		latestEditRef.current = null;
 		setFailedEdit(null);
 		accessRevokedRef.current = false;
 		setActiveUsers([]);
@@ -158,7 +180,10 @@ export function useLiveEditorSocket({
 
 			if (payload.changes?.text) {
 				const nextText = payload.changes.text.join('\n');
-				confirmedDocumentRef.current = { content: nextText, version: payload.version };
+				if (payload.canEdit !== undefined) setReadyDocumentKey(documentKey);
+				if (confirmed?.version === payload.version && confirmed.content === nextText) return;
+
+				preservePendingEdit(editConflictMessage);
 				const context = inlineContextRef.current;
 
 				if (context && payload.version > context.baseVersion) {
@@ -170,8 +195,7 @@ export function useLiveEditorSocket({
 				const start = textarea?.selectionStart ?? 0;
 				const end = textarea?.selectionEnd ?? 0;
 
-				setDocumentText(nextText);
-
+				showServerSnapshot({ content: nextText, version: payload.version });
 				if (textarea) {
 					requestAnimationFrame(() => {
 						textarea.selectionStart = start;
@@ -259,12 +283,14 @@ export function useLiveEditorSocket({
 			}
 
 			if (documentUnavailable) {
+				setReadyDocumentKey(null);
 				accessRevokedRef.current = true;
 				confirmedDocumentRef.current = null;
-				pendingLocalEditsRef.current.clear();
+				pendingEditRef.current = null;
 				canEditRef.current = false;
 				setCanEdit(false);
-				setDocumentText('');
+				setEditorView({ text: '', revision: ++editorRevisionRef.current });
+				setFailedEdit(null);
 				setSaveStatus(null);
 				setActiveUsers([]);
 				setRemoteCursors({});
@@ -331,7 +357,7 @@ export function useLiveEditorSocket({
 			inlineContextRef.current = null;
 			inlineAccumulatorRef.current = '';
 			confirmedDocumentRef.current = null;
-			pendingLocalEditsRef.current.clear();
+			preservePendingEdit(uncertainEditMessage);
 			setInlinePreview(null);
 			socket.off('doc:save_status', handleSaveStatus);
 			socket.off('room:presence', handlePresence);
@@ -349,55 +375,75 @@ export function useLiveEditorSocket({
 				socket.emit('doc:leave', documentId);
 			}
 		};
-	}, [isConnected, socket, documentId, userId, username, onTitleChange, navigate]);
+	}, [isConnected, socket, documentKey, documentId, userId, username, onTitleChange, navigate, preservePendingEdit, showServerSnapshot]);
 
-	const handleEditorChange = (newContent: string) => {
-		if (!canEdit || !isConnected || !socket) return;
-
-		if (activeAiRequestRef.current && aiTargetRef.current === 'inline') return;
-		setDocumentText(newContent);
-		setSaveStatus({ documentId, status: 'pending' });
-
-		socket.emit('doc:typing', { documentId, username });
-
-		const edit = Symbol('doc:edit');
-		latestEditRef.current = edit;
-		pendingLocalEditsRef.current.add(edit);
-
+	const sendDocumentEdit = (text: string, baseVersion: number) => {
+		if (!socket) return;
+		const pending: PendingEdit = { text, queuedText: null };
+		pendingEditRef.current = pending;
 		socket.timeout(5000).emit('doc:edit', {
 			documentId,
 			userId,
+			baseVersion,
 			changes: {
 				from: { line: 0, ch: 0 },
 				to: { line: 0, ch: 0 },
-				text: newContent.split('\n'),
+				text: text.split('\n'),
 			},
 		}, (error, result) => {
-			if (!pendingLocalEditsRef.current.delete(edit)) return;
-			const isLatest = latestEditRef.current === edit;
+			if (pendingEditRef.current !== pending) return;
 
 			if (error || !result?.ok) {
-				if (isLatest) {
-					setFailedEdit({
-						text: newContent,
-						message: error
-							? 'Could not confirm the save. Copy your draft before refreshing.'
-							: 'The edit wasn’t accepted. Copy your draft before refreshing.',
-					});
+				const conflict = result?.ok === false ? result.conflict : undefined;
+				preservePendingEdit(conflict ? editConflictMessage : uncertainEditMessage);
+				const snapshot = conflict ?? confirmedDocumentRef.current;
+				if (snapshot) showServerSnapshot(snapshot);
+
+				if (!conflict && socket.connected) {
+					// A lost acknowledgement may have hidden a successful edit.
+					canEditRef.current = false;
+					setCanEdit(false);
+					socket.emit('doc:join', { documentId });
 				}
 				return;
 			}
 
-			if (isLatest) setFailedEdit(null);
+			pendingEditRef.current = null;
+			confirmedDocumentRef.current = { content: text, version: result.version };
 
-			const confirmed = confirmedDocumentRef.current;
-			if (!confirmed || result.version > confirmed.version) {
-				confirmedDocumentRef.current = {
-					content: newContent,
-					version: result.version,
-				};
+			// Only edits from this same local draft may use its accepted version.
+			if (pending.queuedText !== null && pending.queuedText !== text) {
+				sendDocumentEdit(pending.queuedText, result.version);
 			}
 		});
+	};
+
+	const handleEditorChange = (newContent: string) => {
+		if (!canEdit || accessRevokedRef.current) return;
+		if (activeAiRequestRef.current && aiTargetRef.current === 'inline') return;
+
+		const confirmed = confirmedDocumentRef.current;
+		if (!canEditRef.current || !isConnected || !socket?.connected || !confirmed) {
+			pendingEditRef.current = null;
+			setFailedEdit({ text: newContent, message: uncertainEditMessage });
+			return;
+		}
+		if (editorView.revision !== editorRevisionRef.current) {
+			setFailedEdit({ text: newContent, message: editConflictMessage });
+			return;
+		}
+
+		const pending = pendingEditRef.current;
+		if (!pending && newContent === confirmed.content) return;
+		setEditorView({ ...editorView, text: newContent });
+		setSaveStatus({ documentId, status: 'pending' });
+		socket.emit('doc:typing', { documentId, username });
+
+		if (pending) {
+			pending.queuedText = newContent;
+			return;
+		}
+		sendDocumentEdit(newContent, confirmed.version);
 	};
 
 	const sendCursorPosition = (index: number, currentText?: string) => {
@@ -451,7 +497,7 @@ export function useLiveEditorSocket({
 
 		// Capture the server version that matches the text the user selected.
 		const confirmed = confirmedDocumentRef.current;
-		if (pendingLocalEditsRef.current.size > 0 || confirmed?.content !== documentText) {
+		if (pendingEditRef.current || confirmed?.content !== documentText) {
 			setSystemAlert({ message: 'Wait for your edits to sync, then select the text again.', type: 'error' });
 			return;
 		}
@@ -495,11 +541,13 @@ export function useLiveEditorSocket({
 	};
 
 	return {
+		isDocumentReady: readyDocumentKey === documentKey,
 		documentText: inlinePreview ?? documentText,
 		saveStatus: failedEdit
 			? { documentId, status: 'error' as const, message: failedEdit.message }
 			: saveStatus,
 		failedDraft: failedEdit?.text ?? null,
+		dismissFailedDraft: () => setFailedEdit(null),
 		activeUsers,
 		aiResponse,
 		isAiStreaming: streamingMode !== null,

@@ -5,8 +5,9 @@ import type { DocumentSaveStatusPayload, UserPresence, SyncCursorPayload, } from
 import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { API_BASE_URL } from "../../../../workspace/config/api";
 import { useAuth } from "../../../../../context/AuthContext";
-
+import defaultAvatar from '../../../../../assets/default-avatar.png';
 interface EditorCanvasProps {
+	onDismissFailedDraft: () => void;
 	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
 	isAiSidebarVisible?: boolean;
@@ -32,6 +33,7 @@ interface EditorCanvasProps {
 	) => void;
 	remoteCursors: Record<string, SyncCursorPayload>;
 	sendCursorPosition: (position: number, currentText?: string) => void;
+	failedDraft?: string | null;
 }
 // prop classes
 const titleTextClass = ['col-start-1 row-start-1 box-border w-full min-w-0 border-0 p-0', 'text-[34px] font-bold leading-[1.2] tracking-[-0.5px]', 'whitespace-pre-wrap [font-family:inherit] [overflow-wrap:anywhere]',].join(' ');
@@ -44,7 +46,7 @@ const topHeaderClass = ['box-border flex h-14 shrink-0 items-center justify-betw
 const breadcrumbClass = 'flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-[#94a0b2]';
 const documentTitleClass = 'min-w-0 truncate font-semibold text-[#eef1f6]';
 const headerRightClass = 'flex shrink-0 items-center gap-2';
-const avatarGroupClass ='flex max-w-[min(88px,18vw)] items-center gap-1.5 overflow-hidden max-[480px]:hidden';
+const avatarGroupClass = 'flex max-w-[min(88px,18vw)] items-center gap-1.5 overflow-hidden max-[480px]:hidden';
 const onlineCountClass = 'whitespace-nowrap text-[10px] font-semibold text-[#94a0b2]';
 const avatarBubbleClass = ['flex size-[26px] shrink-0 items-center justify-center overflow-hidden', 'rounded-full border-2 border-[#0d1117] bg-[#ffe8d4] text-[11px] font-bold text-[#854e2b]', 'shadow-[0_1px_3px_rgba(0,0,0,0.2)]',].join(' ');
 const menuSurfaceClass = 'rounded-[10px] border border-[#2a323d] bg-[#111820]/[0.98] py-1.5 shadow-[0_16px_48px_-8px_rgba(0,0,0,0.4)]';
@@ -56,7 +58,9 @@ const panelToggleClass = ['docflow-panel-toggle inline-flex size-[30px] shrink-0
 const contextMenuClass = [menuSurfaceClass, 'fixed left-0 top-0 z-[100] w-[210px] backdrop-blur-[12px]', 'max-w-[calc(100vw_-_16px)] max-h-[calc(100dvh_-_16px)] overflow-y-auto',].join(' ');
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
+	onDismissFailedDraft,
 	saveStatus,
+	failedDraft = null,
 	isDocumentSidebarVisible = true,
 	isAiSidebarVisible = true,
 	onToggleDocumentSidebar,
@@ -76,7 +80,14 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 	remoteCursors,
 	sendCursorPosition,
 
+
 }) => {
+	const [titleDraft, setTitleDraft] = useState(title);
+	const [isEditingTitle, setIsEditingTitle] = useState(false);
+
+	useEffect(() => {
+		if (!isEditingTitle) setTitleDraft(title);
+	}, [title, isEditingTitle]);
 	const [contextMenu, setContextMenu] = useState<{
 		x: number;
 		y: number;
@@ -188,9 +199,34 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 		setSubmenuVisible(false);
 	};
 	const { user: currentUser } = useAuth();
-	const avatarImageUrl = currentUser?.avatarUrl
-		? `${API_BASE_URL}/uploads/avatars/${currentUser.avatarUrl}`
-		: null;
+	const avatarBubbles = activeUsers.map((user) => {
+		const filename = user.userId === currentUser?.id
+			? currentUser?.avatarUrl
+			: user.avatarUrl;
+		const photo = filename
+			? `${API_BASE_URL}/uploads/avatars/${encodeURIComponent(filename)}`
+			: defaultAvatar;
+
+		return (
+			<div key={user.userId} className={avatarBubbleClass}>
+				{photo ? (
+					<img
+						src={photo}
+						alt=""
+						className="block h-full w-full object-cover"
+						onError={(e) => {
+							const img = e.currentTarget;
+							if (img.getAttribute('src') !== defaultAvatar) {
+								img.src = defaultAvatar;
+							}
+						}}
+					/>
+				) : (
+					user.username.substring(0, 2).toUpperCase()
+				)}
+			</div>
+		);
+	});
 	return (
 		<main className={mainAreaClass}>
 			<header className={topHeaderClass}>
@@ -212,25 +248,10 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				</div>
 
 				<div className={headerRightClass}>
-					<div className={avatarGroupClass}>
-						{activeUsers.map((user) => {
-							const photo = user.userId === currentUser?.id ? avatarImageUrl : null;
-
-							return (
-								<div
-									key={user.userId}
-									className={avatarBubbleClass}
-								>
-									{photo ? (
-										<img src={photo} alt="" className="block h-full w-full object-cover" />
-									) : (
-										user.username.substring(0, 2).toUpperCase()
-									)}
-								</div>
-							);
-						})}
-					</div>
-					{activeUsers.length > 0 && <span className={onlineCountClass}>{activeUsers.length} online</span>}
+					<div className={avatarGroupClass}>{avatarBubbles}</div>
+					{activeUsers.length > 0 && (
+						<span className={onlineCountClass}>{activeUsers.length} online</span>
+					)}
 					{!isAiSidebarVisible && onToggleAiSidebar && (
 						<button type="button" className={panelToggleClass}
 							onClick={onToggleAiSidebar} aria-label="Show AI sidebar" title="Show AI sidebar"
@@ -245,14 +266,30 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				<article className={canvasWrapperClass}>
 					<div className="mb-[18px] grid min-w-0 grid-cols-[minmax(0,1fr)]">
 						<div aria-hidden="true" className={titleMirrorClass}>
-							{title || 'Untitled'}{'\u200b'}
+							{titleDraft || 'Untitled'}{'\u200b'}
 						</div>
 						<textarea
 							aria-label="Document title"
 							rows={1}
-							value={title}
-							onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
-							onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault(); }}
+							value={titleDraft}
+							onFocus={() => setIsEditingTitle(true)}
+							onChange={(e) =>
+								setTitleDraft(e.target.value.replace(/[\r\n]+/g, ' '))
+							}
+							onBlur={() => {
+								const nextTitle = titleDraft.trim();
+								setIsEditingTitle(false);
+
+								if (canEdit && isConnected && nextTitle !== title) {
+									setTitle(nextTitle);
+								}
+							}}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+									e.preventDefault();
+									e.currentTarget.blur();
+								}
+							}}
 							placeholder="Untitled"
 							readOnly={!canEdit || !isConnected}
 							className={titleTextareaClass}
@@ -278,7 +315,27 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 							</div>
 						)}
 					</div>
+					{failedDraft !== null && (
+						<div className="mb-4 rounded border border-[#ff777c] p-3">
+							<label className="block">
+								Unsaved draft. Copy it before refreshing.
+								<textarea
+									readOnly
+									value={failedDraft}
+									rows={4}
+									className="mt-2 block w-full rounded bg-[#0D1117] p-2"
+								/>
+							</label>
 
+							<button
+								type="button"
+								className="mt-2 text-sm text-violet-300 underline hover:text-violet-200"
+								onClick={onDismissFailedDraft}
+							>
+								Dismiss draft
+							</button>
+						</div>
+					)}
 					<div className="relative min-h-[400px] w-full">
 						{Object.entries(cursorCoords).map(([id, cursor]) => (
 							<div
@@ -311,40 +368,42 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 			</div>
 
 
-			{contextMenu?.visible && (
-				<div ref={contextMenuRef} className={contextMenuClass}>
-					<div className={menuHeadingClass}>
-						Ask AI Copilot
-					</div>
-					<button onClick={() => handleActionClick('summarize')} className={contextItemClass}>
-						<span>📝</span> Summarize
-					</button>
-					<button onClick={() => handleActionClick('rewrite')} className={contextItemClass}>
-						<span>✍️</span> Correct Grammar
-					</button>
-
-					<div>
-						<button
-							type="button"
-							className={contextItemClass}
-							aria-expanded={submenuVisible}
-							onClick={() => setSubmenuVisible(open => !open)}
-						>
-							<span aria-hidden="true">🌐</span> Translate to...
-							<span className={submenuArrowClass} aria-hidden="true">
-								{submenuVisible ? '▾' : '▸'}
-							</span>
+			{
+				contextMenu?.visible && (
+					<div ref={contextMenuRef} className={contextMenuClass}>
+						<div className={menuHeadingClass}>
+							Ask AI Copilot
+						</div>
+						<button onClick={() => handleActionClick('summarize')} className={contextItemClass}>
+							<span>📝</span> Summarize
 						</button>
-						{submenuVisible && (
-							<div className={submenuClass}>
-								<button onClick={() => handleActionClick('translate', 'EN')} className={contextItemClass}>🇬🇧 English</button>
-								<button onClick={() => handleActionClick('translate', 'FR')} className={contextItemClass}>🇫🇷 French</button>
-								<button onClick={() => handleActionClick('translate', 'AR')} className={contextItemClass}>🇸🇦 Arabic</button>
-							</div>
-						)}
+						<button onClick={() => handleActionClick('rewrite')} className={contextItemClass}>
+							<span>✍️</span> Correct Grammar
+						</button>
+
+						<div>
+							<button
+								type="button"
+								className={contextItemClass}
+								aria-expanded={submenuVisible}
+								onClick={() => setSubmenuVisible(open => !open)}
+							>
+								<span aria-hidden="true">🌐</span> Translate to...
+								<span className={submenuArrowClass} aria-hidden="true">
+									{submenuVisible ? '▾' : '▸'}
+								</span>
+							</button>
+							{submenuVisible && (
+								<div className={submenuClass}>
+									<button onClick={() => handleActionClick('translate', 'EN')} className={contextItemClass}>🇬🇧 English</button>
+									<button onClick={() => handleActionClick('translate', 'FR')} className={contextItemClass}>🇫🇷 French</button>
+									<button onClick={() => handleActionClick('translate', 'AR')} className={contextItemClass}>🇸🇦 Arabic</button>
+								</div>
+							)}
+						</div>
 					</div>
-				</div>
-			)}
-		</main>
+				)
+			}
+		</main >
 	);
 };

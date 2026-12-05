@@ -7,7 +7,7 @@ import AdminAuditLogs from "../components/AdminAuditLogs";
 import AdminOverView from "../components/AdminOverview";
 
 export default function Administration() {
-  const [activeTab, setActiveTab] = useState<AdminTab>("workspaces");
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   return (
     <div className="w-full">
       <div className="mb-6">

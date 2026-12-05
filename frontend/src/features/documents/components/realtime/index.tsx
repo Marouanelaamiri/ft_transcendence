@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
 import { useLiveEditorSocket } from '../hooks/useLiveEditorSocket';
 import { Sidebar } from '../LiveEditor/components/Sidebar';
 import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
 import { useAuth } from '../../../../context/AuthContext';
-
+import { useNavigate, useParams, useOutletContext } from 'react-router-dom';
 const NARROW_EDITOR = '(max-width: 1100px)';
 
 export default function LiveEditor() {
+
+	const { setPageName, setSectionName } = useOutletContext<{
+		setPageName: (name: string) => void;
+		setSectionName: (name: string) => void;
+	}>();
 	const {
 		socket,
 		isConnected,
@@ -30,6 +34,7 @@ export default function LiveEditor() {
 	const [title, setTitle] = useState<string>('Untitled');
 	// custom hook to manage live editor socket interactions
 	const {
+		isDocumentReady,
 		canEdit,
 		documentText,
 		saveStatus,
@@ -45,15 +50,18 @@ export default function LiveEditor() {
 		lockedBy,
 		remoteCursors,
 		sendCursorPosition,
+		failedDraft,
+		dismissFailedDraft,
 		updateDocumentTitle,
 	} = useLiveEditorSocket({
-		
+
 		socket,
 		isConnected,
 		documentId: activeDocumentId,
 		userId: activeUserId,
 		username: activeUsername,
 		onTitleChange: setTitle,
+
 	});
 
 	// Combine UI state update with network broadcast
@@ -70,6 +78,18 @@ export default function LiveEditor() {
 	const [showDesktopDocuments, setShowDesktopDocuments] = useState(true);
 	const [narrowPanel, setNarrowPanel] = useState<'documents' | 'ai' | null>(null);
 	const [workspaceName, setWorkspaceName] = useState<string | null>(null);
+	useEffect(() => {
+		setPageName(workspaceName ?? 'Workspace');
+		setSectionName(title || 'Untitled');
+	}, [workspaceName, title, setPageName, setSectionName]);
+
+	useEffect(() => {
+		return () => {
+			setPageName('');
+			setSectionName('');
+		};
+	}, [setPageName, setSectionName]);
+	
 	useEffect(() => {
 		const mediaQuery = window.matchMedia(NARROW_EDITOR);
 		const update = () => {
@@ -155,44 +175,51 @@ export default function LiveEditor() {
 					{systemAlert.message}
 				</div>
 			)}
-			<Sidebar
-				isVisible={isDocumentSidebarVisible}
-				onToggle={toggleDocumentSidebar}
-				documentId={activeDocumentId}
-				title={title}
-				onCurrentDocumentRenamed={setTitle}
-				onWorkspaceNameChange={setWorkspaceName}
-
-			/>
-			<EditorCanvas
-				isDocumentSidebarVisible={isDocumentSidebarVisible}
-				isAiSidebarVisible={isAiSidebarVisible}
-				onToggleDocumentSidebar={toggleDocumentSidebar}
-				onToggleAiSidebar={toggleAiSidebar}
-				canEdit={canEdit}
-				lockedBy={lockedBy}
-				remoteCursors={remoteCursors}
-				sendCursorPosition={sendCursorPosition}
-				title={title}
-				setTitle={handleTitleChange}
-				saveStatus={saveStatus}
-				content={documentText}
-				onChange={handleEditorChange}
-				activeUsers={activeUsers}
-				isConnected={isConnected}
-				textareaRef={textareaRef}
-				onContextAction={sendContextAction}
-				workspaceName={workspaceName}
-				isInlineAiStreaming={isInlineAiStreaming}
-			/>
-			<AiAssistant
-				isVisible={isAiSidebarVisible}
-				onToggle={toggleAiSidebar}
-				aiResponse={aiResponse}
-				isAiStreaming={isAiStreaming}
-				onSendPrompt={sendAiPrompt}
-				isConnected={isConnected}
-			/>
-		</div >
+			{isDocumentReady ? (
+				<>
+					<Sidebar
+						isVisible={isDocumentSidebarVisible}
+						onToggle={toggleDocumentSidebar}
+						documentId={activeDocumentId}
+						title={title}
+						onCurrentDocumentRenamed={setTitle}
+						onWorkspaceNameChange={setWorkspaceName}
+					/>
+					<EditorCanvas
+						isDocumentSidebarVisible={isDocumentSidebarVisible}
+						isAiSidebarVisible={isAiSidebarVisible}
+						onToggleDocumentSidebar={toggleDocumentSidebar}
+						onToggleAiSidebar={toggleAiSidebar}
+						canEdit={canEdit}
+						lockedBy={lockedBy}
+						remoteCursors={remoteCursors}
+						sendCursorPosition={sendCursorPosition}
+						title={title}
+						setTitle={handleTitleChange}
+						saveStatus={saveStatus}
+						content={documentText}
+						onChange={handleEditorChange}
+						activeUsers={activeUsers}
+						isConnected={isConnected}
+						textareaRef={textareaRef}
+						onContextAction={sendContextAction}
+						workspaceName={workspaceName}
+						isInlineAiStreaming={isInlineAiStreaming}
+						failedDraft={failedDraft}
+						onDismissFailedDraft={dismissFailedDraft}
+					/>
+					<AiAssistant
+						isVisible={isAiSidebarVisible}
+						onToggle={toggleAiSidebar}
+						aiResponse={aiResponse}
+						isAiStreaming={isAiStreaming}
+						onSendPrompt={sendAiPrompt}
+						isConnected={isConnected}
+					/>
+				</>
+			) : (
+				<div role="status" className="p-6">Opening document…</div>
+			)}
+		</div>
 	);
 }

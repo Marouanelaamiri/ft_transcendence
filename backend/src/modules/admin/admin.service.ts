@@ -39,7 +39,6 @@ export class AdminService {
         status: true,
         banReason: true,
         bannedAt: true,
-        deletedAt: true,
       },
       orderBy: {
         name: "asc",
@@ -62,7 +61,6 @@ export class AdminService {
         status: true,
         banReason: true,
         bannedAt: true,
-        deletedAt: true,
       },
     });
 
@@ -100,9 +98,6 @@ export class AdminService {
       if (user.globalRole === GlobalRole.SUPER_ADMIN) {
         throw new ForbiddenException("Cannot ban the Super Admin");
       }
-      if (user.status === UserStatus.DELETED) {
-        throw new ConflictException("Cannot ban a deleted user");
-      }
 
       if (user.status === UserStatus.BANNED) {
         throw new ConflictException("User is already banned");
@@ -124,6 +119,18 @@ export class AdminService {
       if (result.count !== 1) {
         throw new ConflictException("User status has changed");
       }
+
+      //aykassim : revoke all sessionId for the baneduser
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+      ///
 
       await tx.adminAuditLog.create({
         data: {
@@ -162,10 +169,6 @@ export class AdminService {
 
       if (user.globalRole === GlobalRole.SUPER_ADMIN) {
         throw new ForbiddenException("Cannot modify the Super Admin status");
-      }
-
-      if (user.status === UserStatus.DELETED) {
-        throw new ConflictException("Cannot unban a deleted user");
       }
 
       if (user.status === UserStatus.ACTIVE) {
@@ -409,8 +412,8 @@ export class AdminService {
         },
       );
     } catch (error) {
-      //// this check is to handle the concurant : if use try remove each other at the same tiem 
-      /// instead of showing internal service and gonna show this this clear msg 
+      //// this check is to handle the concurant : if use try remove each other at the same tiem
+      /// instead of showing internal service and gonna show this this clear msg
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2034"
@@ -544,7 +547,8 @@ export class AdminService {
       if (!workspace) {
         throw new NotFoundException("Workspace not found");
       }
-
+	  
+      /// malaamir
       const documents = await tx.$queryRaw<{ id: string }[]>`
         DELETE FROM "Document" WHERE "workspaceId" = ${workspaceId} RETURNING "id"
       `;
@@ -599,16 +603,115 @@ export class AdminService {
     });
   }
 
+  // async deleteUser(actorId: string, userId: string) {
+  //   const passwordHash = await argon2.hash(randomBytes(32).toString("hex"));
+  //   return this.prisma.$transaction(async (tx) => {
+  //     const user = await this.prisma.user.findUnique({
+  //       where: { id: userId },
+  //       select: {
+  //         id: true,
+  //         name: true,
+  //         email: true,
+  //         status: true,
+  //         globalRole: true,
+  //       },
+  //     });
+
+  //     if (!user) {
+  //       throw new NotFoundException("User not found");
+  //     }
+
+  //     if (user.globalRole === GlobalRole.SUPER_ADMIN) {
+  //       throw new ForbiddenException("Cannot delete the Super Admin");
+  //     }
+
+  //     if (user.status === UserStatus.DELETED) {
+  //       throw new ConflictException("User is already deleted");
+  //     }
+
+  //     const result = await tx.user.updateMany({
+  //       where: {
+  //         id: userId,
+  //         globalRole: GlobalRole.USER,
+  //         status: {
+  //           in: [UserStatus.ACTIVE, UserStatus.BANNED],
+  //         },
+  //       },
+  //       data: {
+  //         name: "Deleted User",
+  //         email: `deleted-${userId}@deleted.invalid`,
+  //         passwordHash,
+  //         emailVerified: false,
+  //         avatarUrl: null,
+  //         twoFactorEnabled: false,
+  //         twoFactorSecret: null,
+  //         status: UserStatus.DELETED,
+  //         banReason: null,
+  //         bannedAt: null,
+  //         deletedAt: new Date(),
+  //       },
+  //     });
+  //     if (result.count !== 1) {
+  //       throw new ConflictException("User status has changed");
+  //     }
+
+  //     await tx.membership.deleteMany({
+  //       where: { userId },
+  //     });
+
+  //     await tx.passwordResetToken.deleteMany({
+  //       where: { userId },
+  //     });
+
+  //     await tx.emailVerificationToken.deleteMany({
+  //       where: { userId },
+  //     });
+
+  //     await tx.friendRequest.deleteMany({
+  //       where: {
+  //         OR: [{ senderId: userId }, { receiverId: userId }],
+  //       },
+  //     });
+
+  //     await tx.friendship.deleteMany({
+  //       where: {
+  //         OR: [{ userAId: userId }, { userBId: userId }],
+  //       },
+  //     });
+
+  //     await tx.notification.deleteMany({
+  //       where: {
+  //         OR: [{ userId }, { actorId: userId }],
+  //       },
+  //     });
+
+  //     await tx.invitation.deleteMany({
+  //       where: { email: user.email },
+  //     });
+
+  //     await tx.adminAuditLog.create({
+  //       data: {
+  //         adminId: actorId,
+  //         action: AdminAction.USER_DELETED,
+  //         targetType: AdminTargetType.USER,
+  //         targetId: user.id,
+  //         targetName: "Deleted User",
+  //       },
+  //     });
+
+  //     return {
+  //       message: "User deleted successfully",
+  //     };
+  //   });
+  // }
+
   async deleteUser(actorId: string, userId: string) {
-    const passwordHash = await argon2.hash(randomBytes(32).toString("hex"));
     return this.prisma.$transaction(async (tx) => {
-      const user = await this.prisma.user.findUnique({
+      const user = await tx.user.findUnique({
         where: { id: userId },
         select: {
           id: true,
-          name: true,
           email: true,
-          status: true,
           globalRole: true,
         },
       });
@@ -621,69 +724,33 @@ export class AdminService {
         throw new ForbiddenException("Cannot delete the Super Admin");
       }
 
-      if (user.status === UserStatus.DELETED) {
-        throw new ConflictException("User is already deleted");
-      }
-
-      const result = await tx.user.updateMany({
-        where: {
-          id: userId,
-          globalRole: GlobalRole.USER,
-          status: {
-            in: [UserStatus.ACTIVE, UserStatus.BANNED],
-          },
-        },
+      await tx.deletedUser.create({
         data: {
-          name: "Deleted User",
-          email: `deleted-${userId}@deleted.invalid`,
-          passwordHash,
-          emailVerified: false,
-          avatarUrl: null,
-          twoFactorEnabled: false,
-          twoFactorSecret: null,
-          status: UserStatus.DELETED,
-          banReason: null,
-          bannedAt: null,
-          deletedAt: new Date(),
-        },
-      });
-      if (result.count !== 1) {
-        throw new ConflictException("User status has changed");
-      }
+          userId: user.id
+        }
+      })
 
-      await tx.membership.deleteMany({
-        where: { userId },
-      });
-
-      await tx.passwordResetToken.deleteMany({
-        where: { userId },
-      });
-
-      await tx.emailVerificationToken.deleteMany({
-        where: { userId },
-      });
-
-      await tx.friendRequest.deleteMany({
-        where: {
-          OR: [{ senderId: userId }, { receiverId: userId }],
-        },
-      });
-
-      await tx.friendship.deleteMany({
-        where: {
-          OR: [{ userAId: userId }, { userBId: userId }],
-        },
-      });
-
-      await tx.notification.deleteMany({
-        where: {
-          OR: [{ userId }, { actorId: userId }],
-        },
-      });
-
+      // Remove invitations addressed to this user.
       await tx.invitation.deleteMany({
         where: { email: user.email },
       });
+
+      // Remove notifications triggered by this user.
+      await tx.notification.deleteMany({
+        where: { actorId: userId },
+      });
+
+      // Permanently delete the user.
+      const result = await tx.user.deleteMany({
+        where: {
+          id: userId,
+          globalRole: GlobalRole.USER,
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new ConflictException("User status has changed");
+      }
 
       await tx.adminAuditLog.create({
         data: {

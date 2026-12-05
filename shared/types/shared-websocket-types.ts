@@ -20,7 +20,7 @@ export interface UserPresence {
 // ============================================================================
 
 export interface JoinDocumentPayload {
-  documentId: string;
+	documentId: string;
 }
 
 export interface CursorMovePayload {
@@ -33,6 +33,7 @@ export interface CursorMovePayload {
 export interface DocumentEditPayload {
 	documentId: string;
 	userId: string;
+	baseVersion: number;
 	changes: {
 		from: { line: number; ch: number };
 		to: { line: number; ch: number };
@@ -40,7 +41,9 @@ export interface DocumentEditPayload {
 	};
 }
 
-export type DocumentEditAck = { ok: true; version: number } | { ok: false };
+export type DocumentEditAck =
+	| { ok: true; version: number }
+	| { ok: false; conflict?: { content: string; version: number } };
 
 export interface InlineAiApplyPayload {
 	documentId: string;
@@ -55,18 +58,18 @@ export type InlineAiApplyAck =
 	| { ok: false; reason: 'conflict' | 'invalid-range' | 'unavailable' };
 
 export interface AIPromptPayload {
-    requestId: string;
-    documentId: string;
-    userId: string;
-    prompt: string;
+	requestId: string;
+	documentId: string;
+	userId: string;
+	prompt: string;
 
-    // Distinguishes sidebar questions from inline editor actions.
-    mode: 'sidebar' | 'inline';
+	// Distinguishes sidebar questions from inline editor actions.
+	mode: 'sidebar' | 'inline';
 
-    contextRange?: {
-        startLine: number;
-        endLine: number;
-    };
+	contextRange?: {
+		startLine: number;
+		endLine: number;
+	};
 }
 
 // ============================================================================
@@ -114,9 +117,9 @@ export interface AIStreamChunkPayload {
 }
 
 export interface DocumentSaveStatusPayload {
- documentId: string;
- status: 'pending' | 'saving' | 'saved' | 'error';
- message?: string;
+	documentId: string;
+	status: 'pending' | 'saving' | 'saved' | 'error';
+	message?: string;
 }
 
 export interface SystemErrorPayload {

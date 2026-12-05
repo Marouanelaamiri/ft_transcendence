@@ -7,7 +7,6 @@ import {
 import { PrismaService } from "prisma/prisma.service";
 import { Role, ActivityType, UserStatus, Prisma } from "@prisma/client";
 import { DocumentGateway } from "../../documents/document.gateway";
-import { memoryStorage } from "multer";
 
 @Injectable()
 export class MembershipService {
