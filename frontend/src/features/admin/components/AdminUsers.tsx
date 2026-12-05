@@ -109,10 +109,13 @@ export default function AdminUsers() {
     try {
       await deleteUser(userToDelete.id);
 
-      const updatedUser = await getUserById(userToDelete.id);
+      setUsers((previousUsers) =>
+        previousUsers.filter((user) => user.id != userToDelete.id),
+      );
 
-      handleUserUpdate(updatedUser);
-
+      if (selectedUserId === userToDelete.id) {
+        setSelectedUserId(null);
+      }
       setUserToDelete(null);
     } catch (error) {
       setDeleteError(
@@ -186,7 +189,7 @@ export default function AdminUsers() {
                   <div className="flex items-center gap-3">
                     <img
                       src={
-                        user.status !== "DELETED" && user.avatarUrl
+                        user.avatarUrl
                           ? `${API_BASE_URL}/uploads/avatars/${user.avatarUrl}`
                           : defaultAvatar
                       }
@@ -200,11 +203,7 @@ export default function AdminUsers() {
                         {user.name}
                       </p>
 
-                      <p className="text-sm text-[#8B95A7]">
-                        {user.status === "DELETED"
-                          ? "Anonymized account"
-                          : user.email}
-                      </p>
+                      <p className="text-sm text-[#8B95A7]">{user.email}</p>
                     </div>
                   </div>
                 </td>
@@ -247,8 +246,7 @@ export default function AdminUsers() {
                     >
                       <Eye size={18} />
                     </button>
-                    {user.globalRole !== "SUPER_ADMIN" &&
-                      user.status !== "DELETED" && (
+                    {user.globalRole !== "SUPER_ADMIN" && (
                         <>
                           <button
                             onClick={() => {
@@ -359,11 +357,16 @@ export default function AdminUsers() {
               onChange={(e) => setBanReason(e.target.value)}
               placeholder="Enter the ban reason..."
               rows={4}
+              maxLength={50}
               disabled={isBanning}
               className="w-full rounded-lg border border-[#29313D]
           bg-[#0D1117] p-3 text-sm text-[#C8D1E1]
           outline-none focus:border-[#A88AFF]"
             />
+
+            <p className="mt-1 text-right text-xs text-[#8B95A7]">
+              {banReason.length}/50
+            </p>
 
             {banError && (
               <p className="mt-2 text-sm text-red-400">{banError}</p>
@@ -424,9 +427,9 @@ export default function AdminUsers() {
             </p>
 
             <p className="mt-3 text-sm text-[#8B95A7] leading-relaxed">
-              This account will be anonymized and the user will be removed from
-              all workspaces. Existing documents and message history will be
-              preserved.
+              This account will be permanently deleted and the user will be
+              removed from all workspaces. Existing workspaces and documents
+              will be preserved.
             </p>
 
             <p className="mt-3 text-sm text-red-400">

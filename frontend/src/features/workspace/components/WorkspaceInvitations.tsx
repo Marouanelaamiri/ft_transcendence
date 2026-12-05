@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { Send, ChevronDown, CircleAlert, TriangleAlert } from "lucide-react";
+import {
+  Send,
+  ChevronDown,
+  CircleAlert,
+  TriangleAlert,
+  ShieldAlert,
+  MailX,
+} from "lucide-react";
 import { Invitation, Role } from "../types/workspaces.types";
-import { inviteMember } from "../services/workspaceServices";
 
 const headerStyle =
   "bg-[#121A23] px-4 py-3 border-b border-[#354151] text-xs font-medium";
@@ -36,9 +42,9 @@ type porps = {
   inviteEmail: string;
   inviteRole: Role;
   inviteMessage: {
-  text: string;
-  type: "success" | "warning" | "error";
-} | null;
+    text: string;
+    type: "success" | "warning" | "error";
+  } | null;
   currentUserRole?: Role;
   onEmailChange: (email: string) => void;
   onRoleChange: (role: Role) => void;
@@ -78,6 +84,11 @@ export default function WorkspaceInvitations({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
 
+  const [invitationToCancel, setInvitationsCancel] =
+    useState<Invitation | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelError, setCacnelError] = useState<String>("");
+
   const isAdmin = currentUserRole === "ADMIN";
 
   const MessageIcon = inviteMessage ? messageIcons[inviteMessage.type] : null;
@@ -109,12 +120,48 @@ export default function WorkspaceInvitations({
     }
   }
 
+  async function handleCancelInvitation(invitation: Invitation) {
+    if (!invitationToCancel || isCancelling) return;
+    setIsCancelling(true);
+    setCacnelError("");
+
+    try {
+      await onCancel(invitationToCancel.id);
+      setInvitationsCancel(null);
+    } catch (error) {
+      setCacnelError("Failed to cancel invitation");
+    } finally {
+      setIsCancelling(false);
+    }
+  }
+
+  const isInvitaionPending = pendingInvitations.some(
+    (invitation) => invitation.id === invitationToCancel?.id,
+  );
+
   if (!isAdmin) {
     return (
-      <section className="df-invitation">
-        <p className="df-invitation-empty">
-          Only workspace admins can manage invitations.
-        </p>
+      <section
+        className="flex min-h-[350px] flex-col items-center justify-center gap-4 rounded-xl border
+      border-[#26303D] bg-[#111820] px-6 py-12 text-center"
+      >
+        <div className="flex size-20 items-center justify-center rounded-full bg-[#A88AFF]/10">
+          <ShieldAlert size={18} className="text-[#A88AFF]" />
+        </div>
+
+        <h2 className="text-xl font-semibold text-[#F2F3F7]">
+          Restricted Access
+        </h2>
+
+        <div className="max-w-sm space-y-2">
+          <p className="text-sm text-[#8B95A7]">
+            Only workspace administrators can send and manage Invitations.
+          </p>
+
+          <p className="text-sm text-[#8B95A7]">
+            Contact you workspace administrator if you need to invite someone
+          </p>
+        </div>
       </section>
     );
   }
@@ -244,9 +291,8 @@ export default function WorkspaceInvitations({
                         type="button"
                         className={`${actionButtonStyle} text-[#FF6975]`}
                         onClick={() => {
-                          if (window.confirm("Cancel this invitation?")) {
-                            void onCancel(invitation.id);
-                          }
+                          setInvitationsCancel(invitation);
+                          setCacnelError("");
                         }}
                       >
                         Cancel
@@ -270,6 +316,76 @@ export default function WorkspaceInvitations({
           </p>
         )}
       </div>
+
+      {invitationToCancel && (
+        <div
+          className="fixed inset-0 z-50 flex items-center
+    justify-center bg-black/60 p-4"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Cancel invitation"
+            className="w-full max-w-md rounded-xl border
+      border-[#29313D] bg-[#151C24] p-6"
+          >
+            <div className="mb-5 flex items-center gap-3">
+              <div className="rounded-lg bg-[#412B32] p-3">
+                <MailX size={22} className="text-red-400" />
+              </div>
+
+              <h2 className="text-xl font-semibold text-[#C8D1E1]">
+                Cancel invitation
+              </h2>
+            </div>
+
+            <p className="text-sm text-[#C8D1E1] break-words">
+              Are you sure you want to cancel the invitation sent to{" "}
+              <span className="font-semibold">{invitationToCancel.email}</span>?
+            </p>
+
+            <p className="mt-3 text-sm text-[#8B95A7]">
+              The invitation link will no longer be valid. You can send a new
+              invitation later.
+            </p>
+
+            {!isInvitaionPending && !isCancelling && (
+              <p className="mt-3 text-sm text-[#FBBF24]">
+                This invitation is no longer available.
+              </p>
+            )}
+
+            {cancelError && (
+              <p className="mt-3 text-sm text-red-400">{cancelError}</p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => setInvitationsCancel(null)}
+                className="rounded-lg border border-[#29313D]
+          bg-[#19212C] px-4 py-2 text-sm text-[#C8D1E1]
+          disabled:opacity-50 cursor-pointer"
+              >
+                Go back
+              </button>
+
+              <button
+                type="button"
+                onClick={()=> handleCancelInvitation(invitationToCancel)}
+                disabled={isCancelling || !isInvitaionPending}
+                className="rounded-lg bg-red-600 px-4 py-2
+          text-sm font-medium text-white hover:bg-red-700
+          disabled:opacity-50 disabled:cursor-not-allowed
+          cursor-pointer"
+              >
+                {isCancelling ? "Cancelling..." : "Cancel invitation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

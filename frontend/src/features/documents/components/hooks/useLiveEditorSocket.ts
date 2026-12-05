@@ -14,6 +14,7 @@ import {
 	UserPresence,
 	SyncCursorPayload,
 } from '../../../../../shared/types/shared-websocket-types';
+import { error } from 'console';
 
 interface UseLiveEditorSocketProps {
 	socket: Socket<ServerToClientEvents, ClientToServerEvents> | null;
@@ -62,15 +63,26 @@ export function useLiveEditorSocket({
 	const activeAiRequestRef = useRef<string | null>(null);
 	const confirmedDocumentRef = useRef<{ content: string; version: number } | null>(null);
 	const pendingLocalEditsRef = useRef(new Set<symbol>());
+	const latestEditRef = useRef<symbol | null>(null);
+	const [failedEdit, setFailedEdit] = useState<{
+		text: string;
+		message: string;
+	} | null>(null);
+
+	const documentKey = JSON.stringify([documentId, userId]);
+	const [readyDocumentKey, setReadyDocumentKey] = useState<string | null>(null);
 
 	// Clear the previous document's state when the document or account changes.
 	useEffect(() => {
+		setReadyDocumentKey(null);
 		canEditRef.current = false;
 		setCanEdit(false);
 
 		setDocumentText('');
 		setInlinePreview(null);
 		setSaveStatus(null);
+		latestEditRef.current = null;
+		setFailedEdit(null);
 		accessRevokedRef.current = false;
 		setActiveUsers([]);
 		setRemoteCursors({});
@@ -163,7 +175,7 @@ export function useLiveEditorSocket({
 				const end = textarea?.selectionEnd ?? 0;
 
 				setDocumentText(nextText);
-
+				if (payload.canEdit !== undefined) setReadyDocumentKey(documentKey);
 				if (textarea) {
 					requestAnimationFrame(() => {
 						textarea.selectionStart = start;
@@ -251,6 +263,7 @@ export function useLiveEditorSocket({
 			}
 
 			if (documentUnavailable) {
+				setReadyDocumentKey(null);
 				accessRevokedRef.current = true;
 				confirmedDocumentRef.current = null;
 				pendingLocalEditsRef.current.clear();
@@ -353,7 +366,9 @@ export function useLiveEditorSocket({
 		socket.emit('doc:typing', { documentId, username });
 
 		const edit = Symbol('doc:edit');
+		latestEditRef.current = edit;
 		pendingLocalEditsRef.current.add(edit);
+
 		socket.timeout(5000).emit('doc:edit', {
 			documentId,
 			userId,
@@ -363,10 +378,30 @@ export function useLiveEditorSocket({
 				text: newContent.split('\n'),
 			},
 		}, (error, result) => {
-			if (!pendingLocalEditsRef.current.delete(edit) || error || !result.ok) return;
+			if (!pendingLocalEditsRef.current.delete(edit)) return;
+			const isLatest = latestEditRef.current === edit;
+
+			if (error || !result?.ok) {
+				if (isLatest) {
+					setFailedEdit({
+						text: newContent,
+						message: error
+							? 'Could not confirm the save. Copy your draft before refreshing.'
+							: 'The edit wasn’t accepted. Copy your draft before refreshing.',
+					});
+				}
+				return;
+			}
+
+			if (isLatest) setFailedEdit(null);
+
 			const confirmed = confirmedDocumentRef.current;
 			if (!confirmed || result.version > confirmed.version) {
-				confirmedDocumentRef.current = { content: newContent, version: result.version };
+				confirmedDocumentRef.current = {
+					content: newContent,
+					version: result.version,
+				};
+				if (isLatest) setDocumentText(newContent);
 			}
 		});
 	};
@@ -466,8 +501,12 @@ export function useLiveEditorSocket({
 	};
 
 	return {
+		isDocumentReady: readyDocumentKey === documentKey,
 		documentText: inlinePreview ?? documentText,
-		saveStatus,
+		saveStatus: failedEdit
+			? { documentId, status: 'error' as const, message: failedEdit.message }
+			: saveStatus,
+		failedDraft: failedEdit?.text ?? null,
 		activeUsers,
 		aiResponse,
 		isAiStreaming: streamingMode !== null,

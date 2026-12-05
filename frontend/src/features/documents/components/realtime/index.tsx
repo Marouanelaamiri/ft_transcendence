@@ -30,6 +30,7 @@ export default function LiveEditor() {
 	const [title, setTitle] = useState<string>('Untitled');
 	// custom hook to manage live editor socket interactions
 	const {
+		isDocumentReady,
 		canEdit,
 		documentText,
 		saveStatus,
@@ -45,15 +46,17 @@ export default function LiveEditor() {
 		lockedBy,
 		remoteCursors,
 		sendCursorPosition,
+		failedDraft,
 		updateDocumentTitle,
 	} = useLiveEditorSocket({
-		
+
 		socket,
 		isConnected,
 		documentId: activeDocumentId,
 		userId: activeUserId,
 		username: activeUsername,
 		onTitleChange: setTitle,
+
 	});
 
 	// Combine UI state update with network broadcast
@@ -155,44 +158,50 @@ export default function LiveEditor() {
 					{systemAlert.message}
 				</div>
 			)}
-			<Sidebar
-				isVisible={isDocumentSidebarVisible}
-				onToggle={toggleDocumentSidebar}
-				documentId={activeDocumentId}
-				title={title}
-				onCurrentDocumentRenamed={setTitle}
-				onWorkspaceNameChange={setWorkspaceName}
-
-			/>
-			<EditorCanvas
-				isDocumentSidebarVisible={isDocumentSidebarVisible}
-				isAiSidebarVisible={isAiSidebarVisible}
-				onToggleDocumentSidebar={toggleDocumentSidebar}
-				onToggleAiSidebar={toggleAiSidebar}
-				canEdit={canEdit}
-				lockedBy={lockedBy}
-				remoteCursors={remoteCursors}
-				sendCursorPosition={sendCursorPosition}
-				title={title}
-				setTitle={handleTitleChange}
-				saveStatus={saveStatus}
-				content={documentText}
-				onChange={handleEditorChange}
-				activeUsers={activeUsers}
-				isConnected={isConnected}
-				textareaRef={textareaRef}
-				onContextAction={sendContextAction}
-				workspaceName={workspaceName}
-				isInlineAiStreaming={isInlineAiStreaming}
-			/>
-			<AiAssistant
-				isVisible={isAiSidebarVisible}
-				onToggle={toggleAiSidebar}
-				aiResponse={aiResponse}
-				isAiStreaming={isAiStreaming}
-				onSendPrompt={sendAiPrompt}
-				isConnected={isConnected}
-			/>
-		</div >
+			{isDocumentReady ? (
+				<>
+					<Sidebar
+						isVisible={isDocumentSidebarVisible}
+						onToggle={toggleDocumentSidebar}
+						documentId={activeDocumentId}
+						title={title}
+						onCurrentDocumentRenamed={setTitle}
+						onWorkspaceNameChange={setWorkspaceName}
+					/>
+					<EditorCanvas
+						isDocumentSidebarVisible={isDocumentSidebarVisible}
+						isAiSidebarVisible={isAiSidebarVisible}
+						onToggleDocumentSidebar={toggleDocumentSidebar}
+						onToggleAiSidebar={toggleAiSidebar}
+						canEdit={canEdit}
+						lockedBy={lockedBy}
+						remoteCursors={remoteCursors}
+						sendCursorPosition={sendCursorPosition}
+						title={title}
+						setTitle={handleTitleChange}
+						saveStatus={saveStatus}
+						content={documentText}
+						onChange={handleEditorChange}
+						activeUsers={activeUsers}
+						isConnected={isConnected}
+						textareaRef={textareaRef}
+						onContextAction={sendContextAction}
+						workspaceName={workspaceName}
+						isInlineAiStreaming={isInlineAiStreaming}
+						failedDraft={failedDraft}
+					/>
+					<AiAssistant
+						isVisible={isAiSidebarVisible}
+						onToggle={toggleAiSidebar}
+						aiResponse={aiResponse}
+						isAiStreaming={isAiStreaming}
+						onSendPrompt={sendAiPrompt}
+						isConnected={isConnected}
+					/>
+				</>
+			) : (
+				<div role="status" className="p-6">Opening document…</div>
+			)}
+		</div>
 	);
 }

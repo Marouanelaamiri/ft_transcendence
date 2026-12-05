@@ -15,7 +15,9 @@ type User = {
   avatarUrl: string | null;
   twoFactorEnabled: boolean;
   globalRole: "SUPER_ADMIN" | "USER";
-  status: "ACTIVE" | "BANNED" | "DELETED";
+  status: "ACTIVE" | "BANNED";
+  banReason: string | null;
+  bannedAt: string | null;
 };
 
 type UserUpdate = Partial<

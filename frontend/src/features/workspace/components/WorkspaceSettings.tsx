@@ -115,9 +115,6 @@ export default function WorkspaceSettings({
           <dt className="text-[#ABB7C9]">Workspace name</dt>
           <dd className="wrap-anywhere">{workspace.name}</dd>
 
-          <dt className="text-[#ABB7C9]">Workspace ID</dt>
-          <dd className="wrap-anywhere">{workspace.id}</dd>
-
           <dt className="text-[#ABB7C9]">Created</dt>
           <dd>{formatDate(workspace.createdAt)}</dd>
 

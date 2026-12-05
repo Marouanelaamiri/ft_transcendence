@@ -197,10 +197,10 @@ export default function AdminWorkspaces() {
       </div>
 
       <div className="w-full overflow-x-auto rounded-2xl border border-[#29313D]">
-        <table className="w-full border-b border-[#26303D] text-[#8B95A7]">
+        <table className="w-full text-center border-b border-[#26303D] text-[#8B95A7]">
           <thead className="bg-[#151C24] border-b border-[#29313D]">
             <tr>
-              <th className="p-4 font-medium">Workspace</th>
+              <th className="p-4 font-medium text-left">Workspace</th>
               <th className="p-4 font-medium">Members</th>
               <th className="p-4 font-medium">Documents</th>
               <th className="p-4 font-medium">Status</th>
@@ -232,20 +232,18 @@ export default function AdminWorkspaces() {
                 </td>
 
                 <td className="p-4">
-                  <td className="p-4">
-                    <span
-                      className={`inline-block rounded-md px-2 py-1 text-xs font-semibold ${
-                        workspace.status === "ACTIVE"
-                          ? "bg-[#16352C] text-[#6EE7B7]"
-                          : "bg-[#412B32] text-[#FCA5A5]"
-                      }`}
-                    >
-                      {workspace.status}
-                    </span>
-                  </td>
+                  <span
+                    className={`inline-block rounded-md px-2 py-1 text-xs font-semibold ${
+                      workspace.status === "ACTIVE"
+                        ? "bg-[#16352C] text-[#6EE7B7]"
+                        : "bg-[#412B32] text-[#FCA5A5]"
+                    }`}
+                  >
+                    {workspace.status}
+                  </span>
                 </td>
 
-                <td>
+                <td className="p-4">
                   <span
                     className={
                       workspace.isUnmanaged
@@ -258,7 +256,7 @@ export default function AdminWorkspaces() {
                 </td>
 
                 <td className="p-4">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center gap-2">
                     <button
                       onClick={() => setSelectWorkspaceId(workspace.id)}
                       type="button"
@@ -306,7 +304,7 @@ export default function AdminWorkspaces() {
 
             {filteredWorkspaces.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-10">
+                <td colSpan={10} className="p-10">
                   <div className="flex flex-col items-center justify-center gap-3">
                     <FolderOpen size={40} className="text-[#8B95A7]" />
                     <h3 className="font-medium text-[#C8D1E1]">
@@ -366,12 +364,17 @@ export default function AdminWorkspaces() {
               value={suspensionReason}
               onChange={(e) => setSuspensionReason(e.target.value)}
               placeholder="Enter the suspension reason..."
+              maxLength={50}
               rows={4}
               disabled={isSuspending}
               className="w-full rounded-lg border border-[#29313D]
           bg-[#0D1117] p-3 text-sm text-[#C8D1E1]
           outline-none focus:border-[#A88AFF]"
             />
+
+            <p className="mt-1 text-right text-xs text-[#8B95A7]">
+              {suspensionReason.length}/50
+            </p>
 
             {suspensionError && (
               <p className="mt-2 text-sm text-red-400">{suspensionError}</p>
