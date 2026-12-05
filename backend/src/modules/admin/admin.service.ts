@@ -724,12 +724,6 @@ export class AdminService {
         throw new ForbiddenException("Cannot delete the Super Admin");
       }
 
-      await tx.deletedUser.create({
-        data: {
-          userId: user.id
-        }
-      })
-
       // Remove invitations addressed to this user.
       await tx.invitation.deleteMany({
         where: { email: user.email },
