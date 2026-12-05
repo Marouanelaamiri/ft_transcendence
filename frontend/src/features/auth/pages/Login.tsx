@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 /// [END]  iaskour imports
 
 import { useAuth } from "../../../context/AuthContext";
-import { loginUser } from "../services/authService";
+import { ApiError, loginUser } from "../services/authService";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -68,6 +68,12 @@ export default function Login() {
     } catch (err) {
       authFailure();
 
+      if (err instanceof ApiError) {
+        if (err.code === "USER_BANNED") {
+          navigate("/banned", { replace: true });
+          return;
+        }
+      }
       if (err instanceof Error) {
         if (err.message === "Two-factor authentication code is required.") {
           navigate("/two-factor-login", {
