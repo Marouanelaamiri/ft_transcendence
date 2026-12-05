@@ -6,7 +6,6 @@ import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { API_BASE_URL } from "../../../../workspace/config/api";
 import { useAuth } from "../../../../../context/AuthContext";
 import defaultAvatar from '../../../../../assets/default-avatar.png';
-import { Link } from "react-router-dom";
 interface EditorCanvasProps {
 	onDismissFailedDraft: () => void;
 	saveStatus?: DocumentSaveStatusPayload | null;
@@ -83,6 +82,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
 
 }) => {
+	const [titleDraft, setTitleDraft] = useState(title);
+	const [isEditingTitle, setIsEditingTitle] = useState(false);
+
+	useEffect(() => {
+		if (!isEditingTitle) setTitleDraft(title);
+	}, [title, isEditingTitle]);
 	const [contextMenu, setContextMenu] = useState<{
 		x: number;
 		y: number;
@@ -261,14 +266,30 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				<article className={canvasWrapperClass}>
 					<div className="mb-[18px] grid min-w-0 grid-cols-[minmax(0,1fr)]">
 						<div aria-hidden="true" className={titleMirrorClass}>
-							{title || 'Untitled'}{'\u200b'}
+							{titleDraft || 'Untitled'}{'\u200b'}
 						</div>
 						<textarea
 							aria-label="Document title"
 							rows={1}
-							value={title}
-							onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
-							onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault(); }}
+							value={titleDraft}
+							onFocus={() => setIsEditingTitle(true)}
+							onChange={(e) =>
+								setTitleDraft(e.target.value.replace(/[\r\n]+/g, ' '))
+							}
+							onBlur={() => {
+								const nextTitle = titleDraft.trim();
+								setIsEditingTitle(false);
+
+								if (canEdit && isConnected && nextTitle !== title) {
+									setTitle(nextTitle);
+								}
+							}}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+									e.preventDefault();
+									e.currentTarget.blur();
+								}
+							}}
 							placeholder="Untitled"
 							readOnly={!canEdit || !isConnected}
 							className={titleTextareaClass}
