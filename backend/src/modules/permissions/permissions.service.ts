@@ -158,6 +158,5 @@ export class PermissionsService {
         return user.globalRole === GlobalRole.SUPER_ADMIN && user.status === UserStatus.ACTIVE;
     }
 
-
     /// [end]
 }

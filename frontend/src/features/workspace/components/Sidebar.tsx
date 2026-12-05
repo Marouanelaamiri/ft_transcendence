@@ -1,14 +1,11 @@
-import { Link, NavLink, useNavigate, useLocation, } from "react-router-dom";
+import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { Settings, X, FileText, LogOut } from "lucide-react";
 import {
-	PanelsTopLeft,
-	MessageCircle,
-	Bell,
-	Settings,
-	X,
-	FileText,
-	ShieldCheck,
-	LogOut,
-	UserRound,
+	Folders,
+	ContactRound,
+	MessagesSquare,
+	Inbox,
+	UserRoundCog,
 } from "lucide-react";
 
 import { useAuth } from "../../../context/AuthContext";
@@ -26,6 +23,7 @@ import ConfirmActionModal from "../../../components/ConfirmActionModal";
 import { useNotifications } from "../../notifications/context/NotificationsContext";
 import { useChatInbox } from "../../chat/context/ChatInboxContext";
 import { renameRecentDocument } from "../../documents/components/utils/recentDocuments";
+import { apiFetch } from "../../../components/lib/apiFetch";
 type SidebarProps = {
 	title: string;
 	isSidebarOpen: boolean;
@@ -74,8 +72,8 @@ export default function Sidebar({
 
 	useEffect(() => {
 		const refreshRecent = () => setRecentRefresh((count) => count + 1);
-		window.addEventListener('focus', refreshRecent);
-		return () => window.removeEventListener('focus', refreshRecent);
+		window.addEventListener("focus", refreshRecent);
+		return () => window.removeEventListener("focus", refreshRecent);
 	}, []);
 	useEffect(() => {
 		if (!userId) return;
@@ -85,28 +83,30 @@ export default function Sidebar({
 		const entries = parseRecentDocuments(getRecentDocumentsSnapshot(userId));
 
 		for (const { id, title: cachedTitle } of entries) {
-			void fetch(`/api/documents/${encodeURIComponent(id)}`, {
-				credentials: 'include',
-				cache: 'no-store',
+			void apiFetch(`/api/documents/${encodeURIComponent(id)}`, {
+				credentials: "include",
+				cache: "no-store",
 				signal,
-			}).then(async (response) => {
-				if (signal.aborted) return;
-				if (response.status === 403 || response.status === 404) {
-					forgetRecentDocument(userId, id);
-					return;
-				}
-				if (!response.ok) return;
+			})
+				.then(async (response) => {
+					if (signal.aborted) return;
+					if (response.status === 403 || response.status === 404) {
+						forgetRecentDocument(userId, id);
+						return;
+					}
+					if (!response.ok) return;
 
-				const document = await response.json();
-				if (signal.aborted || typeof document?.title !== 'string') return;
+					const document = await response.json();
+					if (signal.aborted || typeof document?.title !== "string") return;
 
-				const current = parseRecentDocuments(getRecentDocumentsSnapshot(userId))
-					.find((entry) => entry.id === id);
-				if (current?.title === cachedTitle) {
-					renameRecentDocument(userId, { id, title: document.title });
-				}
-			}).catch(() => {
-			});
+					const current = parseRecentDocuments(
+						getRecentDocumentsSnapshot(userId),
+					).find((entry) => entry.id === id);
+					if (current?.title === cachedTitle) {
+						renameRecentDocument(userId, { id, title: document.title });
+					}
+				})
+				.catch(() => { });
 		}
 
 		return () => controller.abort();
@@ -172,12 +172,22 @@ export default function Sidebar({
 							}
         `}
 					>
-						<PanelsTopLeft size={18} />
+						<Folders size={22} strokeWidth={1.8} className="shrink-0" />
 						<span>My Workspaces</span>
 					</NavLink>
 
-					<NavLink to="/friends" className="df-nav-item" onClick={onClose}>
-						<UserRound size={18} />
+					<NavLink
+						to="/friends"
+						onClick={onClose}
+						className={({ isActive }) =>
+							`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm
+     transition-colors duration-200 ${isActive
+								? 'bg-[#2B2358] text-[#F0EAFF]'
+								: 'text-[#C8D1E1] hover:bg-[#1E2734]'
+							}`
+						}
+					>
+						<ContactRound size={22} strokeWidth={1.8} className="shrink-0" />
 						<span>Friends</span>
 					</NavLink>
 
@@ -194,7 +204,7 @@ export default function Sidebar({
 							}
           `}
 					>
-						<MessageCircle size={18} />
+						<MessagesSquare size={22} strokeWidth={1.8} className="shrink-0" />
 						<span className="min-w-0 flex-1">Messages</span>
 
 						{totalUnread > 0 && (
@@ -224,7 +234,7 @@ export default function Sidebar({
 							}
   `}
 					>
-						<Bell size={18} />
+						<Inbox size={22} strokeWidth={1.8} className="shrink-0" />
 
 						<span className="min-w-0 flex-1">Notifications</span>
 
@@ -258,8 +268,7 @@ export default function Sidebar({
 								}
         `}
 						>
-							<ShieldCheck size={18} />
-							Administration
+							<UserRoundCog size={22} strokeWidth={1.8} className="shrink-0" />							Administration
 						</NavLink>
 					)}
 				</nav>
@@ -288,8 +297,8 @@ export default function Sidebar({
 											title={document.title}
 											className={({ isActive }) =>
 												`flex items-center gap-2 rounded-lg bg-transparent border  px-3 py-2 text-sm ${isActive
-													? 'border-[#7649FF] text-white'
-													: 'border-transparent text-[#C8D1E1] hover:border-[#7649FF] hover:text-white'
+													? "border-[#7649FF] text-white"
+													: "border-transparent text-[#C8D1E1] hover:border-[#7649FF] hover:text-white"
 												}`
 											}
 										>
@@ -331,6 +340,12 @@ export default function Sidebar({
 										: defaultAvatar
 								}
 								alt="Profile"
+								onError={(e) => {
+									const img = e.currentTarget;
+									if (img.getAttribute("src") !== defaultAvatar) {
+										img.src = defaultAvatar;
+									}
+								}}
 								className="h-full w-full object-cover"
 							/>
 						</div>
@@ -390,19 +405,21 @@ export default function Sidebar({
 				</div>
 
 				{/* END */}
-			</aside>
+			</aside >
 
 			{/* LOGOUT CONFIRMATION */}
-			{showLogoutModal && (
-				<ConfirmActionModal
-					title="Logout"
-					message="Are you sure you want to logout? You will need to sign in again to access your account."
-					confirmText="Logout"
-					icon={<LogOut size={26} />}
-					onCancel={() => setShowLogoutModal(false)}
-					onConfirm={handleLogout}
-				/>
-			)}
+			{
+				showLogoutModal && (
+					<ConfirmActionModal
+						title="Logout"
+						message="Are you sure you want to logout? You will need to sign in again to access your account."
+						confirmText="Logout"
+						icon={<LogOut size={26} />}
+						onCancel={() => setShowLogoutModal(false)}
+						onConfirm={handleLogout}
+					/>
+				)
+			}
 		</>
 	);
 }

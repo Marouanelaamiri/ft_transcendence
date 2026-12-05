@@ -15,23 +15,22 @@ import { MessageService } from './services/message.service';
 import { AiModule } from '../ai/ai.module';
 import { AuthModule } from '../auth/auth.module';
 @Module({
-  imports: [
-    PrismaModule,
-    NotificationsModule,
-    AiModule,
-    ChatRealtimeModule,
-    AuthModule,
-  ],
+	imports: [
+		PrismaModule,
+		NotificationsModule,
+		AiModule,
+		AuthModule,
+		ChatRealtimeModule,
+	],
+	controllers: [ChatController],
 
-  controllers: [ChatController],
+	providers: [
+		ConversationsService,
+		MessageService,
+		ChatGateway,
+		WsJwtAuthGuard,
+	],
 
-  providers: [
-    ConversationsService,
-    MessageService,
-    ChatGateway,
-    WsJwtAuthGuard,
-  ],
-
-  exports: [ConversationsService, MessageService],
+	exports: [ConversationsService, MessageService],
 })
-export class ChatModule {}
+export class ChatModule { }

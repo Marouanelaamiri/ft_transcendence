@@ -7,14 +7,14 @@ import {
   HttpStatus,
   ServiceUnavailableException,
   UnprocessableEntityException,
-} from "@nestjs/common";
+} from '@nestjs/common';
 
-import { PrismaService } from "../../../../prisma/prisma.service";
-import { Prisma } from "@prisma/client";
-import { NotificationsService } from "../../notifications/notifications.service";
-import { NotificationsGateway } from "../../notifications/notifications.gateway";
-import { ChatRealtimeService } from "./../chat-realtime.service";
-import { ModerationService } from "../../ai/moderation.service";
+import { PrismaService } from '../../../../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { NotificationsService } from '../../notifications/notifications.service';
+import { NotificationsGateway } from '../../notifications/notifications.gateway';
+import { ChatRealtimeService } from './../chat-realtime.service';
+import { ModerationService } from '../../ai/moderation.service';
 
 @Injectable()
 export class MessageService {
@@ -44,7 +44,7 @@ export class MessageService {
       !conversation ||
       (conversation.userAId !== userId && conversation.userBId !== userId)
     ) {
-      throw new NotFoundException("Conversation not found");
+      throw new NotFoundException('Conversation not found');
     }
 
     /// [start] iaskour
@@ -52,27 +52,17 @@ export class MessageService {
     if (!conversation.userAId || !conversation.userBId) {
       return;
     }
-    /// [end]
-
-    const friendship = await this.prisma.friendship.findUnique({
-      where: {
-        userAId_userBId: {
-          userAId: conversation.userAId,
-          userBId: conversation.userBId,
-        },
-      },
-    });
-
-    if (!friendship) {
-      throw new ForbiddenException("You can only chat with friends");
-    }
+    return conversation;
   }
 
+  /// [end]
   private checkMessageRateLimit(userId: string) {
     const now = Date.now();
-
     const windowMs = 10_000;
     const maxMessages = 10;
+    // if (!friendship) {
+    // throw new ForbiddenException("You can only chat with friends");
+    // }
 
     // 1. Get previous timestamps
     const previous = this.messageRateLimits.get(userId) ?? [];
@@ -83,7 +73,7 @@ export class MessageService {
     // 3. Check limit
     if (recent.length >= maxMessages) {
       throw new HttpException(
-        "Too many messages. Try again shortly.",
+        'Too many messages. Try again shortly.',
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
@@ -113,7 +103,7 @@ export class MessageService {
 
     if (!text || text.length > 2000) {
       throw new BadRequestException(
-        "Message must contain 1 to 2000 characters",
+        'Message must contain 1 to 2000 characters',
       );
     }
 
@@ -129,16 +119,16 @@ export class MessageService {
       !conversation ||
       (conversation.userAId !== userId && conversation.userBId !== userId)
     ) {
-      throw new NotFoundException("Conversation not found");
+      throw new NotFoundException('Conversation not found');
     }
 
-     /// [start] iaskour
+    /// [start] iaskour
     /// Allow access to previous messages if the other user is deleted
     if (!conversation.userAId || !conversation.userBId) {
-      return;
+      throw new ForbiddenException('Cannot chat with a deleted user');
     }
     /// [end]
-    
+
     const friendship = await this.prisma.friendship.findUnique({
       where: {
         userAId_userBId: {
@@ -149,7 +139,7 @@ export class MessageService {
     });
 
     if (!friendship) {
-      throw new ForbiddenException("You can only chat with friends");
+      throw new ForbiddenException('You can only chat with friends');
     }
 
     // 3. AI moderation OUTSIDE the transaction
@@ -159,13 +149,13 @@ export class MessageService {
       result = await this.moderationService.check(text);
     } catch {
       throw new ServiceUnavailableException(
-        "Content moderation is temporarily unavailable",
+        'Content moderation is temporarily unavailable',
       );
     }
 
     if (result.blocked) {
       throw new UnprocessableEntityException(
-        "Message blocked by content moderation",
+        'Message blocked by content moderation',
       );
     }
 
@@ -183,15 +173,15 @@ export class MessageService {
           (currentConversation.userAId !== userId &&
             currentConversation.userBId !== userId)
         ) {
-          throw new NotFoundException("Conversation not found");
+          throw new NotFoundException('Conversation not found');
         }
 
-        /// [start] iaskour 
+        /// [start] iaskour
         if (
           currentConversation.userAId === null ||
           currentConversation.userBId === null
         ) {
-          throw new ForbiddenException("Cannot chat with a deleted use");
+          throw new ForbiddenException('Cannot chat with a deleted use');
         }
         /// [end]
 
@@ -205,7 +195,7 @@ export class MessageService {
         });
 
         if (!currentFriendship) {
-          throw new ForbiddenException("You can only chat with friends");
+          throw new ForbiddenException('You can only chat with friends');
         }
 
         const recipientId =
@@ -231,7 +221,7 @@ export class MessageService {
         // Create notification
         const notification = await this.notificationsService.createNotification(
           recipientId,
-          "CHAT_MESSAGE_RECEIVED",
+          'CHAT_MESSAGE_RECEIVED',
           userId,
           conversationId,
           tx,
@@ -280,7 +270,7 @@ export class MessageService {
       });
 
       if (!cursor) {
-        throw new NotFoundException("Message cursor not found");
+        throw new NotFoundException('Message cursor not found');
       }
 
       // 4. Fetch messages older than cursor
@@ -302,7 +292,7 @@ export class MessageService {
     // 5. Fetch message page
     const messages = await this.prisma.message.findMany({
       where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
     });
 
