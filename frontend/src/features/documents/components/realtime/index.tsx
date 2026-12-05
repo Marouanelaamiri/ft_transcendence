@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
 import { useLiveEditorSocket } from '../hooks/useLiveEditorSocket';
 import { Sidebar } from '../LiveEditor/components/Sidebar';
 import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
 import { useAuth } from '../../../../context/AuthContext';
-
+import { useNavigate, useParams, useOutletContext } from 'react-router-dom';
 const NARROW_EDITOR = '(max-width: 1100px)';
 
 export default function LiveEditor() {
+
+	const { setPageName, setSectionName } = useOutletContext<{
+		setPageName: (name: string) => void;
+		setSectionName: (name: string) => void;
+	}>();
 	const {
 		socket,
 		isConnected,
@@ -74,6 +78,18 @@ export default function LiveEditor() {
 	const [showDesktopDocuments, setShowDesktopDocuments] = useState(true);
 	const [narrowPanel, setNarrowPanel] = useState<'documents' | 'ai' | null>(null);
 	const [workspaceName, setWorkspaceName] = useState<string | null>(null);
+	useEffect(() => {
+		setPageName(workspaceName ?? 'Workspace');
+		setSectionName(title || 'Untitled');
+	}, [workspaceName, title, setPageName, setSectionName]);
+
+	useEffect(() => {
+		return () => {
+			setPageName('');
+			setSectionName('');
+		};
+	}, [setPageName, setSectionName]);
+	
 	useEffect(() => {
 		const mediaQuery = window.matchMedia(NARROW_EDITOR);
 		const update = () => {

@@ -6,6 +6,7 @@ import { getCaretCoordinates } from '../../utils/caretCoordinates';
 import { API_BASE_URL } from "../../../../workspace/config/api";
 import { useAuth } from "../../../../../context/AuthContext";
 import defaultAvatar from '../../../../../assets/default-avatar.png';
+import { Link } from "react-router-dom";
 interface EditorCanvasProps {
 	onDismissFailedDraft: () => void;
 	saveStatus?: DocumentSaveStatusPayload | null;
