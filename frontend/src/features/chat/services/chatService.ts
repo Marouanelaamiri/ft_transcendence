@@ -70,6 +70,13 @@ export interface ConversationUser {
   avatarUrl: string | null;
 }
 
+export interface LastMessage {
+  id: string;
+  content: string;
+  senderId: string;
+  createdAt: string;
+}
+
 export interface Conversation {
   id: string;
   userAId: string;
@@ -78,6 +85,8 @@ export interface Conversation {
   userB: ConversationUser;
   createdAt: string;
   updatedAt: string;
+  lastMessage: LastMessage | null;
+  isFriend: boolean;
 }
 
 export async function getConversations(): Promise<Conversation[]> {

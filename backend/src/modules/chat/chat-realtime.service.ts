@@ -22,4 +22,20 @@ export class ChatRealtimeService {
       console.error('Chat real-time delivery failed:', error);
     }
   }
+
+  emitFriendshipChanged(userId: string, otherUserId: string) {
+    if (!this.namespace) return;
+
+    try {
+      this.namespace.to(`user:${userId}`).emit('friendship:changed', {
+        otherUserId,
+      });
+
+      this.namespace.to(`user:${otherUserId}`).emit('friendship:changed', {
+        otherUserId: userId,
+      });
+    } catch (error) {
+      console.error('Friendship event delivery failed:', error);
+    }
+  }
 }
