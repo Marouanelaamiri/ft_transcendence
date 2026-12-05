@@ -158,15 +158,5 @@ export class PermissionsService {
         return user.globalRole === GlobalRole.SUPER_ADMIN && user.status === UserStatus.ACTIVE;
     }
 
-    async isUserDeleted (userId: string){
-        const deletedUser = await this.prisma.deletedUser.findUnique({
-            where: {
-                userId,
-            }
-        });
-        return deletedUser !== null;
-    }
-
-
     /// [end]
 }
