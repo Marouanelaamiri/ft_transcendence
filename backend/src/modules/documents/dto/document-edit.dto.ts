@@ -1,13 +1,13 @@
 import {
-    IsString,
-    IsNotEmpty,
-    MaxLength,
-    IsInt,
-    Min,
-    IsArray,
-    ArrayNotEmpty,
-    ValidateNested,
-    IsDefined,
+	IsString,
+	IsNotEmpty,
+	MaxLength,
+	IsInt,
+	Min,
+	IsArray,
+	ArrayNotEmpty,
+	ValidateNested,
+	IsDefined,
 } from 'class-validator';
 
 import { Type } from 'class-transformer';
@@ -19,13 +19,13 @@ import { Type } from 'class-transformer';
 //
 // Both values must be nonnegative integers.
 class EditorPositionDto {
-    @IsInt()
-    @Min(0)
-    line!: number;
+	@IsInt()
+	@Min(0)
+	line!: number;
 
-    @IsInt()
-    @Min(0)
-    ch!: number;
+	@IsInt()
+	@Min(0)
+	ch!: number;
 }
 
 // Defines the changes sent by the editor.
@@ -35,27 +35,27 @@ class EditorPositionDto {
 // text: document content represented as an array of lines
 class DocumentChangesDto {
 
-    // Ensure "from" exists and is a valid nested object.
-    @IsDefined()
-    @ValidateNested()
-    @Type(() => EditorPositionDto)
-    from!: EditorPositionDto;
+	// Ensure "from" exists and is a valid nested object.
+	@IsDefined()
+	@ValidateNested()
+	@Type(() => EditorPositionDto)
+	from!: EditorPositionDto;
 
-    // Ensure "to" exists and is a valid nested object.
-    @IsDefined()
-    @ValidateNested()
-    @Type(() => EditorPositionDto)
-    to!: EditorPositionDto;
+	// Ensure "to" exists and is a valid nested object.
+	@IsDefined()
+	@ValidateNested()
+	@Type(() => EditorPositionDto)
+	to!: EditorPositionDto;
 
-    // The document content must be an array.
-    @IsArray()
+	// The document content must be an array.
+	@IsArray()
 
-    // The array must contain at least one element.
-    @ArrayNotEmpty()
+	// The array must contain at least one element.
+	@ArrayNotEmpty()
 
-    // Every element inside the array must be a string.
-    @IsString({ each: true })
-    text!: string[];
+	// Every element inside the array must be a string.
+	@IsString({ each: true })
+	text!: string[];
 }
 
 // Main DTO for the "doc:edit" Socket.IO event.
@@ -64,21 +64,28 @@ class DocumentChangesDto {
 // before executing DocumentGateway.handleEdit().
 export class DocumentEditDto {
 
-    // Identifies the document being edited.
-    @IsString()
-    @IsNotEmpty()
-    @MaxLength(128)
-    documentId!: string;
-	
-    @IsString()
-    @IsNotEmpty()
-    @MaxLength(128)
-    userId!: string;
+	// Identifies the document being edited.
+	@IsString()
+	@IsNotEmpty()
+	@MaxLength(128)
+	documentId!: string;
 
-    // Nested edit data must exist and follow
-    // the DocumentChangesDto structure.
-    @IsDefined()
-    @ValidateNested()
-    @Type(() => DocumentChangesDto)
-    changes!: DocumentChangesDto;
+	@IsString()
+	@IsNotEmpty()
+	@MaxLength(128)
+	userId!: string;
+
+	@IsInt()
+	@Min(0)
+	baseVersion!: number;
+
+
+	// Nested edit data must exist and follow
+	// the DocumentChangesDto structure.
+	@IsDefined()
+	@ValidateNested()
+	@Type(() => DocumentChangesDto)
+	changes!: DocumentChangesDto;
+
+
 }

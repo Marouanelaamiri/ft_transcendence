@@ -28,6 +28,7 @@ enum GlobalRole {
 enum UserStatus {
   ACTIVE
   BANNED
+  DELETED
 }
 
 enum WorkspaceStatus {
@@ -52,6 +53,11 @@ enum AdminAction {
 enum AdminTargetType {
   USER
   WORKSPACE
+}
+
+model DeletedUser {
+  id     String @id @default(uuid())
+  userId String @unique
 }
 
 model AdminAuditLog {

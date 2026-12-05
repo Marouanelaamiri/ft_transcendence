@@ -1,76 +1,82 @@
-import React from 'react';
+import React from "react";
 import {
   createBrowserRouter,
   Navigate,
   RouterProvider,
-} from 'react-router-dom';
+} from "react-router-dom";
 
-import Register from './features/auth/pages/Register';
-import Login from './features/auth/pages/Login';
-import ProtectedRoute from './pages/ProtectedRoute';
+import Register from "./features/auth/pages/Register";
+import Login from "./features/auth/pages/Login";
+import ProtectedRoute from "./pages/ProtectedRoute";
 
 // [START]  iaskour imports
-import WorkspaceDashboard from './features/workspace/pages/WorkspaceDashboard';
-import WorkspaceDetails from './features/workspace/pages/WorkspaceDetails';
-import AcceptInvitation from './features/workspace/pages/AcceptInvitation';
+import WorkspaceDashboard from "./features/workspace/pages/WorkspaceDashboard";
+import WorkspaceDetails from "./features/workspace/pages/WorkspaceDetails";
+import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
 // [END]
-import LiveEditor from './features/documents/components/realtime';
-import AuthLayout from './features/auth/layouts/AuthLayout';
-import ProfileSettings from './features/user/pages/ProfileSettings';
+import LiveEditor from "./features/documents/components/realtime";
+import AuthLayout from "./features/auth/layouts/AuthLayout";
+import ProfileSettings from "./features/user/pages/ProfileSettings";
 
-import ForgotPassword from './features/auth/pages/ForgotPassword';
-import ResetPassword from './features/auth/pages/ResetPassword';
-import TwoFactorLogin from './features/auth/pages/TwoFactorLogin';
-import VerifyEmail from './features/auth/pages/VerifyEmail';
+import ForgotPassword from "./features/auth/pages/ForgotPassword";
+import ResetPassword from "./features/auth/pages/ResetPassword";
+import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
+import VerifyEmail from "./features/auth/pages/VerifyEmail";
 
-import DashboardLayout from './features/workspace/components/DashboardLayout';
-import VerifyEmailPending from './features/auth/pages/VerifyEmailPending';
-import ChatPage from './features/chat/page/ChatPage';
-import FriendsPage from './features/friends/pages/FriendsPage';
-import MessagesPage from './features/chat/page/MessagesPage';
-import NotificationsPage from './features/notifications/pages/NotificationsPage';
-import Administration from './features/admin/page/Administration';
+import DashboardLayout from "./features/workspace/components/DashboardLayout";
+import VerifyEmailPending from "./features/auth/pages/VerifyEmailPending";
+import ChatPage from "./features/chat/page/ChatPage";
+import FriendsPage from "./features/friends/pages/FriendsPage";
+import MessagesPage from "./features/chat/page/MessagesPage";
+import NotificationsPage from "./features/notifications/pages/NotificationsPage";
+import Administration from "./features/admin/page/Administration";
+
+import BannedPage from "./pages/BannedPage";
 
 const routes = createBrowserRouter([
   {
-    path: '/',
+    path: "/",
     element: <Navigate to="/login" replace />,
   },
   {
     element: <AuthLayout />,
     children: [
       {
-        path: '/login',
+        path: "/login",
         element: <Login />,
       },
       {
-        path: '/register',
+        path: "/register",
         element: <Register />,
       },
       {
-        path: '/forgot-password',
+        path: "/forgot-password",
         element: <ForgotPassword />,
       },
       {
-        path: '/reset-password',
+        path: "/reset-password",
         element: <ResetPassword />,
       },
       {
-        path: '/verify-email',
+        path: "/verify-email",
         element: <VerifyEmail />,
       },
       {
-        path: '/two-factor-login',
+        path: "/two-factor-login",
         element: <TwoFactorLogin />,
       },
       {
-        path: '/verify-email-pending',
+        path: "/verify-email-pending",
         element: <VerifyEmailPending />,
       },
     ],
   },
   {
-    path: '/workspace/invitations/:token/accept',
+    path: "/banned",
+    element: <BannedPage />,
+  },
+  {
+    path: "/workspace/invitations/:token/accept",
     element: <AcceptInvitation />,
   },
   {
@@ -80,35 +86,35 @@ const routes = createBrowserRouter([
         element: <DashboardLayout />,
         children: [
           {
-            path: '/workspace',
+            path: "/workspace",
             element: <WorkspaceDashboard />,
           },
           {
-            path: '/notifications',
+            path: "/notifications",
             element: <NotificationsPage />,
           },
           {
-            path: '/friends',
+            path: "/friends",
             element: <FriendsPage />,
           },
           {
-            path: '/messages',
+            path: "/messages",
             element: <MessagesPage />,
           },
           {
-            path: '/messages/:conversationId',
+            path: "/messages/:conversationId",
             element: <ChatPage />,
           },
           {
-            path: '/workspace/:id',
+            path: "/workspace/:id",
             element: <WorkspaceDetails />,
           },
           {
-            path: '/account/settings/profile',
+            path: "/account/settings/profile",
             element: <ProfileSettings />,
           },
           {
-            path: 'workspace/document/:documentId',
+            path: "workspace/document/:documentId",
             element: <LiveEditor />,
           },
           {
