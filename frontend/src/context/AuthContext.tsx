@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { API_BASE_URL } from "../features/workspace/config/api";
+import { apiFetch } from "../components/lib/apiFetch";
 
 type User = {
   id: string;
@@ -103,9 +104,7 @@ function AuthProvider({ children }: AuthProviderProps) {
       dispatch({ type: "auth/start" });
 
       try {
-        const response = await fetch(`${API_BASE_URL}/auth/me`, {
-          credentials: "include",
-        });
+        const response = await apiFetch(`${API_BASE_URL}/auth/me`);
 
         if (response.status === 401) {
           dispatch({ type: "auth/failure" });
@@ -122,7 +121,22 @@ function AuthProvider({ children }: AuthProviderProps) {
           type: "auth/success",
           payload: user,
         });
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && error.message === "USER_BANNED") {
+          dispatch({ type: "auth/failure" });
+          return;
+        }
+
+        if (error instanceof Error && error.message === "USER_DELETED") {
+          dispatch({ type: "auth/failure" });
+          return;
+        }
+
+        if (error instanceof Error && error.message === "INVALID_SESSION") {
+          dispatch({ type: "auth/failure" });
+          return;
+        }
+
         dispatch({ type: "auth/unavailable" });
       }
     }

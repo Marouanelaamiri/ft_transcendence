@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../../workspace/config/api';
+import defaultAvatar from '../../../assets/default-avatar.png';
 
 import {
   Search,
@@ -142,15 +144,15 @@ export default function ConversationList({
           : conversation.userA;
 
       return {
-        userId: otherUser.id,
-        name: otherUser.name,
-        avatarUrl: otherUser.avatarUrl,
+        userId: otherUser?.id ?? `deleted:${conversation.id}`,
+        name: otherUser?.name ?? 'Deleted user',
+        avatarUrl: otherUser?.avatarUrl ?? null,
         conversationId: conversation.id,
         unread: unreadCounts[conversation.id] ?? null,
         lastMessage: conversation.lastMessage ?? null,
         lastActivityAt:
           conversation.lastMessage?.createdAt ?? conversation.createdAt,
-        isFriend: conversation.isFriend,
+        isFriend: otherUser !== null && conversation.isFriend,
       };
     })
     .sort(
@@ -357,18 +359,29 @@ export default function ConversationList({
                 }`}
               >
                 {/* Avatar with Online / Offline status */}
+                {/* Avatar with Online / Offline status */}
                 <div className="relative h-12 w-12 shrink-0">
-                  <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-[#493777] bg-[#382765] font-semibold text-[#C4AEFF]">
-                    {item.avatarUrl ? (
-                      <img
-                        src={item.avatarUrl}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      item.name.charAt(0).toUpperCase() || '?'
-                    )}
-                  </div>
+                  <img
+                    src={
+                      item.avatarUrl
+                        ? `${API_BASE_URL}/uploads/avatars/${item.avatarUrl}`
+                        : defaultAvatar
+                    }
+                    alt={item.name}
+                    className="
+      h-full w-full rounded-full
+      border border-[#354151]
+      object-cover
+    "
+                    onError={(event) => {
+                      if (
+                        event.currentTarget.getAttribute('src') !==
+                        defaultAvatar
+                      ) {
+                        event.currentTarget.src = defaultAvatar;
+                      }
+                    }}
+                  />
 
                   {isOnline !== null && (
                     <span

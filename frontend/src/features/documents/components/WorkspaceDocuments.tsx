@@ -262,8 +262,6 @@ export default function WorkspaceDocuments({
                           </option>
                           <option value="txt">TXT</option>
                           <option value="md">Markdown</option>
-                          <option value="json">JSON</option>
-                          <option value="csv">CSV</option>
                           <option value="pdf">PDF</option>
                         </select>
 
