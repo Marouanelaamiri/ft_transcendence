@@ -47,6 +47,7 @@ export default function LiveEditor() {
 		remoteCursors,
 		sendCursorPosition,
 		failedDraft,
+		dismissFailedDraft,
 		updateDocumentTitle,
 	} = useLiveEditorSocket({
 
@@ -189,6 +190,7 @@ export default function LiveEditor() {
 						workspaceName={workspaceName}
 						isInlineAiStreaming={isInlineAiStreaming}
 						failedDraft={failedDraft}
+						onDismissFailedDraft={dismissFailedDraft}
 					/>
 					<AiAssistant
 						isVisible={isAiSidebarVisible}

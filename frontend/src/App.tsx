@@ -1,8 +1,8 @@
 import React from 'react';
 import {
-  createBrowserRouter,
-  Navigate,
-  RouterProvider,
+	createBrowserRouter,
+	Navigate,
+	RouterProvider,
 } from 'react-router-dom';
 
 import Register from './features/auth/pages/Register';
@@ -31,101 +31,100 @@ import MessagesPage from './features/chat/page/MessagesPage';
 import NotificationsPage from './features/notifications/pages/NotificationsPage';
 import Administration from './features/admin/page/Administration';
 
+import LandingPage from "./features/landing/LandingPage";
+
 const routes = createBrowserRouter([
-  {
-    path: '/',
-    element: <Navigate to="/login" replace />,
-  },
-  {
-    element: <AuthLayout />,
-    children: [
-      {
-        path: '/login',
-        element: <Login />,
-      },
-      {
-        path: '/register',
-        element: <Register />,
-      },
-      {
-        path: '/forgot-password',
-        element: <ForgotPassword />,
-      },
-      {
-        path: '/reset-password',
-        element: <ResetPassword />,
-      },
-      {
-        path: '/verify-email',
-        element: <VerifyEmail />,
-      },
-      {
-        path: '/two-factor-login',
-        element: <TwoFactorLogin />,
-      },
-      {
-        path: '/verify-email-pending',
-        element: <VerifyEmailPending />,
-      },
-    ],
-  },
-  {
-    path: '/workspace/invitations/:token/accept',
-    element: <AcceptInvitation />,
-  },
-  {
-    element: <ProtectedRoute />,
-    children: [
-      {
-        element: <DashboardLayout />,
-        children: [
-          {
-            path: '/workspace',
-            element: <WorkspaceDashboard />,
-          },
-          {
-            path: '/notifications',
-            element: <NotificationsPage />,
-          },
-          {
-            path: '/friends',
-            element: <FriendsPage />,
-          },
-          {
-            path: '/messages',
-            element: <MessagesPage />,
-          },
-          {
-            path: '/messages/:conversationId',
-            element: <ChatPage />,
-          },
-          {
-            path: '/workspace/:id',
-            element: <WorkspaceDetails />,
-          },
-          {
-            path: '/account/settings/profile',
-            element: <ProfileSettings />,
-          },
-          {
-            path: 'workspace/document/:documentId',
-            element: <LiveEditor />,
-          },
-          {
-            element: <ProtectedRoute requiredSuperAdmin />,
-            children: [
-              {
-                path: "/admin",
-                element: <Administration />,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
+	{ path: "/", element: <LandingPage /> },
+	{
+		element: <AuthLayout />,
+		children: [
+			{
+				path: '/login',
+				element: <Login />,
+			},
+			{
+				path: '/register',
+				element: <Register />,
+			},
+			{
+				path: '/forgot-password',
+				element: <ForgotPassword />,
+			},
+			{
+				path: '/reset-password',
+				element: <ResetPassword />,
+			},
+			{
+				path: '/verify-email',
+				element: <VerifyEmail />,
+			},
+			{
+				path: '/two-factor-login',
+				element: <TwoFactorLogin />,
+			},
+			{
+				path: '/verify-email-pending',
+				element: <VerifyEmailPending />,
+			},
+		],
+	},
+	{
+		path: '/workspace/invitations/:token/accept',
+		element: <AcceptInvitation />,
+	},
+	{
+		element: <ProtectedRoute />,
+		children: [
+			{
+				element: <DashboardLayout />,
+				children: [
+					{
+						path: '/workspace',
+						element: <WorkspaceDashboard />,
+					},
+					{
+						path: '/notifications',
+						element: <NotificationsPage />,
+					},
+					{
+						path: '/friends',
+						element: <FriendsPage />,
+					},
+					{
+						path: '/messages',
+						element: <MessagesPage />,
+					},
+					{
+						path: '/messages/:conversationId',
+						element: <ChatPage />,
+					},
+					{
+						path: '/workspace/:id',
+						element: <WorkspaceDetails />,
+					},
+					{
+						path: '/account/settings/profile',
+						element: <ProfileSettings />,
+					},
+					{
+						path: 'workspace/document/:documentId',
+						element: <LiveEditor />,
+					},
+					{
+						element: <ProtectedRoute requiredSuperAdmin />,
+						children: [
+							{
+								path: "/admin",
+								element: <Administration />,
+							},
+						],
+					},
+				],
+			},
+		],
+	},
 ]);
 
 export default function App() {
-  return <RouterProvider router={routes} />;
+	return <RouterProvider router={routes} />;
 }

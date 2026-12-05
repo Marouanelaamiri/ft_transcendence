@@ -28,6 +28,7 @@ enum GlobalRole {
 enum UserStatus {
   ACTIVE
   BANNED
+  DELETED
 }
 
 enum WorkspaceStatus {

@@ -547,7 +547,8 @@ export class AdminService {
       if (!workspace) {
         throw new NotFoundException("Workspace not found");
       }
-
+      
+      /// malaamir
       const documents = await tx.$queryRaw<{ id: string }[]>`
         DELETE FROM "Document" WHERE "workspaceId" = ${workspaceId} RETURNING "id"
       `;
