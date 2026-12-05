@@ -10,26 +10,26 @@ import { MailModule } from "../mail/mail.module";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { SessionSocketsService } from "./session-socket.service";
 @Module({
-	imports: [
-		PrismaModule,
-		JwtModule.registerAsync({
-			imports: [ConfigModule],
-			inject: [ConfigService],
-			useFactory: (configService: ConfigService) => ({
-				secret: configService.getOrThrow<string>("JWT_SECRET"),
-				signOptions: { expiresIn: "7d" },
-			}),
-		}),
-		ThrottlerModule.forRoot([
-			{
-				ttl: 60000,
-				limit: 10,
-			},
-		]),
-		MailModule,
-	],
-	controllers: [AuthController],
-	providers: [AuthService, JwtStrategy, SessionSocketsService],
-	exports: [SessionSocketsService],
+  imports: [
+    PrismaModule,
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.getOrThrow<string>("JWT_SECRET"),
+        signOptions: { expiresIn: "7d" },
+      }),
+    }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 10,
+      },
+    ]),
+    MailModule,
+  ],
+  controllers: [AuthController],
+  providers: [AuthService, JwtStrategy, SessionSocketsService],
+  exports: [SessionSocketsService],
 })
-export class AuthModule { }
+export class AuthModule {}

@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationsGateway } from '../notifications/notifications.gateway';
+import { ChatRealtimeService } from '../chat/chat-realtime.service';
 
 @Injectable()
 export class FriendsService {
@@ -16,6 +17,7 @@ export class FriendsService {
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly notificationsGateway: NotificationsGateway,
+    private readonly chatRealtimeService: ChatRealtimeService,
   ) {}
 
   // search user
@@ -240,6 +242,7 @@ export class FriendsService {
 
       // 5. Send real-time notification after commit
       this.notificationsGateway.notifyUser(senderId, notification);
+      this.chatRealtimeService.emitFriendshipChanged(userId, senderId);
 
       return {
         message: 'friend request accepted',
@@ -324,7 +327,7 @@ export class FriendsService {
 
     const [userAId, userBId] = [userId, friendUserId].sort();
 
-    return this.prisma.$transaction(async (tx) => {
+    const response = await this.prisma.$transaction(async (tx) => {
       const result = await tx.friendship.deleteMany({
         where: {
           userAId,
@@ -357,6 +360,11 @@ export class FriendsService {
         message: 'Friend removed successfully',
       };
     });
+
+    // Notify both users AFTER database commit
+    this.chatRealtimeService.emitFriendshipChanged(userId, friendUserId);
+
+    return response;
   }
 
   // id user after request: PENDING

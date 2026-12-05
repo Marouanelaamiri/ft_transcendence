@@ -17,8 +17,6 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
     ? workspace.memberAvatars
     : [];
 
-  console.log("Workspace:", workspace);
-  console.log("Member avatars:", workspace.memberAvatars);
   const isSuspended = workspace.status === "SUSPENDED";
 
   const roleColors = {
@@ -41,7 +39,7 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
       aria-disabled={isSuspended}
       className={`
   flex flex-col gap-3
-  min-w-0 min-h-[185px] p-[18px]
+  min-w-0 min-h-[230px] p-[18px]
   bg-[#151C24]
   border border-[#26303D] rounded-[9px]
   text-[#F2F3F7]
@@ -107,6 +105,24 @@ export default function WorkspaceCard({ workspace }: workspaceProps) {
         <span className="text-[#8695AC]"> . </span>
         {documentCount} documents
       </p>
+
+      
+
+     {isSuspended && (
+  <div className="min-h-0 rounded-lg border
+    border-[#FCA5A5]/20 bg-[#FCA5A5]/5 p-2">
+
+    <p className="text-xs font-medium text-[#FCA5A5]">
+      Suspension reason
+    </p>
+
+    <p className="mt-1
+      break-words text-xs text-[#ABB7C9]">
+      {workspace.suspensionReason || "No reason provided."}
+    </p>
+
+  </div>
+)}
 
       {/* member avatars and user role */}
       <div className="mt-auto flex items-center justify-between gap-3">

@@ -36,19 +36,22 @@ import {
 	DocumentSaveStatusPayload,
 	SyncEditPayload,
 	InlineAiApplyAck,
-} from '../../../shared/types/shared-websocket-types';
+} from '../../../../shared/types/shared-websocket-types';
 
 import { DocumentService } from './document.service';
 import { AiService } from '../ai/ai.service';
 
+// Socket types narrow events so gateway handlers can emit and receive known payloads.
 type DocumentSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 type DocumentServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
+// Live in-memory document content and its accepted edit version.
 type LiveDocument = {
 	content: string;
 	version: number;
 };
 
+// Describes an edit waiting to be persisted and retry metadata for the save.
 type PendingDocumentSave = LiveDocument & {
 	actorId: string;
 	activityId: string;
@@ -56,6 +59,7 @@ type PendingDocumentSave = LiveDocument & {
 	save?: Promise<void>;
 };
 
+// Captures document access and the latest accepted text during an asynchronous join.
 type JoinSnapshot = {
 	latest: LiveDocument | undefined;
 	userId: string;
@@ -63,6 +67,7 @@ type JoinSnapshot = {
 	unavailable?: boolean;
 };
 
+// Tracks one active AI stream so it can be cancelled when the socket or request changes.
 type ActiveAiRequest = {
 	client: DocumentSocket;
 	userId: string;
@@ -95,26 +100,34 @@ type ActiveAiRequest = {
 		credentials: true,
 	},
 })
+// Coordinates authentication, room state, editing, autosave, presence, and AI streams.
 export class DocumentGateway
 	implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit, OnModuleDestroy {
 	@WebSocketServer()
 	server!: DocumentServer;
 
+	// Gateway lifecycle and authentication state.
 	private stopping = false;
 	private expiryTimers = new Map<string, NodeJS.Timeout>();
+
+	// AI request reservation and per-user stream rate limiting.
 	private aiRateLimitMap = new Map<string, number>();
 	private activeAiRequests = new Map<string, ActiveAiRequest>();
 	private socketAiRequests = new WeakMap<DocumentSocket, ActiveAiRequest>();
-	// Open rooms track accepted text and version, including edits not yet saved.
+
+	// Live, unsaved document state survives room membership and queued database writes.
 	private readonly liveDocuments = new Map<string, LiveDocument>();
 	private pendingSaves = new Map<string, NodeJS.Timeout>();
 	// A pending save can outlive the last editor in the room.
 	private pendingContents = new Map<string, PendingDocumentSave>();
 	private saveQueues = new Map<string, Promise<void>>();
-	// A join must retain edits accepted while its database/permission checks run.
+
+	// Join snapshots preserve edits accepted while permission/database checks are pending.
 	private joiningDocuments = new Map<string, Set<JoinSnapshot>>();
 	// Only the newest join attempt for a connected socket may complete.
 	private joinAttempts = new WeakMap<DocumentSocket, symbol>();
+
+	// Edit ordering prevents concurrently arriving edits from being applied out of turn.
 	private nextEditOrder = 0;
 	private readonly lastAcceptedEdit = new WeakMap<object, number>();
 
@@ -126,6 +139,8 @@ export class DocumentGateway
 		private readonly wsJwtAuthGuard: WsJwtAuthGuard,
 
 	) { }
+
+	// Socket middleware authenticates each connection before its handlers can execute.
 	afterInit(server: DocumentServer) {
 		server.use((socket, next) => {
 			this.wsJwtAuthGuard.authenticate(socket).then(
@@ -141,16 +156,13 @@ export class DocumentGateway
 			);
 		});
 	}
+
+	// Registers a connection and disconnects it when its JWT expires.
 	async handleConnection(client: DocumentSocket) {
 		if (this.stopping) { client.disconnect(true); return; }
 
 		const user = await this.wsJwtAuthGuard.registerConnection(client);
 		if (!user || !client.connected) return;
-
-		if (!user) {
-			client.disconnect(true);
-			return;
-		}
 
 		const checkExpiry = () => {
 			const remaining = user.expiresAt - Date.now();
@@ -178,6 +190,7 @@ export class DocumentGateway
 		checkExpiry();
 	}
 
+	// Removes room presence and cancels pending work when a socket disconnects.
 	handleDisconnect(client: DocumentSocket) {
 		this.cancelSocketAiRequest(client);
 		this.joinAttempts.delete(client);
@@ -194,6 +207,7 @@ export class DocumentGateway
 		}
 	}
 
+	// Joins a socket to a document after authentication and read/edit permission checks.
 	@SubscribeMessage('doc:join')
 	async handleJoin(
 		@ConnectedSocket() client: DocumentSocket,
@@ -208,6 +222,7 @@ export class DocumentGateway
 		const {
 			id: userId,
 			name: username,
+			avatarUrl,
 		} = this.wsJwtAuthGuard.assertAuthenticated(client);
 
 		const snapshot: JoinSnapshot = {
@@ -275,6 +290,8 @@ export class DocumentGateway
 				{
 					userId,
 					username,
+					avatarUrl: avatarUrl ?? undefined,
+
 				},
 			);
 
@@ -336,6 +353,8 @@ export class DocumentGateway
 			}
 		}
 	}
+
+	// Relays the user's cursor position only to other sockets in the same document.
 	@SubscribeMessage('cursor:move')
 	handleCursorMove(
 		@ConnectedSocket() client: DocumentSocket,
@@ -374,6 +393,7 @@ export class DocumentGateway
 			});
 	}
 
+	// Broadcasts a typing indicator using the server-side authenticated username.
 	@SubscribeMessage('doc:typing')
 	handleTyping(
 		@ConnectedSocket() client: DocumentSocket,
@@ -404,6 +424,7 @@ export class DocumentGateway
 			);
 	}
 
+	// Leaves the document explicitly and refreshes presence for the remaining editors.
 	@SubscribeMessage('doc:leave')
 	handleLeave(@ConnectedSocket() client: DocumentSocket) {
 		this.cancelSocketAiRequest(client);
@@ -418,13 +439,13 @@ export class DocumentGateway
 		}
 	}
 
+	// Validates and applies a CodeMirror-style text edit, then schedules persistence.
 	@SubscribeMessage('doc:edit')
 	async handleEdit(
 		@ConnectedSocket() client: DocumentSocket,
 		@MessageBody() payload: DocumentEditDto,
 	): Promise<DocumentEditAck> {
-		const { documentId, changes } = payload;
-
+		const { documentId, changes, baseVersion } = payload;
 		// 1. Get the server-side session for this socket
 		const session = this.documentService.getClientSession(client.id);
 
@@ -442,7 +463,6 @@ export class DocumentGateway
 			return { ok: false };
 		}
 		const editOrder = ++this.nextEditOrder;
-
 		// 3. Check workspace/document permissions
 		const canEdit = await this.permissionsService.canEditDocument(
 			session.userId,
@@ -460,12 +480,11 @@ export class DocumentGateway
 			});
 			return { ok: false };
 		}
-
 		const current = this.liveDocuments.get(documentId);
 		if (!current) return { ok: false };
-		// 4. Compare and accept in one turn. Autosave may still be writing an older version.
-		if (editOrder < (this.lastAcceptedEdit.get(session) ?? 0)) {
-			return { ok: false };
+
+		if (baseVersion !== current.version) {
+			return { ok: false, conflict: current };
 		}
 		this.lastAcceptedEdit.set(session, editOrder);
 		// Assign the version when the gateway accepts the edit, before autosave.
@@ -484,6 +503,7 @@ export class DocumentGateway
 		return { ok: true, version: sync.version };
 	}
 
+	// Replaces a validated text range when inline AI output is applied by the user.
 	@SubscribeMessage('doc:apply_inline_ai')
 	async handleInlineAiApply(
 		@ConnectedSocket() client: DocumentSocket,
@@ -496,7 +516,7 @@ export class DocumentGateway
 		}
 
 		const canEdit = await this.permissionsService.canEditDocument(session.userId, documentId);
-		
+
 		if (!canEdit || !this.isCurrentDocumentSession(client, session)) {
 			return { ok: false, reason: 'unavailable' };
 		}
@@ -525,6 +545,7 @@ export class DocumentGateway
 		return { ok: true };
 	}
 
+	// Updates accepted content once and shares save, join, and live-state records.
 	private acceptDocumentText(
 		documentId: string,
 		userId: string,
@@ -549,6 +570,7 @@ export class DocumentGateway
 		return { documentId, userId, version, changes };
 	}
 
+	// Resets the autosave timer so frequent edits are persisted as one batch.
 	private scheduleSave(documentId: string, delay: number) {
 		clearTimeout(this.pendingSaves.get(documentId));
 		if (this.stopping) return;
@@ -560,10 +582,12 @@ export class DocumentGateway
 		this.pendingSaves.set(documentId, timer);
 	}
 
+	// Notifies all editors about pending, saving, saved, or failed persistence.
 	private emitSaveStatus(documentId: string, status: DocumentSaveStatusPayload['status'], message?: string) {
 		this.server?.to(documentId).emit('doc:save_status', { documentId, status, message });
 	}
 
+	// Writes the latest pending snapshot in an ordered queue with retry handling.
 	private async flushPendingSave(documentId: string): Promise<void> {
 		clearTimeout(this.pendingSaves.get(documentId));
 		this.pendingSaves.delete(documentId);
@@ -621,6 +645,8 @@ export class DocumentGateway
 			}
 		}
 	}
+
+	// Persists a new title and broadcasts it only after the database update succeeds.
 	@SubscribeMessage('doc:rename')
 	async handleRename(
 		@ConnectedSocket() client: DocumentSocket,
@@ -671,7 +697,6 @@ export class DocumentGateway
 
 		try {
 			// Save first.
-			// Save first.
 			const document = await this.documentService.updateDocumentTitle(
 				documentId,
 				title,
@@ -694,6 +719,7 @@ export class DocumentGateway
 		}
 	}
 
+	// Runs permissions, moderation, rate limiting, and a cancellable AI text stream.
 	@SubscribeMessage('ai:prompt')
 	async handleAiPrompt(
 		@ConnectedSocket() client: DocumentSocket,
@@ -830,6 +856,7 @@ export class DocumentGateway
 		}
 	}
 
+	// Confirms that an AI request still belongs to the active, authenticated socket session.
 	private isActiveAiRequest(job: ActiveAiRequest): boolean {
 		const session = this.documentService.getClientSession(job.client.id);
 		return !this.stopping && this.activeAiRequests.get(job.userId) === job
@@ -839,11 +866,14 @@ export class DocumentGateway
 			&& job.client.data.user?.expiresAt > Date.now();
 	}
 
+	// Releases stream reservation and timeout state after an AI request finishes.
 	private releaseAiRequest(job: ActiveAiRequest) {
 		clearTimeout(job.timer);
 		if (this.activeAiRequests.get(job.userId) === job) this.activeAiRequests.delete(job.userId);
 		if (this.socketAiRequests.get(job.client) === job) this.socketAiRequests.delete(job.client);
 	}
+
+	// Cancels inline AI streams on other sockets after the document text changes.
 	private cancelInlineAiAfterEdit(documentId: string, editor: DocumentSocket) {
 		for (const job of this.activeAiRequests.values()) {
 			if (
@@ -864,6 +894,8 @@ export class DocumentGateway
 			});
 		}
 	}
+
+	// Aborts the AI stream associated with a socket and removes its reservation.
 	private cancelSocketAiRequest(client: DocumentSocket) {
 		const job = this.socketAiRequests.get(client);
 		if (!job) return;
@@ -871,6 +903,7 @@ export class DocumentGateway
 		job.controller.abort();
 	}
 
+	// Verifies that a room operation still targets the same joined socket session.
 	private isCurrentDocumentSession(
 		client: DocumentSocket,
 		session: NonNullable<ReturnType<DocumentService['getClientSession']>>,
@@ -883,6 +916,7 @@ export class DocumentGateway
 	}
 
 	// MembershipService calls this after the membership removal commits.
+	// Revokes live document access and notifies all affected sockets.
 	revokeWorkspaceAccess(workspaceId: string, userId: string) {
 		// Mark matching pending joins so they can reply with a scoped error.
 		for (const joins of this.joiningDocuments.values()) {
@@ -911,6 +945,8 @@ export class DocumentGateway
 		for (const documentId of changedRooms) this.broadcastPresence(documentId);
 
 	}
+
+	// Cleans live state and disconnects editors after a document is deleted.
 	handleDocumentDeleted(documentId: string) {
 		clearTimeout(this.pendingSaves.get(documentId));
 		this.pendingSaves.delete(documentId);
@@ -938,6 +974,8 @@ export class DocumentGateway
 			client.leave(documentId);
 		}
 	}
+
+	// Gracefully cancels AI work and flushes pending document writes during shutdown.
 	async onModuleDestroy() {
 		this.stopping = true;
 		for (const job of [...this.activeAiRequests.values()]) this.cancelSocketAiRequest(job.client);

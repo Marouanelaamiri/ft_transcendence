@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 /// [END]  iaskour imports
 
 import { useAuth } from "../../../context/AuthContext";
-import { loginUser } from "../services/authService";
+import { ApiError, loginUser } from "../services/authService";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -68,6 +68,12 @@ export default function Login() {
     } catch (err) {
       authFailure();
 
+      if (err instanceof ApiError) {
+        if (err.code === "USER_BANNED") {
+          navigate("/banned", { replace: true });
+          return;
+        }
+      }
       if (err instanceof Error) {
         if (err.message === "Two-factor authentication code is required.") {
           navigate("/two-factor-login", {
@@ -79,9 +85,23 @@ export default function Login() {
           return;
         }
 
+        if (err.message === "Please verify your email before logging in.") {
+          navigate("/verify-email-pending", {
+            replace: true,
+            state: { email: email.trim() },
+          });
+          return;
+        }
+
+        if (err.message === "ACCOUNT_NOT_FOUND") {
+          setError("Account not found. Please create an account first.");
+
+          return;
+        }
+
         setError(err.message);
       } else {
-        setError("Something went wrong");
+        setError("Something went wrong.");
       }
     }
   }

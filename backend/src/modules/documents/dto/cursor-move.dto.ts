@@ -15,8 +15,6 @@ export class CursorMoveDto {
     @MaxLength(128)
     documentId!: string;
 
-    // TEMPORARY: The frontend sends the user ID.
-    //
     // The gateway must continue using the server-side
     // socket session to identify the actual user.
     @IsString()

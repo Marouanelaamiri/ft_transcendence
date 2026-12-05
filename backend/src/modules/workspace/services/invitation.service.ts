@@ -74,7 +74,7 @@ export class InvitationService {
     }
 
     const invitation = await this.prisma.$transaction(async (tx) => {
-      const  invit = await tx.invitation.create({
+      const invit = await tx.invitation.create({
         data: {
           email,
           role,
@@ -97,19 +97,22 @@ export class InvitationService {
       return invit;
     });
 
-    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:8080";
+    const frontendUrl = process.env.FRONTEND_URL || "https://localhost:8443";
 
     const invitationLink = `${frontendUrl}/workspace/invitations/${invitation.token}/accept`;
 
     let emailSent = false;
 
-    try{
-      await this.mailService.sendWorkspaceInvitationEmail(email, invitationLink);
+    try {
+      await this.mailService.sendWorkspaceInvitationEmail(
+        email,
+        invitationLink,
+      );
       emailSent = true;
-    }catch(error){
+    } catch (error) {
       console.log("Failed to send invitation email:", error);
     }
-    return {...invitation, emailSent};
+    return { ...invitation, emailSent };
   }
 
   private async verifyInvitationRecipient(

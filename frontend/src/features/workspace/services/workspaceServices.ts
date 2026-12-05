@@ -1,3 +1,4 @@
+import { apiFetch } from "../../../components/lib/apiFetch";
 import { API_BASE_URL } from "../config/api";
 
 import type {
@@ -14,7 +15,7 @@ import type {
 
 
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await apiFetch(`${API_BASE_URL}${path}`, {
     ...options,
     credentials: "include",
     headers: {

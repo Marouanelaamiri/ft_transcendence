@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { API_BASE_URL } from "../features/workspace/config/api";
+import { apiFetch } from "../components/lib/apiFetch";
 
 type User = {
   id: string;
@@ -15,8 +16,14 @@ type User = {
   avatarUrl: string | null;
   twoFactorEnabled: boolean;
   globalRole: "SUPER_ADMIN" | "USER";
-  status: "ACTIVE" | "BANNED" | "DELETED";
+  status: "ACTIVE" | "BANNED";
+  banReason: string | null;
+  bannedAt: string | null;
 };
+
+type UserUpdate = Partial<
+  Pick<User, "name" | "avatarUrl" | "twoFactorEnabled">
+>;
 
 type AuthState = {
   user: User | null;
@@ -27,7 +34,7 @@ type AuthState = {
 type AuthAction =
   | { type: "auth/start" }
   | { type: "auth/success"; payload: User }
-  | { type: "auth/update-user"; payload: User }
+  | { type: "auth/update-user"; payload: UserUpdate }
   | { type: "auth/unavailable" }
   | { type: "logout" }
   | { type: "auth/failure" };
@@ -37,7 +44,7 @@ type AuthContextValue = AuthState & {
   loginSuccess: (user: User) => void;
   logout: () => void;
   authFailure: () => void;
-  updateUser: (user: User) => void;
+  updateUser: (user: UserUpdate) => void;
 };
 
 type AuthProviderProps = {
@@ -66,9 +73,14 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
     case "auth/unavailable":
       return { ...state, isLoading: false };
     case "auth/update-user":
+      if (!state.user) return state;
+
       return {
         ...state,
-        user: action.payload,
+        user: {
+          ...state.user,
+          ...action.payload,
+        },
       };
     case "logout":
     case "auth/failure":
@@ -92,9 +104,7 @@ function AuthProvider({ children }: AuthProviderProps) {
       dispatch({ type: "auth/start" });
 
       try {
-        const response = await fetch(`${API_BASE_URL}/auth/me`, {
-          credentials: "include",
-        });
+        const response = await apiFetch(`${API_BASE_URL}/auth/me`);
 
         if (response.status === 401) {
           dispatch({ type: "auth/failure" });
@@ -111,14 +121,29 @@ function AuthProvider({ children }: AuthProviderProps) {
           type: "auth/success",
           payload: user,
         });
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && error.message === "USER_BANNED") {
+          dispatch({ type: "auth/failure" });
+          return;
+        }
+
+        if (error instanceof Error && error.message === "USER_DELETED") {
+          dispatch({ type: "auth/failure" });
+          return;
+        }
+
+        if (error instanceof Error && error.message === "INVALID_SESSION") {
+          dispatch({ type: "auth/failure" });
+          return;
+        }
+
         dispatch({ type: "auth/unavailable" });
       }
     }
     checkUserAuth();
   }, []);
 
-  function updateUser(user: User) {
+  function updateUser(user: UserUpdate) {
     dispatch({ type: "auth/update-user", payload: user });
   }
 

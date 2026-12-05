@@ -121,7 +121,7 @@ export default function AdminAuditLogs() {
         border border-[#29313D]"
       >
         <table
-          className="w-full min-w-[850px]
+          className="w-full min-w-[850px] table-fixed
           border-collapse text-left text-sm"
         >
           <thead
@@ -147,7 +147,7 @@ export default function AdminAuditLogs() {
               >
                 <td className="p-4">{actionLabels[log.action]}</td>
 
-                <td className="p-4">{log.targetName}</td>
+                <td className="p-4 break-words">{log.targetName}</td>
 
                 <td className="p-4 break-words">{log.reason || "—"}</td>
 
