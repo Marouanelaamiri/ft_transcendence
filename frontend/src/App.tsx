@@ -32,9 +32,13 @@ import NotificationsPage from './features/notifications/pages/NotificationsPage'
 import Administration from './features/admin/page/Administration';
 
 import LandingPage from "./features/landing/LandingPage";
-
+import BannedPage from "./pages/BannedPage";
 const routes = createBrowserRouter([
 	{ path: "/", element: <LandingPage /> },
+	{
+		path: "/banned",
+		element: <BannedPage />,
+	},
 	{
 		element: <AuthLayout />,
 		children: [

@@ -98,6 +98,13 @@ export class AuthService {
 			throw new UnauthorizedException("Invalid email or password.");
 		}
 
+		if (user.status === "BANNED") {
+			throw new ForbiddenException({
+				code: "USER_BANNED",
+				message: "Your account has been suspended.",
+			});
+		}
+
 		if (user.status !== "ACTIVE") {
 			throw new UnauthorizedException("Your account is not active.");
 		}
