@@ -310,40 +310,40 @@ useEffect(() => {
     );
   }
 
-  if (error || !workspace || workspace.id !== id) {
-    return (
-      <div
-        className="flex min-h-[400px] flex-col
-      items-center justify-center gap-4 text-center"
-      >
-        <div
-          className="flex size-20 items-center justify-center
-        rounded-full bg-[#FCA5A5]/10"
-        >
-          <CircleAlert size={36} className="text-[#FCA5A5]" />
-        </div>
+  // if (error || !workspace || workspace.id !== id) {
+  //   return (
+  //     <div
+  //       className="flex min-h-[400px] flex-col
+  //     items-center justify-center gap-4 text-center"
+  //     >
+  //       <div
+  //         className="flex size-20 items-center justify-center
+  //       rounded-full bg-[#FCA5A5]/10"
+  //       >
+  //         <CircleAlert size={36} className="text-[#FCA5A5]" />
+  //       </div>
 
-        <h1 className="text-2xl font-semibold text-[#C8D1E1]">
-          Workspace unavailable
-        </h1>
+  //       <h1 className="text-2xl font-semibold text-[#C8D1E1]">
+  //         Workspace unavailable
+  //       </h1>
 
-        <p className="text-sm text-[#8B95A7]">
-          {error || "Unable to access this workspace."}
-        </p>
+  //       <p className="text-sm text-[#8B95A7]">
+  //         {error || "Unable to access this workspace."}
+  //       </p>
 
-        <button
-          type="button"
-          onClick={() => navigate("/workspace")}
-          className="flex items-center gap-2 rounded-xl
-          border border-[#29313D] px-4 py-3 text-sm
-          text-[#C8D1E1] hover:bg-[#151C24] cursor-pointer"
-        >
-          <ArrowLeft size={18} />
-          Back to workspaces
-        </button>
-      </div>
-    );
-  }
+  //       <button
+  //         type="button"
+  //         onClick={() => navigate("/workspace")}
+  //         className="flex items-center gap-2 rounded-xl
+  //         border border-[#29313D] px-4 py-3 text-sm
+  //         text-[#C8D1E1] hover:bg-[#151C24] cursor-pointer"
+  //       >
+  //         <ArrowLeft size={18} />
+  //         Back to workspaces
+  //       </button>
+  //     </div>
+  //   );
+  // }
 
   const memberAvatars = Array.isArray(workspace!.memberAvatars)
     ? workspace!.memberAvatars
