@@ -23,6 +23,7 @@ import ConfirmActionModal from "../../../components/ConfirmActionModal";
 import { useNotifications } from "../../notifications/context/NotificationsContext";
 import { useChatInbox } from "../../chat/context/ChatInboxContext";
 import { renameRecentDocument } from "../../documents/components/utils/recentDocuments";
+import { apiFetch } from "../../../components/lib/apiFetch";
 type SidebarProps = {
 	title: string;
 	isSidebarOpen: boolean;
@@ -82,7 +83,7 @@ export default function Sidebar({
 		const entries = parseRecentDocuments(getRecentDocumentsSnapshot(userId));
 
 		for (const { id, title: cachedTitle } of entries) {
-			void fetch(`/api/documents/${encodeURIComponent(id)}`, {
+			void apiFetch(`/api/documents/${encodeURIComponent(id)}`, {
 				credentials: "include",
 				cache: "no-store",
 				signal,
@@ -189,7 +190,7 @@ export default function Sidebar({
 						<ContactRound size={22} strokeWidth={1.8} className="shrink-0" />
 						<span>Friends</span>
 					</NavLink>
-			
+
 					<NavLink
 						to="/messages"
 						onClick={onClose}
@@ -339,6 +340,12 @@ export default function Sidebar({
 										: defaultAvatar
 								}
 								alt="Profile"
+								onError={(e) => {
+									const img = e.currentTarget;
+									if (img.getAttribute("src") !== defaultAvatar) {
+										img.src = defaultAvatar;
+									}
+								}}
 								className="h-full w-full object-cover"
 							/>
 						</div>
