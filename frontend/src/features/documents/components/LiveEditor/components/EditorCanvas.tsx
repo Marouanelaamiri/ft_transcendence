@@ -7,6 +7,7 @@ import { API_BASE_URL } from "../../../../workspace/config/api";
 import { useAuth } from "../../../../../context/AuthContext";
 import defaultAvatar from '../../../../../assets/default-avatar.png';
 interface EditorCanvasProps {
+	onDismissFailedDraft: () => void;
 	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
 	isAiSidebarVisible?: boolean;
@@ -57,6 +58,7 @@ const panelToggleClass = ['docflow-panel-toggle inline-flex size-[30px] shrink-0
 const contextMenuClass = [menuSurfaceClass, 'fixed left-0 top-0 z-[100] w-[210px] backdrop-blur-[12px]', 'max-w-[calc(100vw_-_16px)] max-h-[calc(100dvh_-_16px)] overflow-y-auto',].join(' ');
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
+	onDismissFailedDraft,
 	saveStatus,
 	failedDraft = null,
 	isDocumentSidebarVisible = true,
@@ -292,15 +294,25 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 						)}
 					</div>
 					{failedDraft !== null && (
-						<label className="mb-4 block rounded border border-[#ff777c] p-3">
-							Unsaved draft. Copy it before refreshing.
-							<textarea
-								readOnly
-								value={failedDraft}
-								rows={4}
-								className="mt-2 block w-full rounded bg-[#0D1117] p-2"
-							/>
-						</label>
+						<div className="mb-4 rounded border border-[#ff777c] p-3">
+							<label className="block">
+								Unsaved draft. Copy it before refreshing.
+								<textarea
+									readOnly
+									value={failedDraft}
+									rows={4}
+									className="mt-2 block w-full rounded bg-[#0D1117] p-2"
+								/>
+							</label>
+
+							<button
+								type="button"
+								className="mt-2 text-sm text-violet-300 underline hover:text-violet-200"
+								onClick={onDismissFailedDraft}
+							>
+								Dismiss draft
+							</button>
+						</div>
 					)}
 					<div className="relative min-h-[400px] w-full">
 						{Object.entries(cursorCoords).map(([id, cursor]) => (

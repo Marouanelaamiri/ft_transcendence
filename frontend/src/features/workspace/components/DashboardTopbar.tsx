@@ -1,6 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
 import {
-  PanelsTopLeft,
   ChevronRight,
   Menu,
   X,
@@ -65,7 +64,9 @@ export default function DashboardTopbar({
 
         {sectionName && (
           <>
-            <ChevronRight size={15} className="shrink-0" />
+            <span className="shrink-0">
+              {"/"}
+            </span>
 
             <span className="shrink-0 capitalize text-white">
               {sectionName}
