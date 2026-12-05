@@ -13,445 +13,451 @@ import WorkspaceSettings from "../components/WorkspaceSettings";
 import { WorkspaceIconGraphic } from "../components/WorkspaceIcon";
 import WorkspaceDocuments from "../../documents/components/WorkspaceDocuments";
 import type {
-  Role,
-  Workspace,
-  Member,
-  Invitation,
+	Role,
+	Workspace,
+	Member,
+	Invitation,
 } from "../types/workspaces.types";
 
 import {
-  getWorkspace,
-  getMembers,
-  getInvitations,
-  changeMemberRole,
-  removeMember,
-  inviteMember,
-  cancelInvitation,
-  renameWorkspace,
-  deleteWorkspace,
+	getWorkspace,
+	getMembers,
+	getInvitations,
+	changeMemberRole,
+	removeMember,
+	inviteMember,
+	cancelInvitation,
+	renameWorkspace,
+	deleteWorkspace,
 } from "../services/workspaceServices";
 import { ArrowLeft, CircleAlert } from "lucide-react";
 
 export default function WorkspaceDetails() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuth();
+	const { id } = useParams();
+	const navigate = useNavigate();
+	const { user } = useAuth();
 
-  const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [members, setMembers] = useState<Member[]>([]);
+	const [workspace, setWorkspace] = useState<Workspace | null>(null);
+	const [members, setMembers] = useState<Member[]>([]);
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("documents");
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-
-
-  /// invitations states
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<Role>("VIEWER");
-  const [inviteMessage, setInviteMessage] = useState<{
-    text: string;
-    type: "success" | "warning" | "error";
-  } | null>(null);
+	const [activeTab, setActiveTab] = useState<WorkspaceTab>("documents");
+	const [error, setError] = useState("");
+	const [isLoading, setIsLoading] = useState(true);
 
 
-  const currentUserId = user?.id;
-  const currentUserRole = members.find(
-    (member) => member.userId === currentUserId,
-  )?.role;
+	/// invitations states
+	const [invitations, setInvitations] = useState<Invitation[]>([]);
+	const [inviteEmail, setInviteEmail] = useState("");
+	const [inviteRole, setInviteRole] = useState<Role>("VIEWER");
+	const [inviteMessage, setInviteMessage] = useState<{
+		text: string;
+		type: "success" | "warning" | "error";
+	} | null>(null);
 
-  const isAdmin = currentUserRole === "ADMIN";
 
-  const { setPageName, setSectionName } = useOutletContext<{
-    setPageName: (name: string) => void;
-    setSectionName: (tab: string) => void;
-  }>();
+	const currentUserId = user?.id;
+	const currentUserRole = members.find(
+		(member) => member.userId === currentUserId,
+	)?.role;
 
-  useEffect(() => {
-    setPageName(workspace?.name || "Workspace");
-    setSectionName(activeTab);
-  }, [workspace?.name, activeTab, setPageName, setSectionName]);
+	const isAdmin = currentUserRole === "ADMIN";
 
-  useEffect(() => {
-    return () => {
-      setPageName("");
-      setSectionName("");
-    };
-  }, [setPageName, setSectionName]);
+	const { setPageName, setSectionName } = useOutletContext<{
+		setPageName: (name: string) => void;
+		setSectionName: (tab: string) => void;
+	}>();
 
-  const loadWorkspace = useCallback(async () => {
-    if (!id) return;
+	useEffect(() => {
+		setPageName(workspace?.name || "Workspace");
+		setSectionName(activeTab);
+	}, [workspace?.name, activeTab, setPageName, setSectionName]);
 
-    try {
-      const data = await getWorkspace(id);
-      setWorkspace(data);
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load workspace");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [id]);
+	useEffect(() => {
+		return () => {
+			setPageName("");
+			setSectionName("");
+		};
+	}, [setPageName, setSectionName]);
 
-  useEffect(() => {
-    setIsLoading(true);
-    setWorkspace(null);
-    void loadWorkspace();
-  }, [loadWorkspace]);
+	const loadWorkspace = useCallback(async () => {
+		if (!id) return;
 
-  async function refreshPermissions() {
-    if (!id) return;
-    try {
-      const updatedWorkspace = await getWorkspace(id);
-      const updatedMembers = await getMembers(id);
+		try {
+			const data = await getWorkspace(id);
+			setWorkspace(data);
+			setError("");
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to load workspace");
+		} finally {
+			setIsLoading(false);
+		}
+	}, [id]);
 
-      setWorkspace(updatedWorkspace);
-      setMembers(updatedMembers);
-      setError("");
-    } catch (err) {
-      setWorkspace(null);
-      setMembers([]);
-      setInvitations([]);
+	useEffect(() => {
+		setIsLoading(true);
+		setWorkspace(null);
+		void loadWorkspace();
+	}, [loadWorkspace]);
 
-      setError("Unabled to verify workspace access.");
-    }
-  }
+	async function refreshPermissions() {
+		if (!id) return;
+		try {
+			const updatedWorkspace = await getWorkspace(id);
+			const updatedMembers = await getMembers(id);
 
-useEffect(() => {
-  if (!id || workspace?.id !== id) {
-    setMembers([]);
-    return;
-  }
+			setWorkspace(updatedWorkspace);
+			setMembers(updatedMembers);
+			setError("");
+		} catch (err) {
+			setWorkspace(null);
+			setMembers([]);
+			setInvitations([]);
 
-  let active = true;
-  let isFetching = false;
+			setError("Unabled to verify workspace access.");
+		}
+	}
 
-  async function refreshMembers() {
-    if (!id || isFetching) return;
+	useEffect(() => {
+		if (!id || workspace?.id !== id) {
+			setMembers([]);
+			return;
+		}
 
-    isFetching = true;
+		let active = true;
+		let isFetching = false;
 
-    try {
-      const data = await getMembers(id);
+		async function refreshMembers() {
+			if (!id || isFetching) return;
 
-      if (active) {
-        setMembers(data);
-      }
-    } catch (error) {
-      if (active) {
-        setMembers([]);
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Failed to load members",
-        );
-      }
-    } finally {
-      isFetching = false;
-    }
-  }
+			isFetching = true;
 
-  void refreshMembers();
+			try {
+				const data = await getMembers(id);
 
-  const interval = setInterval(refreshMembers, 3000);
+				if (active) {
+					setMembers(data);
+				}
+			} catch (error) {
+				if (active) {
+					setMembers([]);
+					setError(
+						error instanceof Error
+							? error.message
+							: "Failed to load members",
+					);
+				}
+			} finally {
+				isFetching = false;
+			}
+		}
 
-  return () => {
-    active = false;
-    clearInterval(interval);
-  };
-}, [id, workspace?.id]);
+		void refreshMembers();
 
-  useEffect(() => {
-    if (!id || workspace?.id !== id || !isAdmin) {
-      setInvitations([]);
-      return;
-    }
+		const interval = setInterval(refreshMembers, 3000);
 
-    if (activeTab !== "invitations") return;
+		return () => {
+			active = false;
+			clearInterval(interval);
+		};
+	}, [id, workspace?.id]);
 
-    let active = true;
-    let isFetching = false;
+	useEffect(() => {
+		if (!id || workspace?.id !== id || !isAdmin) {
+			setInvitations([]);
+			return;
+		}
 
-    async function refreshInvitations(){
-      if (!id || isFetching) return;
-      isFetching = true;
+		if (activeTab !== "invitations") return;
 
-      try {
-        const data = await getInvitations(id);
-        if (active){
-          setInvitations(data);
-        }
-      }catch(error){
-        if (active){
-          setInvitations([]);
-          setInviteMessage({
-            text: "Failed to load invitations",
-            type: "error",
-          })
-        }
-      }finally{
-        isFetching = false;
-      }
-    }
+		let active = true;
+		let isFetching = false;
 
- void refreshInvitations();
- const interval = setInterval(refreshInvitations, 5000);
+		async function refreshInvitations() {
+			if (!id || isFetching) return;
+			isFetching = true;
 
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
-  }, [id, workspace?.id, isAdmin, activeTab]);
+			try {
+				const data = await getInvitations(id);
+				if (active) {
+					setInvitations(data);
+				}
+			} catch (error) {
+				if (active) {
+					setInvitations([]);
+					setInviteMessage({
+						text: "Failed to load invitations",
+						type: "error",
+					})
+				}
+			} finally {
+				isFetching = false;
+			}
+		}
 
-  async function handleChangeRole(userId: string, role: Role) {
-    if (!id) throw new Error("Workspace ID is missing");
+		void refreshInvitations();
+		const interval = setInterval(refreshInvitations, 5000);
 
-    try {
-      await changeMemberRole(id, userId, role);
+		return () => {
+			active = false;
+			clearInterval(interval);
+		};
+	}, [id, workspace?.id, isAdmin, activeTab]);
 
-      setMembers((current) =>
-        current.map((member) =>
-          member.userId === userId ? { ...member, role } : member,
-        ),
-      );
-    } catch (error) {
-      await refreshPermissions();
-      throw error;
-    }
-  }
+	async function handleChangeRole(userId: string, role: Role) {
+		if (!id) throw new Error("Workspace ID is missing");
 
-  async function handleRemoveMember(userId: string) {
-    if (!id) throw new Error("Workspace ID is missing");
+		try {
+			await changeMemberRole(id, userId, role);
 
-    try {
-      await removeMember(id, userId);
-      setMembers((current) =>
-        current.filter((member) => member.userId !== userId),
-      );
-      await loadWorkspace();
-    } catch (error) {
-      await refreshPermissions();
-      throw error;
-    }
-  }
-  async function handleInviteMember() {
-    if (!id) throw new Error("Workspace ID is missing");
+			setMembers((current) =>
+				current.map((member) =>
+					member.userId === userId ? { ...member, role } : member,
+				),
+			);
+		} catch (error) {
+			await refreshPermissions();
+			throw error;
+		}
+	}
 
-    setInviteMessage(null);
+	async function handleRemoveMember(userId: string) {
+		if (!id) throw new Error("Workspace ID is missing");
 
-    try {
-      const invitation = await inviteMember(id, inviteEmail.trim(), inviteRole);
+		try {
+			await removeMember(id, userId);
+			setMembers((current) =>
+				current.filter((member) => member.userId !== userId),
+			);
+			await loadWorkspace();
+		} catch (error) {
+			await refreshPermissions();
+			throw error;
+		}
+	}
+	async function handleInviteMember() {
+		if (!id) throw new Error("Workspace ID is missing");
 
-      setInvitations((current) => [invitation, ...current]);
-      setInviteEmail("");
-      setInviteRole("VIEWER");
-      setInviteMessage({
-        text: invitation.emailSent
-          ? "Invitation sent successfully"
-          : "Invitation created, but email could not be sent. please copy the invitation link.",
+		setInviteMessage(null);
 
-        type: invitation.emailSent ? "success" : "warning",
-      });
-    } catch (err) {
-      await refreshPermissions();
-      setInviteMessage({
-        text: err instanceof Error ? err.message : "Failed to send invitation",
-        type: "error",
-      });
-      throw err;
-    }
-  }
+		try {
+			const invitation = await inviteMember(id, inviteEmail.trim(), inviteRole);
 
-  async function handleCancelInvitation(invitationId: string) {
-    if (!id) throw new Error("Workspace ID is missing");
+			setInvitations((current) => [invitation, ...current]);
+			setInviteEmail("");
+			setInviteRole("VIEWER");
+			setInviteMessage({
+				text: invitation.emailSent
+					? "Invitation sent successfully"
+					: "Invitation created, but email could not be sent. please copy the invitation link.",
 
-    await cancelInvitation(id, invitationId);
+				type: invitation.emailSent ? "success" : "warning",
+			});
+		} catch (err) {
+			await refreshPermissions();
+			setInviteMessage({
+				text: err instanceof Error ? err.message : "Failed to send invitation",
+				type: "error",
+			});
+			throw err;
+		}
+	}
 
-    setInvitations((current) =>
-      current.filter((invitation) => invitation.id !== invitationId),
-    );
-  }
+	async function handleCancelInvitation(invitationId: string) {
+		if (!id) throw new Error("Workspace ID is missing");
 
-  async function handleRenameWorkspace(name: string) {
-    if (!id) throw new Error("Workspace ID is missing");
+		await cancelInvitation(id, invitationId);
 
-    try {
-      await renameWorkspace(id, name.trim());
-      /// malaamir works ....
-      // Refresh the workspace name in any open editor tabs.
-      const channel = new BroadcastChannel("docflow:workspace-renamed");
-      channel.postMessage({ workspaceId: id });
-      channel.close();
+		setInvitations((current) =>
+			current.filter((invitation) => invitation.id !== invitationId),
+		);
+	}
 
-      ///[end]
-      await loadWorkspace();
-    } catch (error) {
-      await refreshPermissions();
-      throw error;
-    }
-  }
-  async function handleDeleteWorkspace() {
-    if (!id) throw new Error("Workspace ID is missing");
+	async function handleRenameWorkspace(name: string) {
+		if (!id) throw new Error("Workspace ID is missing");
 
-    try {
-      await deleteWorkspace(id);
-      navigate("/workspace");
-    } catch (error) {
-      await refreshPermissions();
-      throw error;
-    }
-  }
+		try {
+			await renameWorkspace(id, name.trim());
+			/// malaamir works ....
+			// Refresh the workspace name in any open editor tabs.
+			const channel = new BroadcastChannel("docflow:workspace-renamed");
+			channel.postMessage({ workspaceId: id });
+			channel.close();
 
-  if (isLoading || (!error && workspace?.id !== id)) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <p className="text-sm text-[#8B95A7]">Loading...</p>
-      </div>
-    );
-  }
+			///[end]
+			await loadWorkspace();
+		} catch (error) {
+			await refreshPermissions();
+			throw error;
+		}
+	}
+	async function handleDeleteWorkspace() {
+		if (!id) throw new Error("Workspace ID is missing");
 
-  if (error || !workspace || workspace.id !== id) {
-    return (
-      <div
-        className="flex min-h-[400px] flex-col
+		try {
+			await deleteWorkspace(id);
+			navigate("/workspace");
+		} catch (error) {
+			await refreshPermissions();
+			throw error;
+		}
+	}
+
+	if (isLoading || (!error && workspace?.id !== id)) {
+		return (
+			<div className="flex min-h-[400px] items-center justify-center">
+				<p className="text-sm text-[#8B95A7]">Loading...</p>
+			</div>
+		);
+	}
+
+	if (error || !workspace || workspace.id !== id) {
+		return (
+			<div
+				className="flex min-h-[400px] flex-col
       items-center justify-center gap-4 text-center"
-      >
-        <div
-          className="flex size-20 items-center justify-center
+			>
+				<div
+					className="flex size-20 items-center justify-center
         rounded-full bg-[#FCA5A5]/10"
-        >
-          <CircleAlert size={36} className="text-[#FCA5A5]" />
-        </div>
+				>
+					<CircleAlert size={36} className="text-[#FCA5A5]" />
+				</div>
 
-        <h1 className="text-2xl font-semibold text-[#C8D1E1]">
-          Workspace unavailable
-        </h1>
+				<h1 className="text-2xl font-semibold text-[#C8D1E1]">
+					Workspace unavailable
+				</h1>
 
-        <p className="text-sm text-[#8B95A7]">
-          {error || "Unable to access this workspace."}
-        </p>
+				<p className="text-sm text-[#8B95A7]">
+					{error || "Unable to access this workspace."}
+				</p>
 
-        <button
-          type="button"
-          onClick={() => navigate("/workspace")}
-          className="flex items-center gap-2 rounded-xl
+				<button
+					type="button"
+					onClick={() => navigate("/workspace")}
+					className="flex items-center gap-2 rounded-xl
           border border-[#29313D] px-4 py-3 text-sm
           text-[#C8D1E1] hover:bg-[#151C24] cursor-pointer"
-        >
-          <ArrowLeft size={18} />
-          Back to workspaces
-        </button>
-      </div>
-    );
-  }
+				>
+					<ArrowLeft size={18} />
+					Back to workspaces
+				</button>
+			</div>
+		);
+	}
 
-  const memberAvatars = Array.isArray(workspace!.memberAvatars)
-    ? workspace!.memberAvatars
-    : [];
+	const memberAvatars = Array.isArray(workspace!.memberAvatars)
+		? workspace!.memberAvatars
+		: [];
 
-  const visibleMembers = memberAvatars.slice(0, 3);
-  const remaining = Math.max(
-    0,
-    (workspace?.membersCount ?? 0) - visibleMembers!.length,
-  );
+	const visibleMembers = memberAvatars.slice(0, 3);
+	const remaining = Math.max(
+		0,
+		(workspace?.membersCount ?? 0) - visibleMembers!.length,
+	);
 
-  return (
-    <div className="w-full text-white">
-      {/* WORKSPACE HEADER */}
-      <header className="mb-6 flex min-w-0 w-full flex-wrap items-center justify-between gap-4">
-        <div className="flex w-full min-w-0 flex-1 items-center gap-4">
-          <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-[#202936]">
-            <WorkspaceIconGraphic icon={workspace?.icon} size={30} />
-          </div>
+	return (
+		<div className="w-full text-white">
+			{/* WORKSPACE HEADER */}
+			<header className="mb-6 flex min-w-0 w-full flex-wrap items-center justify-between gap-4">
+				<div className="flex w-full min-w-0 flex-1 items-center gap-4">
+					<div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-[#202936]">
+						<WorkspaceIconGraphic icon={workspace?.icon} size={30} />
+					</div>
 
-          <div className="min-w-0 flex-1">
-            <h1
-              className="truncate text-2xl font-semibold"
-              title={workspace?.name}
-            >
-              {workspace?.name ?? "Loading workspace..."}
-            </h1>
+					<div className="min-w-0 flex-1">
+						<h1
+							className="truncate text-2xl font-semibold"
+							title={workspace?.name}
+						>
+							{workspace?.name ?? "Loading workspace..."}
+						</h1>
 
-            <p className="mt-1 text-sm text-gray-400">
-              {workspace?.membersCount ?? members.length} members ·{" "}
-              {workspace?.documentsCount ?? 0} documents
-            </p>
-          </div>
-        </div>
+						<p className="mt-1 text-sm text-gray-400">
+							{workspace?.membersCount ?? members.length} members ·{" "}
+							{workspace?.documentsCount ?? 0} documents
+						</p>
+					</div>
+				</div>
 
-        <div className="flex shrink-0 items-center gap-3">
-          {/* MEMBER AVATARS */}
-          <div className="flex shrink-0 -space-x-2">
-            {visibleMembers.map((member) => (
-              <img
-                key={member.id}
-                src={
-                  member.avatarUrl
-                    ? `${API_BASE_URL}/uploads/avatars/${member.avatarUrl}`
-                    : defaultAvatar
-                }
-                alt={member.name}
-                title={member.name}
-                className="size-[30px] shrink-0
+				<div className="flex shrink-0 items-center gap-3">
+					{/* MEMBER AVATARS */}
+					<div className="flex shrink-0 -space-x-2">
+						{visibleMembers.map((member) => (
+							<img
+								key={member.id}
+								src={
+									member.avatarUrl
+										? `${API_BASE_URL}/uploads/avatars/${member.avatarUrl}`
+										: defaultAvatar
+								}
+								alt={member.name}
+								onError={(e) => {
+									const img = e.currentTarget;
+									if (img.getAttribute("src") !== defaultAvatar) {
+										img.src = defaultAvatar;
+									}
+								}}
+								title={member.name}
+								className="size-[30px] shrink-0
                         rounded-full border-2 border-[#121A23]
                         object-cover
                         [&:not(:first-child)]:-ml-[7px]
                         "
-              />
-            ))}
+							/>
+						))}
 
-            {remaining > 0 && (
-              <span className="flex size-8 items-center justify-center rounded-full border-2 border-[#0D1117] bg-[#243B53] text-xs">
-                +{remaining}
-              </span>
-            )}
-          </div>
-        </div>
-      </header>
+						{remaining > 0 && (
+							<span className="flex size-8 items-center justify-center rounded-full border-2 border-[#0D1117] bg-[#243B53] text-xs">
+								+{remaining}
+							</span>
+						)}
+					</div>
+				</div>
+			</header>
 
-      <WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} />
+			<WorkspaceTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {activeTab === "documents" && id && (
-        <WorkspaceDocuments
-          workspaceId={id}
-          role={currentUserRole}
-          onDocumentsChange={() => void loadWorkspace()}
-        />
-      )}
+			{activeTab === "documents" && id && (
+				<WorkspaceDocuments
+					workspaceId={id}
+					role={currentUserRole}
+					onDocumentsChange={() => void loadWorkspace()}
+				/>
+			)}
 
-      {activeTab === "members" && currentUserId && (
-        <WorkspaceMembers
-          members={members}
-          currentUserId={currentUserId}
-          currentUserRole={currentUserRole}
-          onInvite={() => setActiveTab("invitations")}
-          onRoleChange={handleChangeRole}
-          onRemove={handleRemoveMember}
-        />
-      )}
+			{activeTab === "members" && currentUserId && (
+				<WorkspaceMembers
+					members={members}
+					currentUserId={currentUserId}
+					currentUserRole={currentUserRole}
+					onInvite={() => setActiveTab("invitations")}
+					onRoleChange={handleChangeRole}
+					onRemove={handleRemoveMember}
+				/>
+			)}
 
-      {activeTab === "invitations" && (
-        <WorkspaceInvitations
-          pendingInvitations={invitations}
-          inviteEmail={inviteEmail}
-          inviteRole={inviteRole}
-          inviteMessage={inviteMessage}
-          currentUserRole={currentUserRole}
-          onEmailChange={setInviteEmail}
-          onRoleChange={setInviteRole}
-          onInvite={handleInviteMember}
-          onCancel={handleCancelInvitation}
-        />
-      )}
+			{activeTab === "invitations" && (
+				<WorkspaceInvitations
+					pendingInvitations={invitations}
+					inviteEmail={inviteEmail}
+					inviteRole={inviteRole}
+					inviteMessage={inviteMessage}
+					currentUserRole={currentUserRole}
+					onEmailChange={setInviteEmail}
+					onRoleChange={setInviteRole}
+					onInvite={handleInviteMember}
+					onCancel={handleCancelInvitation}
+				/>
+			)}
 
-      {activeTab === "settings" && (
-        <WorkspaceSettings
-          workspace={workspace}
-          currentUserRole={currentUserRole}
-          onRename={handleRenameWorkspace}
-          onDelete={handleDeleteWorkspace}
-        />
-      )}
-    </div>
-  );
+			{activeTab === "settings" && (
+				<WorkspaceSettings
+					workspace={workspace}
+					currentUserRole={currentUserRole}
+					onRename={handleRenameWorkspace}
+					onDelete={handleDeleteWorkspace}
+				/>
+			)}
+		</div>
+	);
 }
