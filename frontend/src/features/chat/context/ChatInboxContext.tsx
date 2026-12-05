@@ -342,7 +342,7 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
     };
   }, [isAuthenticated, user?.id, refreshInbox]);
 
-  const totalUnread = Object.values(unreadCounts).reduce(
+  const totalUnread = Object.values(unreadCounts).reduce<number>(
     (sum, count) => sum + (count ?? 0),
     0,
   );

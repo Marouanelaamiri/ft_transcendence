@@ -8,6 +8,7 @@ import { JwtStrategy } from "./strategies/jwt.strategy";
 import { MailModule } from "../mail/mail.module";
 
 import { ThrottlerModule } from "@nestjs/throttler";
+import { SessionSocketsService } from "./session-socket.service";
 @Module({
   imports: [
     PrismaModule,
@@ -28,6 +29,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
     MailModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, SessionSocketsService],
+  exports: [SessionSocketsService],
 })
 export class AuthModule {}

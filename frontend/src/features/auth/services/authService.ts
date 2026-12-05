@@ -1,5 +1,12 @@
 import { API_BASE_URL } from "../../workspace/config/api";
 
+type RegisterResponse = {
+  status:
+    "REGISTRATION_SUCCESS" | "EMAIL_NOT_VERIFIED" | "EMAIL_ALREADY_VERIFIED";
+  message: string;
+  email?: string;
+};
+
 export async function loginUser(
   email: string,
   password: string,
@@ -16,7 +23,12 @@ export async function loginUser(
 
   if (!response.ok) {
     const result = await response.json();
-    throw new Error(result.message || "Login failed.");
+
+    const message = Array.isArray(result.message)
+      ? result.message.join(" ")
+      : result.message;
+
+    throw new Error(message || "Login failed.");
   }
 
   return response.json();
@@ -26,7 +38,7 @@ export async function registerUser(
   name: string,
   email: string,
   password: string,
-) {
+): Promise<RegisterResponse> {
   const response = await fetch(`${API_BASE_URL}/auth/register`, {
     method: "POST",
     headers: {

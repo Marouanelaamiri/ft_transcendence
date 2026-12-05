@@ -20,6 +20,55 @@ enum InvitationStatus {
   EXPIRED
 }
 
+enum GlobalRole {
+  SUPER_ADMIN
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  BANNED
+}
+
+enum WorkspaceStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum AdminAction {
+  USER_CREATED
+  USER_UPDATED
+  USER_DELETED
+  USER_BANNED
+  USER_UNBANNED
+
+  WORKSPACE_SUSPENDED
+  WORKSPACE_RESTORED
+  WORKSPACE_DELETED
+
+  MEMBER_ROLE_UPDATED
+}
+
+enum AdminTargetType {
+  USER
+  WORKSPACE
+}
+
+model AdminAuditLog {
+  id         String          @id @default(uuid())
+  adminId    String
+  action     AdminAction
+  targetType AdminTargetType
+  targetId   String
+  targetName String
+  reason     String?
+  createAt   DateTime        @default(now())
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Restrict)
+
+  @@index([createAt])
+}
+
 // enum FriendRequestStatus
 enum FriendRequestStatus {
   PENDING
@@ -59,9 +108,17 @@ model User {
 
   avatarUrl String?
 
+  /// [start] iaskour
+  globalRole GlobalRole @default(USER)
+  status     UserStatus @default(ACTIVE)
+  banReason  String?
+  bannedAt   DateTime?
+  deletedAt  DateTime?
+  ///[end]
+
+  sessions                AuthSession[]
   passwordResetTokens     PasswordResetToken[]
   emailVerificationTokens EmailVerificationToken[]
-
   documents               Document[] // Links to Person 1's Document model
   memberships             Membership[]
   activities              Activity[]               @relation("ActivityActor")
@@ -77,6 +134,10 @@ model User {
   conversationsAsUserA Conversation[] @relation("ConversationUserA")
   conversationsAsUserB Conversation[] @relation("ConversationUserB")
   messages             Message[]      @relation("ChatMessageSender")
+
+  /// [iaskour]
+  adminAuditLogs AdminAuditLog[]
+  ///[end]
 }
 
 model EmailVerificationToken {
@@ -105,9 +166,14 @@ model PasswordResetToken {
 
 /// [start] iaskour part
 model Workspace {
-  id        String   @id @default(uuid())
-  name      String
-  icon      String   @default("folder")
+  id   String @id @default(uuid())
+  name String
+  icon String @default("folder")
+
+  status           WorkspaceStatus @default(ACTIVE)
+  suspensionReason String?
+  suspendedAt      DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
@@ -134,15 +200,16 @@ model Membership {
 // [end]
 // [start] malaamir part
 model Document {
-  id        String   @id @default(uuid())
-  title     String
-  content   String
-  updatedAt DateTime @updatedAt
-  authorId  String
-  author    User     @relation(fields: [authorId], references: [id])
+  id             String   @id @default(uuid())
+  title          String
+  content        String
+  contentVersion Int      @default(0)
+  updatedAt      DateTime @updatedAt
+  authorId       String?
+  author         User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
   workspaceId String
-  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   // Link to revisions
   revisions  DocumentRevision[]
@@ -178,8 +245,8 @@ model Activity {
   type      ActivityType
   createdAt DateTime     @default(now())
 
-  actorId String
-  actor   User   @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorId String?
+  actor   User?   @relation("ActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
 
   workspaceId String?
   workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
@@ -264,14 +331,14 @@ model Notification {
 model Conversation {
   id String @id @default(uuid())
 
-  userAId String
-  userBId String
+  userAId String?
+  userBId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  userA User @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
-  userB User @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  userA User? @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: SetNull)
+  userB User? @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: SetNull)
 
   messages Message[]
 
@@ -287,12 +354,23 @@ model Message {
   createdAt DateTime  @default(now())
   readAt    DateTime?
 
-  senderId       String
+  senderId       String?
   conversationId String
 
-  sender       User         @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  sender       User?        @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: SetNull)
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([conversationId, createdAt])
   @@index([conversationId, readAt])
+}
+
+model AuthSession {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
 }

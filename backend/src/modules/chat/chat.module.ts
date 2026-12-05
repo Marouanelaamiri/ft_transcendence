@@ -13,9 +13,15 @@ import { ConversationsService } from './services/conversations.service';
 import { MessageService } from './services/message.service';
 
 import { AiModule } from '../ai/ai.module';
-
+import { AuthModule } from '../auth/auth.module';
 @Module({
-  imports: [PrismaModule, NotificationsModule, AiModule, ChatRealtimeModule],
+  imports: [
+    PrismaModule,
+    NotificationsModule,
+    AiModule,
+    ChatRealtimeModule,
+    AuthModule,
+  ],
 
   controllers: [ChatController],
 

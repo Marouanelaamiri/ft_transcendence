@@ -1,4 +1,10 @@
-import { Role, ActivityType, InvitationStatus } from "@prisma/client";
+import {
+  Role,
+  ActivityType,
+  InvitationStatus,
+  WorkspaceStatus,
+  UserStatus,
+} from "@prisma/client";
 import {
   NotFoundException,
   BadRequestException,
@@ -7,10 +13,14 @@ import {
 import { randomUUID } from "crypto";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
+import { MailService } from "src/modules/mail/mail.service";
 
 @Injectable()
 export class InvitationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
 
   async inviteMember(
     workspaceId: string,
@@ -26,6 +36,10 @@ export class InvitationService {
 
     if (!user) {
       throw new NotFoundException("User does not exit");
+    }
+
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new ForbiddenException("Cannot invite an inactive user");
     }
 
     const existingMembership = await this.prisma.membership.findUnique({
@@ -59,8 +73,8 @@ export class InvitationService {
       );
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const invitation = await this.prisma.invitation.create({
+    const invitation = await this.prisma.$transaction(async (tx) => {
+      const invit = await tx.invitation.create({
         data: {
           email,
           role,
@@ -80,8 +94,25 @@ export class InvitationService {
           },
         },
       });
-      return invitation;
+      return invit;
     });
+
+    const frontendUrl = process.env.FRONTEND_URL || "https://localhost:8443";
+
+    const invitationLink = `${frontendUrl}/workspace/invitations/${invitation.token}/accept`;
+
+    let emailSent = false;
+
+    try {
+      await this.mailService.sendWorkspaceInvitationEmail(
+        email,
+        invitationLink,
+      );
+      emailSent = true;
+    } catch (error) {
+      console.log("Failed to send invitation email:", error);
+    }
+    return { ...invitation, emailSent };
   }
 
   private async verifyInvitationRecipient(
@@ -93,6 +124,7 @@ export class InvitationService {
       select: {
         id: true,
         email: true,
+        status: true,
       },
     });
     if (
@@ -103,18 +135,41 @@ export class InvitationService {
         "You are not authorized to accept this invitation",
       );
     }
+
+    if (user.status !== UserStatus.ACTIVE) {
+      throw new ForbiddenException("User account is not active");
+    }
     return user;
   }
 
   async checkInvitationRecipient(token: string, userId: string) {
     const invitation = await this.prisma.invitation.findUnique({
       where: { token },
+      include: {
+        workspace: {
+          select: {
+            status: true,
+          },
+        },
+      },
     });
     if (!invitation) {
       throw new NotFoundException("Invitation not found");
     }
 
     await this.verifyInvitationRecipient(userId, invitation.email);
+
+    if (invitation.status !== InvitationStatus.PENDING) {
+      throw new BadRequestException("Invitation is no longer pending");
+    }
+
+    if (invitation.expiresAt <= new Date()) {
+      throw new BadRequestException("Invitation has expired");
+    }
+
+    if (invitation.workspace.status === WorkspaceStatus.SUSPENDED) {
+      throw new ForbiddenException("workspace is suspended");
+    }
 
     return { isRecipient: true };
   }
@@ -136,7 +191,7 @@ export class InvitationService {
       throw new BadRequestException("Invitation is no longer pending");
     }
 
-    if (invitation.expiresAt < new Date()) {
+    if (invitation.expiresAt <= new Date()) {
       await this.prisma.invitation.updateMany({
         where: {
           id: invitation.id,
@@ -149,6 +204,28 @@ export class InvitationService {
       throw new BadRequestException("Inviation has expired");
     }
     return this.prisma.$transaction(async (tx) => {
+      const workspace = await tx.workspace.findUnique({
+        where: { id: invitation.workspaceId },
+        select: { status: true },
+      });
+
+      if (!workspace) {
+        throw new NotFoundException("Workspace not found");
+      }
+
+      if (workspace.status === WorkspaceStatus.SUSPENDED) {
+        throw new ForbiddenException("Workspace is suspended");
+      }
+
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { status: true },
+      });
+
+      if (!user || user.status !== UserStatus.ACTIVE) {
+        throw new ForbiddenException("User account is not active");
+      }
+
       const claimed = await tx.invitation.updateMany({
         where: {
           id: invitation.id,
@@ -171,9 +248,7 @@ export class InvitationService {
             workspaceId: invitation.workspaceId,
           },
         },
-        update: {
-          role: invitation.role,
-        },
+        update: {},
         create: {
           userId,
           workspaceId: invitation.workspaceId,
@@ -244,6 +319,7 @@ export class InvitationService {
         workspace: {
           select: {
             name: true,
+            status: true,
           },
         },
       },
@@ -256,6 +332,10 @@ export class InvitationService {
     }
     if (invitation.expiresAt < new Date()) {
       throw new BadRequestException("Invitation has expired");
+    }
+
+    if (invitation.workspace.status === WorkspaceStatus.SUSPENDED) {
+      throw new ForbiddenException("Wrokspace is suspended");
     }
     return {
       workspaceName: invitation.workspace.name,
@@ -270,7 +350,7 @@ export class InvitationService {
         workspaceId,
         status: InvitationStatus.PENDING,
         expiresAt: {
-          lt: new Date(),
+          lte: new Date(),
         },
       },
       data: {
@@ -306,13 +386,27 @@ export class InvitationService {
       throw new BadRequestException("only pending invitaions can be canceled");
     }
 
-    return this.prisma.invitation.update({
+    const result = await this.prisma.invitation.updateMany({
       where: {
         id: invitation.id,
+        workspaceId,
+        status: InvitationStatus.PENDING,
+        expiresAt: {
+          gt: new Date(),
+        },
       },
       data: {
         status: InvitationStatus.REJECTED,
       },
     });
+
+    if (result.count !== 1) {
+      throw new BadRequestException("Invitation is no longer available");
+    }
+
+    return {
+      ...invitation,
+      status: InvitationStatus.REJECTED,
+    };
   }
 }

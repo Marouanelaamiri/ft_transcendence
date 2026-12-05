@@ -3,12 +3,10 @@ import {
   useContext,
   useEffect,
   useReducer,
-  useState,
   type ReactNode,
 } from "react";
 
 import { API_BASE_URL } from "../features/workspace/config/api";
-import { getMyAvatar } from "../features/user/services/userService";
 
 type User = {
   id: string;
@@ -16,7 +14,15 @@ type User = {
   email: string;
   avatarUrl: string | null;
   twoFactorEnabled: boolean;
+  globalRole: "SUPER_ADMIN" | "USER";
+  status: "ACTIVE" | "BANNED";
+  banReason: string | null;
+  bannedAt: string | null;
 };
+
+type UserUpdate = Partial<
+  Pick<User, "name" | "avatarUrl" | "twoFactorEnabled">
+>;
 
 type AuthState = {
   user: User | null;
@@ -27,7 +33,7 @@ type AuthState = {
 type AuthAction =
   | { type: "auth/start" }
   | { type: "auth/success"; payload: User }
-  | { type: "auth/update-user"; payload: User }
+  | { type: "auth/update-user"; payload: UserUpdate }
   | { type: "auth/unavailable" }
   | { type: "logout" }
   | { type: "auth/failure" };
@@ -37,9 +43,7 @@ type AuthContextValue = AuthState & {
   loginSuccess: (user: User) => void;
   logout: () => void;
   authFailure: () => void;
-  updateUser: (user: User) => void;
-  avatarImageUrl: string | null;
-  setAvatarImageUrl: (url: string | null) => void;
+  updateUser: (user: UserUpdate) => void;
 };
 
 type AuthProviderProps = {
@@ -68,9 +72,14 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
     case "auth/unavailable":
       return { ...state, isLoading: false };
     case "auth/update-user":
+      if (!state.user) return state;
+
       return {
         ...state,
-        user: action.payload,
+        user: {
+          ...state.user,
+          ...action.payload,
+        },
       };
     case "logout":
     case "auth/failure":
@@ -87,9 +96,8 @@ function reducer(state: AuthState, action: AuthAction): AuthState {
 
 function AuthProvider({ children }: AuthProviderProps) {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [avatarImageUrl, setAvatarImageUrl] = useState<string | null>(null);
 
-  // Restore the session when the application starts.
+  // restore the session when the application starts.
   useEffect(function () {
     async function checkUserAuth() {
       dispatch({ type: "auth/start" });
@@ -121,27 +129,7 @@ function AuthProvider({ children }: AuthProviderProps) {
     checkUserAuth();
   }, []);
 
-  // Load the user's avatar.
-
-  useEffect(
-    function () {
-      if (!state.isAuthenticated) {
-        setAvatarImageUrl(null);
-        return;
-      }
-
-      getMyAvatar()
-        .then((blob) => {
-          setAvatarImageUrl(URL.createObjectURL(blob));
-        })
-        .catch(() => {
-          setAvatarImageUrl(null);
-        });
-    },
-    [state.isAuthenticated, state.user?.id],
-  );
-
-  function updateUser(user: User) {
+  function updateUser(user: UserUpdate) {
     dispatch({ type: "auth/update-user", payload: user });
   }
 
@@ -162,13 +150,11 @@ function AuthProvider({ children }: AuthProviderProps) {
     } catch {
       // Backend may be unavailable, but local logout must still happen.
     } finally {
-      setAvatarImageUrl(null);
       dispatch({ type: "logout" });
     }
   }
 
   function authFailure() {
-    setAvatarImageUrl(null);
     dispatch({ type: "auth/failure" });
   }
 
@@ -181,8 +167,6 @@ function AuthProvider({ children }: AuthProviderProps) {
         logout,
         authFailure,
         updateUser,
-        avatarImageUrl,
-        setAvatarImageUrl,
       }}
     >
       {children}

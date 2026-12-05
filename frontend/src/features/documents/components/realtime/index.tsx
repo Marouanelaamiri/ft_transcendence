@@ -1,7 +1,3 @@
-/** @jsxRuntime classic */
-/** @jsx React.createElement */
-/** @jsxFrag React.Fragment */
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
@@ -9,7 +5,6 @@ import { useLiveEditorSocket } from '../hooks/useLiveEditorSocket';
 import { Sidebar } from '../LiveEditor/components/Sidebar';
 import { EditorCanvas } from '../LiveEditor/components/EditorCanvas';
 import { AiAssistant } from '../LiveEditor/components/AiAssistant';
-import { editorTheme } from '../utils/editorTheme';
 import { useAuth } from '../../../../context/AuthContext';
 
 const NARROW_EDITOR = '(max-width: 1100px)';
@@ -31,10 +26,11 @@ export default function LiveEditor() {
 	const activeUserId = user?.id ?? '';
 	const activeUsername = user?.name ?? '';
 
-	// Define the title state BEFORE passing it to the hook
+	// title defined 
 	const [title, setTitle] = useState<string>('Untitled');
-
+	// custom hook to manage live editor socket interactions
 	const {
+		isDocumentReady,
 		canEdit,
 		documentText,
 		saveStatus,
@@ -50,14 +46,17 @@ export default function LiveEditor() {
 		lockedBy,
 		remoteCursors,
 		sendCursorPosition,
+		failedDraft,
 		updateDocumentTitle,
 	} = useLiveEditorSocket({
+
 		socket,
 		isConnected,
 		documentId: activeDocumentId,
 		userId: activeUserId,
 		username: activeUsername,
 		onTitleChange: setTitle,
+
 	});
 
 	// Combine UI state update with network broadcast
@@ -68,12 +67,12 @@ export default function LiveEditor() {
 		updateDocumentTitle(newTitle);
 	};
 
-	// Keep desktop visibility preferences separate from temporary narrow-window panels.
+	// visibility preferences is separate from the actual sidebar visibility state, which is controlled by the media query and user toggles
 	const [isNarrow, setIsNarrow] = useState(() => window.matchMedia(NARROW_EDITOR).matches);
 	const [showDesktopAi, setShowDesktopAi] = useState(true);
 	const [showDesktopDocuments, setShowDesktopDocuments] = useState(true);
 	const [narrowPanel, setNarrowPanel] = useState<'documents' | 'ai' | null>(null);
-
+	const [workspaceName, setWorkspaceName] = useState<string | null>(null);
 	useEffect(() => {
 		const mediaQuery = window.matchMedia(NARROW_EDITOR);
 		const update = () => {
@@ -97,145 +96,112 @@ export default function LiveEditor() {
 		else setShowDesktopDocuments(visible => !visible);
 	};
 
-	const containerStyle: React.CSSProperties = {
-		display: 'flex',
-		flex: 1,
-		height: '100%',
-		width: '100%',
-		minHeight: 0,
-		minWidth: 0,
-		backgroundColor: editorTheme.background,
-		color: editorTheme.text,
-		colorScheme: 'dark',
-		fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-		overflow: 'hidden',
-		position: 'relative',
-	};
-	const editorCss = `
-    .docflow-editor * {
-      scrollbar-color: #465169 transparent;
-      scrollbar-width: thin;
-    }
-    .docflow-editor button:focus-visible {
-      outline: 2px solid ${editorTheme.accent};
-      outline-offset: 3px;
-    }
-    .docflow-editor .docflow-panel-toggle:hover {
-      background: ${editorTheme.surface} !important;
-      color: ${editorTheme.text} !important;
-    }
-    @media ${NARROW_EDITOR} {
-      .docflow-editor > aside {
-        position: absolute !important;
-        inset-block: 0;
-        z-index: 105;
-        max-width: calc(100% - 24px);
-      }
-      .docflow-editor > #docflow-document-sidebar { left: 0; }
-      .docflow-editor > #docflow-ai-sidebar { right: 0; }
-    }
-  `;
+	const editorContainerClass = [
+		'relative flex h-full w-full flex-1 min-h-0 min-w-0 overflow-hidden',
+		'bg-[#0D1117] text-[#F2F3F7] [color-scheme:dark]',
+		'font-[Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe_UI",Roboto,sans-serif]',
+		'[&_*]:[scrollbar-color:#465169_transparent] [&_*]:[scrollbar-width:thin]',
+		'[&_button:focus-visible]:[outline:2px_solid_#8b5cf6]',
+		'[&_button:focus-visible]:[outline-offset:3px]',
+		'[&_.docflow-panel-toggle:hover]:!bg-[#1c222a] [&_.docflow-panel-toggle:hover]:!text-[#eef1f6]',
+		'[@media(max-width:1100px)]:[&>aside]:!absolute',
+		'[@media(max-width:1100px)]:[&>aside]:[inset-block:0]',
+		'[@media(max-width:1100px)]:[&>aside]:z-[105]',
+		'[@media(max-width:1100px)]:[&>aside]:max-w-[calc(100%_-_24px)]',
+		'[@media(max-width:1100px)]:[&>#docflow-document-sidebar]:left-0',
+		'[@media(max-width:1100px)]:[&>#docflow-ai-sidebar]:right-0',
+	].join(' ');
+	const connectionAlertClass = [
+		'fixed left-1/2 top-4 z-[2000] -translate-x-1/2',
+		'rounded-lg border border-[#9c3a64] bg-[#2a1a1a] px-4 py-3 text-[#F2F3F7]',
+	].join(' ');
+	const signInButtonClass = 'ml-3';
+	const systemAlertBaseClass = [
+		'fixed right-4 top-4 z-[1000] rounded-lg border px-4 py-3',
+		'text-[12px] text-[#eef1f6] shadow-[0_8px_24px_rgba(0,0,0,0.5)]',
+	].join(' ');
+	const systemAlertClass = [
+		systemAlertBaseClass,
+		systemAlert?.type === 'error'
+			? 'border-[#9c3a64] bg-[#2a1a1a]'
+			: 'border-[#2a6d41] bg-[#1a2a1a]',
+	].join(' ');
+	const systemAlertLabelClass = 'font-bold';
 
 	return (
-		<div className="docflow-editor" style={containerStyle}>
-			<style>{editorCss}</style>
-			{connectionError && (
-				<div
-					role="alert"
-					style={{
-						position: 'fixed',
-						top: 16,
-						left: '50%',
-						transform: 'translateX(-50%)',
-						zIndex: 2000,
-						padding: '12px 16px',
-						background: '#2a1a1a',
-						border: '1px solid #9c3a64',
-						borderRadius: 8,
-						color: '#F2F3F7',
-					}}
-				>
-					<span>{connectionError}</span>
+		<div className={editorContainerClass}>
+			{
+				connectionError && (
+					<div role="alert" className={connectionAlertClass}>
+						<span>{connectionError}</span>
 
-					{authRequired && (
-						<button
-							type="button"
-							style={{ marginLeft: 12 }}
-							onClick={() => {
-								logout();
-								navigate('/login', { replace: true });
-							}}
-						>
-							Sign in
-						</button>
-					)}
-				</div>
-			)}
+						{authRequired && (
+							<button
+								type="button"
+								className={signInButtonClass}
+								onClick={() => {
+									logout();
+									navigate('/login', { replace: true });
+								}}
+							>
+								Sign in
+							</button>
+						)}
+					</div>
+				)
+			}
 			{systemAlert && (
-				<div
-					style={{
-						position: 'fixed',
-						top: '16px',
-						right: '16px',
-						zIndex: 1000,
-						padding: '12px 16px',
-						borderRadius: '8px',
-						backgroundColor: systemAlert.type === 'error' ? '#2a1a1a' : '#1a2a1a',
-						border: `1px solid ${systemAlert.type === 'error' ? '#9c3a64' : '#2a6d41'}`,
-						color: editorTheme.text,
-						fontSize: '12px',
-						boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
-					}}
-				>
-					<span style={{ fontWeight: 'bold' }}>
+				<div className={systemAlertClass}>
+					<span className={systemAlertLabelClass}>
 						{systemAlert.type === 'error' ? '🛑 Error: ' : '✅ Success: '}
 					</span>
 					{systemAlert.message}
 				</div>
 			)}
-			{/* <AppSidebar title="DocFlow" /> */}
-
-			<Sidebar
-				isVisible={isDocumentSidebarVisible}
-				onToggle={toggleDocumentSidebar}
-				documentId={activeDocumentId}
-				title={title}
-				onCurrentDocumentRenamed={setTitle}
-			/>
-
-			<EditorCanvas
-				isDocumentSidebarVisible={isDocumentSidebarVisible}
-				isAiSidebarVisible={isAiSidebarVisible}
-				onToggleDocumentSidebar={toggleDocumentSidebar}
-				onToggleAiSidebar={toggleAiSidebar}
-				canEdit={canEdit}
-				lockedBy={lockedBy}
-				remoteCursors={remoteCursors}
-				sendCursorPosition={sendCursorPosition}
-				title={title}
-				setTitle={handleTitleChange}
-				saveStatus={saveStatus}
-				content={documentText}
-				onChange={handleEditorChange}
-				activeUsers={activeUsers}
-				isConnected={isConnected}
-				textareaRef={textareaRef}
-				onContextAction={sendContextAction}
-
-				isInlineAiStreaming={isInlineAiStreaming}
-			/>
-
-			{/* Edge Hover Zone & Toggle Button */}
-			{/* Replaced by accessible controls in the panel headers. */}
-
-			<AiAssistant
-				isVisible={isAiSidebarVisible}
-				onToggle={toggleAiSidebar}
-				aiResponse={aiResponse}
-				isAiStreaming={isAiStreaming}
-				onSendPrompt={sendAiPrompt}
-				isConnected={isConnected}
-			/>
+			{isDocumentReady ? (
+				<>
+					<Sidebar
+						isVisible={isDocumentSidebarVisible}
+						onToggle={toggleDocumentSidebar}
+						documentId={activeDocumentId}
+						title={title}
+						onCurrentDocumentRenamed={setTitle}
+						onWorkspaceNameChange={setWorkspaceName}
+					/>
+					<EditorCanvas
+						isDocumentSidebarVisible={isDocumentSidebarVisible}
+						isAiSidebarVisible={isAiSidebarVisible}
+						onToggleDocumentSidebar={toggleDocumentSidebar}
+						onToggleAiSidebar={toggleAiSidebar}
+						canEdit={canEdit}
+						lockedBy={lockedBy}
+						remoteCursors={remoteCursors}
+						sendCursorPosition={sendCursorPosition}
+						title={title}
+						setTitle={handleTitleChange}
+						saveStatus={saveStatus}
+						content={documentText}
+						onChange={handleEditorChange}
+						activeUsers={activeUsers}
+						isConnected={isConnected}
+						textareaRef={textareaRef}
+						onContextAction={sendContextAction}
+						workspaceName={workspaceName}
+						isInlineAiStreaming={isInlineAiStreaming}
+						failedDraft={failedDraft}
+					/>
+					<AiAssistant
+						isVisible={isAiSidebarVisible}
+						onToggle={toggleAiSidebar}
+						aiResponse={aiResponse}
+						isAiStreaming={isAiStreaming}
+						onSendPrompt={sendAiPrompt}
+						isConnected={isConnected}
+					/>
+				</>
+			) : (
+				<div role="status" className="p-6">Opening document…</div>
+			)}
 		</div>
 	);
 }
