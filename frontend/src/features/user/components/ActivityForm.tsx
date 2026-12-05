@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   FilePenLine,
-  MessageCircle,
   FolderPlus,
   UserPlus,
   UserMinus,
@@ -15,7 +14,6 @@ export default function ActivityForm() {
   const [activities, setActivities] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeTime, setActiveTime] = useState(0);
 
   const { isAuthenticated } = useAuth();
 
@@ -45,8 +43,6 @@ export default function ActivityForm() {
     return <p className="text-white">{error}</p>;
   }
 
-  const hours = Math.floor(activeTime / 3600);
-  const minutes = Math.floor((activeTime % 3600) / 60);
 
   const documentActivities = activities.filter(
     (activity) =>
@@ -174,7 +170,7 @@ export default function ActivityForm() {
       </div>
 
       {/* STATISTICS */}
-      <div className="mt-6 grid grid-cols-1 gap-2 md:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-2">
         <div className="rounded-lg border border-[#26303D] bg-[#1A2028] p-4">
           <div className="flex items-center gap-2 text-sm text-[#ABB7C9]">
             <FilePenLine size={16} />
@@ -186,14 +182,7 @@ export default function ActivityForm() {
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#26303D] bg-[#1A2028] p-4">
-          <div className="flex items-center gap-2 text-sm text-[#ABB7C9]">
-            <MessageCircle size={16} />
-            Messages sent
-          </div>
-
-          <p className="mt-3 text-2xl font-bold text-[#F2F3F7]">—</p>
-        </div>
+        
       </div>
 
       {/* WEEKLY CHART */}
