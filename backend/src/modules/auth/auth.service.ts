@@ -10,13 +10,12 @@ import { RegisterDto } from "./dto/register.dto";
 import * as argon2 from "argon2";
 import { LoginDto } from "./dto/login.dto";
 import { JwtService } from "@nestjs/jwt";
-
+import { SessionSocketsService } from "./session-socket.service";
 import { MailService } from "../mail/mail.service";
 
 import { generateSecret, generateURI, verify } from "otplib";
 import * as QRCode from "qrcode";
 import { createHash, randomBytes } from "crypto";
-import { SessionSocketsService } from "./session-socket.service";
 
 @Injectable()
 export class AuthService {

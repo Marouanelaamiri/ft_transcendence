@@ -55,11 +55,6 @@ enum AdminTargetType {
   WORKSPACE
 }
 
-model DeletedUser {
-  id     String @id @default(uuid())
-  userId String @unique
-}
-
 model AdminAuditLog {
   id         String          @id @default(uuid())
   adminId    String
