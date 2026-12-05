@@ -8,7 +8,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { getActivities, getActiveTime } from "../services/userService";
+import { getActivities } from "../services/userService";
 import { useAuth } from "../../../context/AuthContext";
 
 export default function ActivityForm() {
@@ -33,17 +33,6 @@ export default function ActivityForm() {
       }
 
       fetchActivities();
-    },
-    [isAuthenticated],
-  );
-
-  useEffect(
-    function () {
-      if (!isAuthenticated) return;
-
-      getActiveTime()
-        .then((data) => setActiveTime(data.activeTime))
-        .catch(console.error);
     },
     [isAuthenticated],
   );

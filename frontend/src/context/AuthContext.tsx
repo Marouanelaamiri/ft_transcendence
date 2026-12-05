@@ -104,9 +104,26 @@ function AuthProvider({ children }: AuthProviderProps) {
       dispatch({ type: "auth/start" });
 
       try {
-        const response = await apiFetch(`${API_BASE_URL}/auth/me`);
+        const response = await fetch(`${API_BASE_URL}/auth/me`, {
+          credentials: "include",
+        });
 
-        if (response.status === 401) {
+        if (response.status === 401 || response.status === 403) {
+          const data = await response
+            .clone()
+            .json()
+            .catch(() => null);
+
+          if (data?.code === "USER_BANNED") {
+            if (window.location.pathname !== "/banned") {
+              window.location.replace("/banned");
+            }
+
+            dispatch({ type: "auth/unavailable" });
+            return;
+          }
+
+          // No valid session. Do not redirect from public pages.
           dispatch({ type: "auth/failure" });
           return;
         }
@@ -117,29 +134,16 @@ function AuthProvider({ children }: AuthProviderProps) {
         }
 
         const user: User = await response.json();
+
         dispatch({
           type: "auth/success",
           payload: user,
         });
-      } catch (error) {
-        if (error instanceof Error && error.message === "USER_BANNED") {
-          dispatch({ type: "auth/failure" });
-          return;
-        }
-
-        if (error instanceof Error && error.message === "USER_DELETED") {
-          dispatch({ type: "auth/failure" });
-          return;
-        }
-
-        if (error instanceof Error && error.message === "INVALID_SESSION") {
-          dispatch({ type: "auth/failure" });
-          return;
-        }
-
+      } catch {
         dispatch({ type: "auth/unavailable" });
       }
     }
+
     checkUserAuth();
   }, []);
 
