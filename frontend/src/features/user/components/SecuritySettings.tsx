@@ -11,6 +11,7 @@ import {
   deleteMyAccount,
 } from "../services/userService";
 
+import TwoFactorSetup from "./TwoFactorSetup";
 import ConfirmActionModal from "../../../components/ConfirmActionModal";
 
 export default function SecuritySettings() {
@@ -39,25 +40,11 @@ export default function SecuritySettings() {
   const [showRemoveAccountModal, setShowRemoveAccountModal] = useState(false);
 
   const navigate = useNavigate();
-  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-  const [deleteAccountError, setDeleteAccountError] = useState("");
 
   async function handleDeleteAccount() {
-    setDeleteAccountError("");
-    setIsDeletingAccount(true);
-
-    try {
-      await deleteMyAccount();
-
-      await logout();
-      navigate("/login", { replace: true });
-    } catch (err) {
-      setDeleteAccountError(
-        err instanceof Error ? err.message : "Failed to delete account.",
-      );
-    } finally {
-      setIsDeletingAccount(false);
-    }
+    await deleteMyAccount();
+    await logout();
+    navigate("/login", { replace: true });
   }
 
   async function handlePasswordSubmit(e: FormEvent<HTMLFormElement>) {
@@ -100,6 +87,7 @@ export default function SecuritySettings() {
   async function handleEnableTwoFactor() {
     setTwoFactorError("");
     setTwoFactorSuccess("");
+    setTwoFactorCode("");
     setIsTwoFactorLoading(true);
 
     try {
@@ -157,80 +145,80 @@ export default function SecuritySettings() {
     <div className="flex w-full max-w-3xl flex-col gap-6">
       {/* TWO-FACTOR AUTHENTICATION */}
       <section className="rounded-2xl border border-[#26303D] bg-[#11171E] p-6 sm:p-8">
-        <div className="flex items-start gap-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#382765] text-[#C4AEFF]">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#382765] text-[#C4AEFF]">
             <ShieldCheck size={21} />
           </div>
 
-          <div className="min-w-0 flex-1">
+          <div>
             <h2 className="text-lg font-semibold text-[#F2F3F7]">
               Two-factor authentication
             </h2>
-
-            <p className="mt-2 text-sm leading-6 text-[#ABB7C9]">
-              Add an extra layer of security to your account by requiring a
-              verification code when signing in.
+            <p className="mt-1 text-sm text-[#ABB7C9]">
+              Add an extra layer of security to your account.
             </p>
-
-            <div className="mt-5 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium text-[#F2F3F7]">
-                  {isTwoFactorEnabled ? "Enabled" : "Disabled"}
-                </p>
-                <p className="mt-1 text-xs text-[#ABB7C9]">
-                  {isTwoFactorEnabled
-                    ? "Your account is protected with two-factor authentication."
-                    : "Your account is not using two-factor authentication."}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isTwoFactorEnabled}
-                disabled={isTwoFactorLoading}
-                onClick={
-                  isTwoFactorEnabled
-                    ? () => setTwoFactorCode("")
-                    : handleEnableTwoFactor
-                }
-                className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                  isTwoFactorEnabled ? "bg-[#8050FF]" : "bg-[#374151]"
-                }`}
-              >
-                <span
-                  className={`absolute top-1 h-4 w-4 rounded-full bg-white transition ${
-                    isTwoFactorEnabled ? "left-6" : "left-1"
-                  }`}
-                />
-              </button>
-            </div>
           </div>
         </div>
-      </section>
-      {qrCode && (
-        <div className="mt-6 rounded-xl border border-[#26303D] bg-[#192029] p-5">
-          <h3 className="text-sm font-semibold text-[#F2F3F7]">
-            Set up your authenticator app
-          </h3>
 
-          <p className="mt-2 text-sm text-[#ABB7C9]">
-            Scan this QR code with Google Authenticator, Microsoft
-            Authenticator, or another compatible app.
-          </p>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-[#F2F3F7]">
+              {isTwoFactorEnabled ? "Enabled" : "Disabled"}
+            </p>
+            <p className="mt-1 text-xs text-[#ABB7C9]">
+              {isTwoFactorEnabled
+                ? "Your account is protected with two-factor authentication."
+                : "Your account is not using two-factor authentication."}
+            </p>
+          </div>
 
-          <img
-            src={qrCode}
-            alt="Two-factor authentication QR code"
-            className="mx-auto mt-5 h-48 w-48 rounded-lg bg-white p-2"
-          />
+          {!isTwoFactorEnabled && !qrCode && (
+            <button
+              type="button"
+              onClick={handleEnableTwoFactor}
+              disabled={isTwoFactorLoading}
+              className="rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+            >
+              {isTwoFactorLoading ? "Preparing..." : "Set up 2FA"}
+            </button>
+          )}
+        </div>
 
-          <div className="mt-5 flex flex-col gap-2">
-            <label className="text-sm font-medium text-[#F2F3F7]">
+        {qrCode && (
+          <div className="mt-6">
+            <TwoFactorSetup
+              qrCode={qrCode}
+              code={twoFactorCode}
+              isLoading={isTwoFactorLoading}
+              onCodeChange={setTwoFactorCode}
+              onVerify={handleVerifyTwoFactor}
+              onCancel={() => {
+                setQrCode(null);
+                setTwoFactorCode("");
+              }}
+            />
+          </div>
+        )}
+
+        {isTwoFactorEnabled && (
+          <div className="mt-6 rounded-xl border border-[#26303D] bg-[#192029] p-5">
+            <h3 className="text-sm font-semibold text-[#F2F3F7]">
+              Disable two-factor authentication
+            </h3>
+
+            <p className="mt-2 text-sm text-[#ABB7C9]">
+              Enter the current code from your authenticator app to disable 2FA.
+            </p>
+
+            <label
+              htmlFor="disableTwoFactorCode"
+              className="mt-4 block text-sm font-medium text-[#F2F3F7]"
+            >
               Verification code
             </label>
 
             <input
+              id="disableTwoFactorCode"
               type="text"
               inputMode="numeric"
               maxLength={6}
@@ -238,72 +226,40 @@ export default function SecuritySettings() {
               onChange={(e) =>
                 setTwoFactorCode(e.target.value.replace(/\D/g, ""))
               }
+              disabled={isTwoFactorLoading}
               placeholder="Enter 6-digit code"
-              className="w-full rounded-xl border border-[#26303D] bg-[#11171E] px-4 py-3 text-sm text-[#F2F3F7] outline-none focus:border-[#A88AFF]"
+              className="mt-2 w-full rounded-xl border border-[#26303D] bg-[#11171E] px-4 py-3 text-sm text-[#F2F3F7] outline-none focus:border-[#A88AFF] disabled:opacity-50"
             />
 
             <button
               type="button"
-              onClick={handleVerifyTwoFactor}
+              onClick={handleDisableTwoFactor}
               disabled={twoFactorCode.length !== 6 || isTwoFactorLoading}
-              className="mt-2 rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-4 rounded-xl border border-red-500/30 px-5 py-3 text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isTwoFactorLoading ? "Verifying..." : "Verify and enable"}
+              {isTwoFactorLoading ? "Disabling..." : "Disable 2FA"}
             </button>
           </div>
-        </div>
-      )}
+        )}
 
-      {isTwoFactorEnabled && (
-        <div className="mt-6 rounded-xl border border-[#26303D] bg-[#192029] p-5">
-          <h3 className="text-sm font-semibold text-[#F2F3F7]">
-            Disable two-factor authentication
-          </h3>
-
-          <p className="mt-2 text-sm text-[#ABB7C9]">
-            Enter the current code from your authenticator app to disable 2FA.
-          </p>
-
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={6}
-            value={twoFactorCode}
-            onChange={(e) =>
-              setTwoFactorCode(e.target.value.replace(/\D/g, ""))
-            }
-            placeholder="Enter 6-digit code"
-            className="mt-4 w-full rounded-xl border border-[#26303D] bg-[#11171E] px-4 py-3 text-sm text-[#F2F3F7] outline-none focus:border-[#A88AFF]"
-          />
-
-          <button
-            type="button"
-            onClick={handleDisableTwoFactor}
-            disabled={twoFactorCode.length !== 6 || isTwoFactorLoading}
-            className="mt-4 rounded-xl border border-red-500/30 px-5 py-3 text-sm font-semibold text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+        {twoFactorError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
           >
-            {isTwoFactorLoading ? "Disabling..." : "Disable 2FA"}
-          </button>
-        </div>
-      )}
+            {twoFactorError}
+          </p>
+        )}
 
-      {twoFactorError && (
-        <div
-          role="alert"
-          className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
-        >
-          {twoFactorError}
-        </div>
-      )}
-
-      {twoFactorSuccess && (
-        <div
-          role="status"
-          className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400"
-        >
-          {twoFactorSuccess}
-        </div>
-      )}
+        {twoFactorSuccess && (
+          <p
+            role="status"
+            className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400"
+          >
+            {twoFactorSuccess}
+          </p>
+        )}
+      </section>
 
       {/* CHANGE PASSWORD */}
       <section className="rounded-2xl border border-[#26303D] bg-[#11171E] p-6 sm:p-8">
@@ -343,6 +299,7 @@ export default function SecuritySettings() {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Enter current password"
                 autoComplete="current-password"
+                minLength={8}
                 className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-12 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
               />
 
@@ -376,6 +333,7 @@ export default function SecuritySettings() {
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Enter new password"
                 autoComplete="new-password"
+                minLength={8}
                 className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-12 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
               />
 
@@ -407,6 +365,7 @@ export default function SecuritySettings() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
                 autoComplete="new-password"
+                minLength={8}
                 className="w-full rounded-xl border border-[#26303D] bg-[#192029] px-4 py-3 pr-12 text-sm text-[#F2F3F7] outline-none placeholder:text-[#778397] transition focus:border-[#A88AFF] focus:ring-2 focus:ring-[#A88AFF]/20"
               />
 
@@ -471,12 +430,6 @@ export default function SecuritySettings() {
             </div>
           </div>
 
-          {deleteAccountError && (
-            <p className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-              {deleteAccountError}
-            </p>
-          )}
-
           <button
             type="button"
             onClick={() => setShowRemoveAccountModal(true)}
@@ -491,13 +444,9 @@ export default function SecuritySettings() {
         <ConfirmActionModal
           title="Remove your account?"
           message="Are you sure you want to permanently remove your account? This action cannot be undone."
-          confirmText={isDeletingAccount ? "Removing..." : "Confirm removal"}
+          confirmText="Confirm removal"
           icon={<UserX size={26} />}
-          onCancel={() => {
-            if (!isDeletingAccount) {
-              setShowRemoveAccountModal(false);
-            }
-          }}
+          onCancel={() => setShowRemoveAccountModal(false)}
           onConfirm={handleDeleteAccount}
         />
       )}
