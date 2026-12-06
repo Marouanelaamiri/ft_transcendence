@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import { registerUser } from "../services/authService";
+import Button from "../../../components/ui/Button";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -214,12 +215,14 @@ export default function Register() {
       )}
 
       {/* Submit button */}
-      <button
+
+      <Button
         type="submit"
-        className="mt-2 flex w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-900/20 transition duration-200 hover:bg-[linear-gradient(135deg,#9168ff,#7048ff)] hover:shadow-purple-900/30"
+        variant="docflow"
+        className="mt-2 w-full transition duration-200"
       >
         Create account
-      </button>
+      </Button>
 
       {/* Login link */}
       <p className="mt-8 text-center text-sm text-[#ABB7C9]">

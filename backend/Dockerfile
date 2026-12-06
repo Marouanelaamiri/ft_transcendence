@@ -16,6 +16,6 @@ COPY shared/ ../shared/
 
 RUN npx prisma generate
 
-#CMD ["npm", "run", "start:dev"]
+# CMD ["npm", "run", "start:dev"]
 
 CMD ["sh", "-c", "npx prisma db push --skip-generate && npm run start:dev"]

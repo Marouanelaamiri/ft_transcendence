@@ -17,6 +17,7 @@ import {
 
 import { API_BASE_URL } from "../../workspace/config/api";
 import defaultAvatar from "../../../assets/default-avatar.png";
+import Button from "../../../components/ui/Button";
 
 export default function ProfileForm() {
   const { user, updateUser } = useAuth();
@@ -296,13 +297,14 @@ export default function ProfileForm() {
             Discard changes
           </button>
 
-          <button
+          <Button
             type="submit"
+            variant="docflow"
             disabled={isSaving}
-            className="rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl px-5 py-2.5 transition"
           >
             {isSaving ? "Saving..." : "Save changes"}
-          </button>
+          </Button>
         </div>
       </div>
     </form>
