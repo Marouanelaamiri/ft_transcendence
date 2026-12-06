@@ -628,11 +628,6 @@ export class AdminService {
         where: { email: user.email },
       });
 
-      // Remove notifications triggered by this user.
-      await tx.notification.deleteMany({
-        where: { actorId: userId },
-      });
-
       // Permanently delete the user.
       const result = await tx.user.deleteMany({
         where: {

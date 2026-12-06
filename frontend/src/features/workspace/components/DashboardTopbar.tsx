@@ -5,7 +5,6 @@ import {
   X,
   ArrowLeft,
 } from "lucide-react";
-import { useNotifications } from "../../notifications/context/NotificationsContext";
 
 type DashboardTopbarProps = {
 	isSidebarOpen: boolean;
@@ -28,7 +27,6 @@ export default function DashboardTopbar({
 	const isAccountSettings = pathname === "/account/settings/profile";
 
 	const showBackButton = isWorkspaceDetails || isAccountSettings;
-	const { unreadCount } = useNotifications();
 
 	return (
 		<header className="flex min-h-12 items-center gap-4 border-b border-[#26303D] bg-[#10151C] px-6 max-[900px]:px-4">
