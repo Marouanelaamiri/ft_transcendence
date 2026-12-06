@@ -1,14 +1,21 @@
 import { Module } from "@nestjs/common";
-import { AuthController } from "./auth.controller";
-import { AuthService } from "./auth.service";
 import { PrismaModule } from "prisma/prisma.module";
 import { JwtModule } from "@nestjs/jwt";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { JwtStrategy } from "./strategies/jwt.strategy";
+import { ThrottlerModule } from "@nestjs/throttler";
+
+import { SessionSocketsService } from "./session-socket.service";
+
+import { AuthController } from "./auth.controller";
 import { MailModule } from "../mail/mail.module";
 
-import { ThrottlerModule } from "@nestjs/throttler";
-import { SessionSocketsService } from "./session-socket.service";
+import { AuthService } from "./services/auth.service";
+import { AuthAccountService } from "./services/auth-account.service";
+import { TwoFactorService } from "./services/two-factor.service";
+import { PasswordService } from "./services/password.service";
+import { EmailVerificationService } from "./services/email-verification.service";
+
 @Module({
   imports: [
     PrismaModule,
@@ -29,7 +36,15 @@ import { SessionSocketsService } from "./session-socket.service";
     MailModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, SessionSocketsService],
+  providers: [
+    AuthService,
+    AuthAccountService,
+    TwoFactorService,
+    PasswordService,
+    EmailVerificationService,
+    JwtStrategy,
+    SessionSocketsService,
+  ],
   exports: [SessionSocketsService],
 })
 export class AuthModule {}

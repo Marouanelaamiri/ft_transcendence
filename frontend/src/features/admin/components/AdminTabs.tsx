@@ -15,11 +15,11 @@ const tabs: { id: AdminTab; label: string }[] = [
 export default function AdminTabs({ activeTab, onTabChange }: AdminTabsProps) {
   return (
     <nav
-      className="flex items-center gap-[30px] w-full mb-5
-            border-b border-[#26303D]
-            overflow-x-auto
-            [scrollbar-width:none] [&::-wekit-scrollbar]:hidden
-            "
+      className="
+        mb-6 flex items-center gap-6
+        overflow-x-auto
+        border-b border-[#26303D]
+      "
     >
       {tabs.map((tab) => (
         <button
@@ -28,14 +28,16 @@ export default function AdminTabs({ activeTab, onTabChange }: AdminTabsProps) {
           aria-pressed={activeTab === tab.id}
           onClick={() => onTabChange(tab.id)}
           className={`
-            shrink-0 pt-3 pb-4
-            border-b-2 hover:text-[#A88AFF]
-            focus-visible:outline-2
-            focus-visible:outline-[#A88AFF]
+            flex shrink-0 items-center gap-2
+            whitespace-nowrap border-b-2
+            px-1 pb-3 pt-2
+            text-[13px] font-medium
+            transition-colors cursor-pointer
+
             ${
               activeTab === tab.id
-                ? "border-[#A88AFF] font-semibold text-[#A88AFF]"
-                : "border-transparent font-semibold text-[#C8D1E1]"
+                ? "border-[#8050FF] text-[#C6B2FF]"
+                : "border-transparent text-[#ABB7C9] hover:text-[#F2F3F7]"
             }
           `}
         >
