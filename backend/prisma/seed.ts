@@ -44,8 +44,6 @@ async function main() {
       globalRole: GlobalRole.SUPER_ADMIN,
     },
   });
-
-  console.log('Super Admin created successfully');
 }
 
 main()
