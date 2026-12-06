@@ -14,6 +14,7 @@ export class PasswordService {
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
   ) {}
+  
   async changePassword(
     userId: string,
     currentSessionId: string,

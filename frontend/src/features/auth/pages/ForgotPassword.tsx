@@ -97,7 +97,7 @@ export default function ForgotPassword() {
         {isLoading ? "Sending..." : "Send reset link"}
       </Button>
 
-      <p className="mt-8 text-center text-sm text-[#ABB7C9]">
+      <p className="mt-8 text-center text-sm flex justify-around text-[#ABB7C9]">
         Remember your password?
         <Link
           to="/login"
