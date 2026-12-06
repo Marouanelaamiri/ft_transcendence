@@ -77,13 +77,6 @@ enum FriendRequestStatus {
   REJECTED
 }
 
-// enum Notifications
-enum NotificationType {
-  FRIEND_REQUEST_RECEIVED
-  FRIEND_REQUEST_ACCEPTED
-  CHAT_MESSAGE_RECEIVED
-}
-
 // Actvity enum
 enum ActivityType {
   WORKSPACE_CREATED
@@ -129,8 +122,6 @@ model User {
   receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
   friendshipsAsUserA     Friendship[]    @relation("FriendshipUserA")
   friendshipsAsUserB     Friendship[]    @relation("FriendshipUserB")
-  notificationsReceived  Notification[]  @relation("ReceivedNotifications")
-  notificationsTriggered Notification[]  @relation("TriggeredNotifications")
 
   conversationsAsUserA Conversation[] @relation("ConversationUserA")
   conversationsAsUserB Conversation[] @relation("ConversationUserB")
@@ -262,17 +253,6 @@ model Activity {
   @@index([type, createdAt])
 }
 
-// Real-time chat history managed by Person 1's Socket Hub
-// model Message {
-//   id          String    @id @default(uuid())
-//   content     String
-//   createdAt   DateTime  @default(now())
-//   senderId    String
-//   sender      User      @relation(fields: [senderId], references: [id])
-//   workspaceId String
-//   workspace   Workspace @relation(fields: [workspaceId], references: [id])
-// }
-
 //model FriendRequest
 
 model FriendRequest {
@@ -306,25 +286,6 @@ model Friendship {
 
   @@unique([userAId, userBId])
   @@index([userBId])
-}
-
-// model notification
-
-model Notification {
-  id      String  @id @default(uuid())
-  userId  String
-  actorId String?
-
-  type        NotificationType
-  referenceId String?
-
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
-
-  user  User  @relation("ReceivedNotifications", fields: [userId], references: [id], onDelete: Cascade)
-  actor User? @relation("TriggeredNotifications", fields: [actorId], references: [id], onDelete: SetNull)
-
-  @@index([userId, isRead, createdAt])
 }
 
 //model conversation
