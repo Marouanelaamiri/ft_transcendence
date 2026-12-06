@@ -1,188 +1,177 @@
-import LegalPageLayout from "./LegalPageLayout";
+import LegalPageLayout, { LegalSection } from "./LegalPageLayout";
+
+// Replace with the actual deployment support email before publishing.
+const SUPPORT_EMAIL = "YOUR_EMAIL";
 
 export default function TermsOfService() {
   return (
     <LegalPageLayout title="Terms of Service">
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          1. Acceptance of Terms
-        </h2>
+      <LegalSection number={1} title="Acceptance of Terms">
         <p>
-          By accessing or using DocFlow, you agree to these Terms of Service. If
-          you do not agree with these terms, you should not use the platform.
+          By accessing or using DocFlow, you agree to these Terms of Service and
+          acknowledge our Privacy Policy. If you do not agree with these terms,
+          please discontinue your use of the platform.
         </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          2. About DocFlow
-        </h2>
+      </LegalSection>
+      <LegalSection number={2} title="About DocFlow">
         <p>
-          DocFlow is a collaborative application that provides user accounts,
-          workspaces, document editing, messaging, notifications, and
-          AI-assisted writing features.
+          DocFlow is a collaborative document management and communication
+          platform developed as an educational software engineering project.
         </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          3. User Accounts
-        </h2>
-        <p>When creating an account, you agree to:</p>
-        <ul className="mt-3 list-disc space-y-2 pl-6">
-          <li>Provide accurate account information.</li>
-          <li>Keep your login credentials confidential.</li>
-          <li>
-            Protect your account and report suspected unauthorized access.
-          </li>
+        <p>
+          The platform provides shared workspaces, real-time document editing,
+          role-based access control, messaging, workspace invitations, document
+          export, and AI-assisted writing features.
+        </p>
+      </LegalSection>
+      <LegalSection number={3} title="Account Registration and Security">
+        <p>By creating an account, you agree to:</p>
+        <ul>
+          <li>Provide accurate and valid account information.</li>
+          <li>Keep your password and authentication credentials secure.</li>
           <li>Use only accounts that you are authorized to access.</li>
+          <li>Report suspected unauthorized access to your account.</li>
+          <li>Respect the privacy and security of other users.</li>
         </ul>
-        <p className="mt-3">
-          You are responsible for activities performed through your account,
-          subject to applicable law.
+        <p>
+          You are encouraged to enable two-factor authentication for additional
+          account protection.
         </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          4. Acceptable Use
-        </h2>
-        <p>You agree not to:</p>
-        <ul className="mt-3 list-disc space-y-2 pl-6">
-          <li>Use DocFlow for unlawful or fraudulent activities.</li>
-          <li>Access accounts, workspaces, or documents without permission.</li>
-          <li>Attempt to bypass security or access controls.</li>
-          <li>Upload malicious software or harmful content.</li>
-          <li>Harass, threaten, or abuse other users.</li>
-          <li>Disrupt the platform or interfere with other users' access.</li>
-          <li>Share content that infringes another person's rights.</li>
+      </LegalSection>
+      <LegalSection number={4} title="Acceptable Use">
+        <p>Users must not use DocFlow to:</p>
+        <ul>
+          <li>Engage in unlawful, fraudulent, or abusive activities.</li>
+          <li>Access accounts or workspace resources without permission.</li>
+          <li>Bypass authentication or authorization mechanisms.</li>
+          <li>Upload malware or other harmful software.</li>
+          <li>Harass, threaten, impersonate, or exploit other users.</li>
+          <li>Distribute spam or unsolicited invitations.</li>
+          <li>Disrupt the availability or security of the platform.</li>
+          <li>Share content that violates intellectual property rights.</li>
         </ul>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          5. User Content and Collaboration
-        </h2>
+      </LegalSection>
+      <LegalSection number={5} title="User Content and Ownership">
         <p>
-          You retain responsibility for the documents, messages, images, and
-          other content that you submit to DocFlow.
+          DocFlow does not claim ownership of the documents, messages, images,
+          or other content that you create or upload.
         </p>
-        <p className="mt-3">
-          You must have the necessary rights and permissions to upload and share
-          that content.
-        </p>
-        <p className="mt-3">
-          You grant DocFlow permission to store, process, transmit, and display
-          your content as necessary to provide the features you use, including
-          collaboration and AI features when you choose to use them.
-        </p>
-        <p className="mt-3">
-          Content shared with a workspace may be accessible to other members
-          according to their assigned roles and permissions. Consider this
-          before sharing documents.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          6. Workspace Permissions
-        </h2>
         <p>
-          Workspace members may have different roles, such as administrator,
-          editor, or viewer. These roles determine which workspace resources and
-          actions they can access.
+          You are responsible for ensuring that you have the necessary rights
+          and permissions to use and share your content.
         </p>
-        <p className="mt-3">
-          Workspace administrators are responsible for managing invitations,
-          membership, and permissions within their workspaces.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          7. AI-Assisted Features
-        </h2>
         <p>
-          AI-generated content may be incomplete, inaccurate, or unsuitable for
-          your intended use.
+          By submitting content, you grant DocFlow the limited permission
+          necessary to store, process, transmit, and display that content for
+          the purpose of providing the platform's functionality.
         </p>
-        <p className="mt-3">
-          You are responsible for reviewing and verifying AI-generated content
-          before using, publishing, or sharing it.
-        </p>
-        <p className="mt-3">
-          Do not use AI features to submit information that you are not
-          authorized to share with the configured external AI providers.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          8. Third-Party Services
-        </h2>
+      </LegalSection>
+      <LegalSection number={6} title="Workspaces and Collaboration">
         <p>
-          Some features depend on external services, such as email delivery and
-          AI providers. Their availability and use are subject to their own
-          terms and policies.
+          DocFlow uses role-based access control to manage workspace
+          permissions.
         </p>
-        <p className="mt-3">
-          DocFlow does not control the operation or policies of external
-          providers.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          9. Suspension and Account Termination
-        </h2>
+        <ul>
+          <li>
+            Administrators manage workspace settings, invitations, memberships,
+            and permissions.
+          </li>
+          <li>
+            Editors may create and modify documents according to their
+            permissions.
+          </li>
+          <li>
+            Viewers may access permitted workspace content without editing it.
+          </li>
+        </ul>
         <p>
-          Access may be restricted or suspended when an account violates these
-          terms, creates security risks, or disrupts the platform.
+          Workspace administrators may modify permissions or remove members.
+          Users may consequently lose access to shared content.
         </p>
-        <p className="mt-3">
-          You may request account deletion through the available account
-          settings. Some shared content or administrative records may remain as
-          described in the Privacy Policy.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          10. Availability and Disclaimer
-        </h2>
         <p>
-          DocFlow is provided on an as-available basis. Features may change,
-          become temporarily unavailable, or be discontinued.
+          You should only share confidential information with authorized
+          workspace members.
         </p>
-        <p className="mt-3">
-          To the extent permitted by applicable law, the platform is provided
-          without guarantees that it will always be uninterrupted, error-free,
-          or suitable for every purpose.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          11. Changes to These Terms
-        </h2>
+      </LegalSection>
+      <LegalSection number={7} title="AI-Assisted Features">
         <p>
-          These Terms of Service may be updated as the platform evolves. The
-          updated version will be published on this page, together with its
-          updated date.
+          DocFlow may provide AI-assisted writing, content generation, and
+          document improvement features through external AI services.
         </p>
-        <p className="mt-3">
-          Continued use of DocFlow after changes take effect constitutes
-          acceptance where permitted by applicable law.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">12. Contact</h2>
         <p>
-          For questions about these Terms, contact the person or organization
-          responsible for providing your DocFlow deployment.
+          AI-generated content may contain inaccurate, incomplete, or
+          inappropriate information. Users are responsible for reviewing
+          generated content before relying on or sharing it.
         </p>
-      </section>
+        <p>
+          Do not submit confidential, sensitive, or third-party information to
+          AI features unless you have permission to do so.
+        </p>
+      </LegalSection>
+      <LegalSection number={8} title="Account and Workspace Suspension">
+        <p>
+          Platform administrators may suspend accounts or workspaces when
+          necessary to address violations of these terms, security threats,
+          abuse, or unauthorized activity.
+        </p>
+        <p>
+          Suspended accounts may lose access to the platform, while suspended
+          workspaces may become inaccessible to their members.
+        </p>
+        <p>
+          Users who believe a suspension was made in error may contact DocFlow
+          support to request a review.
+        </p>
+      </LegalSection>
+      <LegalSection number={9} title="Account Deletion">
+        <p>
+          Users may request account deletion through the available account
+          settings or by contacting platform support.
+        </p>
+        <p>
+          Account deletion may permanently remove personal account information
+          and terminate access to associated workspaces. Shared content or
+          administrative records may remain where necessary and permitted by
+          applicable law, as described in our Privacy Policy.
+        </p>
+      </LegalSection>
+      <LegalSection number={10} title="Third-Party Services">
+        <p>
+          Certain DocFlow features rely on external services, including email
+          delivery and artificial intelligence providers.
+        </p>
+        <p>
+          These services may be subject to their own terms and privacy policies.
+          DocFlow does not control their independent operations.
+        </p>
+      </LegalSection>
+      <LegalSection number={11} title="Service Availability and Limitations">
+        <p>
+          DocFlow is provided on an as-is and as-available basis. As an
+          educational project, the platform may experience interruptions,
+          technical limitations, or changes in functionality.
+        </p>
+        <p>
+          Users are encouraged to maintain independent copies of important
+          documents.
+        </p>
+        <p>
+          To the extent permitted by applicable law, DocFlow makes no guarantees
+          of uninterrupted availability or error-free operation. Nothing in
+          these terms excludes rights that cannot lawfully be excluded.
+        </p>
+      </LegalSection>
+      <LegalSection number={12} title="Changes to These Terms">
+        <p>
+          These terms may be updated to reflect changes in platform
+          functionality, security practices, or applicable requirements.
+        </p>
+        <p>
+          Updated terms will be published on this page. Where required, users
+          will be informed of material changes and asked to provide renewed
+          acceptance.
+        </p>
+      </LegalSection>
     </LegalPageLayout>
   );
 }

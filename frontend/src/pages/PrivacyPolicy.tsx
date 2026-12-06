@@ -1,190 +1,198 @@
-import LegalPageLayout from "./LegalPageLayout";
+import LegalPageLayout, { LegalSection } from "./LegalPageLayout";
+
+// Replace with the actual deployment support email before publishing.
+const SUPPORT_EMAIL = "YOUR_EMAIL";
 
 export default function PrivacyPolicy() {
   return (
     <LegalPageLayout title="Privacy Policy">
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          1. Introduction
-        </h2>
+      <LegalSection number={1} title="Introduction">
         <p>
-          DocFlow is a collaborative platform that allows users to manage
-          workspaces, create and edit documents, communicate, and use
-          AI-assisted writing features.
+          DocFlow respects your privacy and is committed to handling your
+          personal information responsibly.
         </p>
-        <p className="mt-3">
-          This Privacy Policy explains what information is handled when you use
-          DocFlow, how it is used, and the choices available to you.
+        <p>
+          This Privacy Policy explains how information is collected, used,
+          stored, and shared when you use DocFlow and its collaboration
+          features.
         </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          2. Information We Collect
-        </h2>
-        <p>Depending on how you use DocFlow, we may handle the following:</p>
-        <ul className="mt-3 list-disc space-y-2 pl-6">
-          <li>
-            <strong className="text-[#F2F3F7]">Account information:</strong>{" "}
-            Your name, email address, password hash, profile picture, and
-            two-factor authentication settings.
-          </li>
-          <li>
-            <strong className="text-[#F2F3F7]">Workspace information:</strong>{" "}
-            Workspace names, memberships, roles, invitations, and related
-            collaboration information.
-          </li>
-          <li>
-            <strong className="text-[#F2F3F7]">User content:</strong> Documents,
-            document revisions, messages, and other content that you create or
-            submit.
-          </li>
-          <li>
-            <strong className="text-[#F2F3F7]">Activity information:</strong>{" "}
-            Records of activities such as document creation, editing, renaming,
-            and workspace membership changes.
-          </li>
-          <li>
-            <strong className="text-[#F2F3F7]">
-              Authentication information:
-            </strong>{" "}
-            Session identifiers, session expiry information, and security
-            information needed to protect your account.
-          </li>
+        <p>
+          DocFlow is an educational software engineering project. The
+          organization or individuals operating a particular deployment are
+          responsible for its data processing practices.
+        </p>
+      </LegalSection>
+      <LegalSection number={2} title="Information We Collect">
+        <h3>Account Information</h3>
+        <ul>
+          <li>Full name and email address.</li>
+          <li>Profile picture, when provided.</li>
+          <li>Password hash and email verification status.</li>
+          <li>Account role and account status.</li>
+          <li>Authentication and security settings.</li>
         </ul>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          3. How We Use Information
-        </h2>
-        <p>Information is used to:</p>
-        <ul className="mt-3 list-disc space-y-2 pl-6">
+        <h3>Workspace and Collaboration Data</h3>
+        <ul>
+          <li>Workspace names, descriptions, and settings.</li>
+          <li>Workspace memberships and assigned permissions.</li>
+          <li>Documents and collaborative editing content.</li>
+          <li>Workspace invitations and invitation status.</li>
+          <li>Messages and shared content.</li>
+          <li>Friendship and communication information.</li>
+        </ul>
+        <h3>Technical and Security Information</h3>
+        <ul>
+          <li>Authentication sessions and expiration information.</li>
+          <li>Relevant account and workspace activity records.</li>
+          <li>Administrative actions and security-related records.</li>
+          <li>Technical request information processed by the server.</li>
+        </ul>
+      </LegalSection>
+      <LegalSection number={3} title="How We Use Your Information">
+        <p>Information is processed to:</p>
+        <ul>
           <li>Create and manage user accounts.</li>
-          <li>Authenticate users and protect accounts.</li>
-          <li>Provide workspace and document collaboration features.</li>
-          <li>
-            Send account verification, password reset, and invitation emails.
-          </li>
-          <li>Display notifications and recent activity.</li>
-          <li>Provide AI-assisted writing features when requested.</li>
-          <li>Detect misuse and help maintain platform security.</li>
+          <li>Authenticate users and maintain secure sessions.</li>
+          <li>Enable document editing and real-time collaboration.</li>
+          <li>Manage workspace memberships and access permissions.</li>
+          <li>Deliver verification and invitation emails.</li>
+          <li>Provide messaging and communication features.</li>
+          <li>Provide AI-assisted features when requested.</li>
+          <li>Prevent abuse and unauthorized access.</li>
+          <li>Investigate security issues and administrative actions.</li>
         </ul>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          4. AI Features and External Services
-        </h2>
+      </LegalSection>
+      <LegalSection number={4} title="Cookies and Authentication Sessions">
         <p>
-          DocFlow provides optional AI-assisted writing features. When you use
-          these features, the prompt and any text or document context you choose
-          to submit may be sent through OpenRouter to the configured AI model
-          provider for processing.
+          DocFlow uses authentication cookies and server-side session records to
+          identify authenticated users and maintain secure access to protected
+          resources.
         </p>
-        <p className="mt-3">
-          AI requests may also pass through the project's moderation service.
-          External providers process requests according to their own terms and
-          privacy practices.
-        </p>
-        <p className="mt-3">
-          Do not submit confidential, sensitive, or personal information through
-          AI features unless you have the right to do so and are comfortable
-          with the applicable provider's practices.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          5. Sharing of Information
-        </h2>
         <p>
-          Your information may be visible to other users according to workspace
-          membership and assigned permissions. For example, workspace members
-          may access documents and content shared with their workspace.
+          These cookies support essential authentication functionality.
+          Disabling them may prevent you from signing in or accessing protected
+          areas of the platform.
         </p>
-        <p className="mt-3">
-          Information may also be processed by service providers used to operate
-          DocFlow, including email delivery, hosting, storage, infrastructure,
-          and AI services.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          6. Cookies and Authentication
-        </h2>
         <p>
-          DocFlow uses an authentication cookie to maintain your login session.
-          The current application configures this cookie with HttpOnly, Secure,
-          and SameSite protections.
+          Sessions may expire or be revoked when you sign out, when security
+          settings change, or when your account is suspended.
         </p>
-        <p className="mt-3">
-          Session information is used to authenticate requests and manage access
-          to your account.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          7. Data Security
-        </h2>
+      </LegalSection>
+      <LegalSection number={5} title="Data Security">
         <p>
-          DocFlow uses measures such as password hashing, session management,
-          authentication controls, and access permissions to help protect
+          DocFlow implements technical measures designed to protect user
+          information and restrict unauthorized access.
+        </p>
+        <ul>
+          <li>Argon2 password hashing.</li>
+          <li>Authentication and session validation.</li>
+          <li>Role-based workspace access control.</li>
+          <li>Two-factor authentication.</li>
+          <li>Account and session revocation mechanisms.</li>
+          <li>Administrative activity records.</li>
+          <li>HTTPS protection when correctly configured.</li>
+        </ul>
+        <p>
+          While these measures help protect information, no software system can
+          guarantee absolute security.
+        </p>
+      </LegalSection>
+      <LegalSection number={6} title="Information Sharing and Collaboration">
+        <p>
+          Information shared within a workspace may be accessible to authorized
+          members according to their assigned roles and permissions.
+        </p>
+        <p>
+          Profile information may be visible to other users through
+          collaboration, user search, friendship, and messaging features.
+        </p>
+        <p>
+          Authorized platform administrators may access information necessary to
+          manage accounts, workspaces, platform security, and administrative
+          operations.
+        </p>
+      </LegalSection>
+      <LegalSection number={7} title="AI Features and External Services">
+        <p>
+          When you use AI-assisted features, relevant prompts or document
+          content may be transmitted to an external AI provider to process your
+          request.
+        </p>
+        <p>
+          External providers may process submitted information according to
+          their own privacy policies and service configurations.
+        </p>
+        <p>
+          Email delivery services may also process your email address and
+          messages required for account verification, password recovery, and
+          workspace invitations.
+        </p>
+        <p>
+          Avoid submitting sensitive or confidential information to external
+          services unless you are authorized to do so.
+        </p>
+      </LegalSection>
+      <LegalSection number={8} title="Data Storage and Retention">
+        <p>
+          Account information, workspace resources, and collaboration data are
+          stored using the infrastructure configured by the operator of the
+          DocFlow deployment.
+        </p>
+        <p>
+          Information may be retained for as long as necessary to provide
+          platform functionality, maintain security, support collaboration, and
+          meet applicable obligations.
+        </p>
+        <p>
+          Authentication sessions and invitation tokens have validity periods.
+          Expiration does not necessarily mean that the associated database
+          records are immediately deleted.
+        </p>
+      </LegalSection>
+      <LegalSection number={9} title="Account Suspension and Deletion">
+        <p>
+          When an account is suspended, access to the platform may be restricted
+          and existing authentication sessions may be revoked.
+        </p>
+        <p>
+          Suspension does not necessarily delete the account or its associated
           information.
         </p>
-        <p className="mt-3">
-          No system can guarantee absolute security. Users should protect their
-          login credentials and use two-factor authentication when available.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          8. Data Retention and Account Deletion
-        </h2>
         <p>
-          Information is retained as needed to operate the platform and provide
-          its features.
+          Account deletion removes account information according to the
+          platform's implemented deletion process. Certain shared workspace
+          resources or administrative records may remain where necessary and
+          lawfully retained.
         </p>
-        <p className="mt-3">
-          You can request account deletion through the account settings when
-          that feature is available. Deletion removes the account and associated
-          information according to the application's deletion behavior.
-        </p>
-        <p className="mt-3">
-          Some shared content, collaboration records, or administrative audit
-          records may remain where necessary for workspace continuity or
-          security. Copies already downloaded or held by other users or external
-          providers may not be removed.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          9. Your Choices
-        </h2>
+      </LegalSection>
+      <LegalSection number={10} title="Your Privacy Choices and Rights">
         <p>
-          You can manage certain information through your account settings,
-          including your profile information, avatar, password, and two-factor
-          authentication settings.
+          Depending on applicable law and the available platform functionality,
+          you may have the right to:
         </p>
-        <p className="mt-3">
-          For questions or privacy requests, contact the person or organization
-          responsible for providing your DocFlow deployment.
-        </p>
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-xl font-semibold text-white">
-          10. Changes to This Policy
-        </h2>
+        <ul>
+          <li>Access personal information associated with your account.</li>
+          <li>Correct inaccurate account information.</li>
+          <li>Request deletion of your personal information.</li>
+          <li>Request information about how your data is processed.</li>
+          <li>Object to or request restrictions on certain processing.</li>
+        </ul>
         <p>
-          This Privacy Policy may be updated as DocFlow changes. The latest
-          version will be published on this page with its updated date.
+          You can manage available account and security settings through your
+          profile or contact platform support to exercise applicable privacy
+          rights.
         </p>
-      </section>
+      </LegalSection>
+      <LegalSection number={11} title="Changes to This Privacy Policy">
+        <p>
+          This Privacy Policy may be updated as DocFlow evolves or as data
+          processing practices change.
+        </p>
+        <p>
+          The current version will be published on this page. Material changes
+          will be communicated where required.
+        </p>
+      </LegalSection>
     </LegalPageLayout>
   );
 }
