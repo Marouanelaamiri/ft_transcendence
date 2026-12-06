@@ -6,6 +6,7 @@ import {
   TriangleAlert,
   ShieldAlert,
   MailX,
+  X,
 } from "lucide-react";
 import { Invitation, Role } from "../types/workspaces.types";
 
@@ -120,7 +121,7 @@ export default function WorkspaceInvitations({
     }
   }
 
-  async function handleCancelInvitation(invitation: Invitation) {
+  async function handleCancelInvitation() {
     if (!invitationToCancel || isCancelling) return;
     setIsCancelling(true);
     setCacnelError("");
@@ -232,6 +233,30 @@ export default function WorkspaceInvitations({
           </div>
         )}
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="mb-4 flex items-center gap-3 rounded-lg
+    border border-[#59303E] bg-[#321F27] p-4"
+        >
+          <CircleAlert size={22} className="shrink-0 text-[#FF777C]" />
+
+          <p className="min-w-0 flex-1 break-words text-sm text-[#FF777C]">
+            {actionError}
+          </p>
+
+          <button
+            type="button"
+            aria-label="Dismiss error"
+            onClick={() => setActionError("")}
+            className="shrink-0 cursor-pointer text-[#FF777C]
+      transition-colors hover:text-white"
+          >
+            <X size={18} />
+          </button>
+        </div>
+      )}
 
       {/* PENDING INVITATIONS */}
       <div className="mb-4 text-xl font-semibold">
@@ -368,7 +393,7 @@ export default function WorkspaceInvitations({
 
               <button
                 type="button"
-                onClick={()=> handleCancelInvitation(invitationToCancel)}
+                onClick={() => handleCancelInvitation(invitationToCancel)}
                 disabled={isCancelling || !isInvitaionPending}
                 className="rounded-lg bg-red-600 px-4 py-2
           text-sm font-medium text-white hover:bg-red-700

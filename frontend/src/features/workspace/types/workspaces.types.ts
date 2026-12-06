@@ -1,4 +1,3 @@
-import { inviteMember } from "../services/workspaceServices";
 
 export type Role = "ADMIN" | "EDITOR" | "VIEWER";
 

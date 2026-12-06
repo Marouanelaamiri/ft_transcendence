@@ -4,7 +4,6 @@ import {
   Menu,
   X,
   ArrowLeft,
-  Bell,
 } from "lucide-react";
 
 type DashboardTopbarProps = {
