@@ -67,7 +67,7 @@ export default function AdminUserDetails({
 
 				{!isLoading && !error && user && (
 					<div className="text-[#C8D1E1]">
-						<td className="p-4">
+						<div className="p-4">
 							<div className="flex items-center gap-3">
 								<img
 									src={

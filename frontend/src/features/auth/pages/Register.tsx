@@ -82,7 +82,6 @@ export default function Register() {
   return (
     <form
       onSubmit={handleSubmit}
-      noValidate
       className="flex w-full max-w-md flex-col"
     >
       {/* Header */}
