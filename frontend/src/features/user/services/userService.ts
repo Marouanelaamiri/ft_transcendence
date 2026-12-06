@@ -13,7 +13,6 @@ export async function getMyProfile() {
 
 export async function updateMyProfile(data: {
   name?: string;
-  avatarUrl?: string | null;
 }) {
   const response = await apiFetch(`${API_BASE_URL}/users/me`, {
     method: "PATCH",
