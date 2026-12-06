@@ -4,7 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-} from "@nestjs/common";
+} from '@nestjs/common';
 import {
   ActivityType,
   AdminAction,
@@ -14,11 +14,11 @@ import {
   Role,
   UserStatus,
   WorkspaceStatus,
-} from "@prisma/client";
-import { DocumentGateway } from "../documents/document.gateway";
-import { PrismaService } from "prisma/prisma.service";
-import { randomBytes } from "crypto";
-import * as argon2 from "argon2";
+} from '@prisma/client';
+import { DocumentGateway } from '../documents/document.gateway';
+import { PrismaService } from 'prisma/prisma.service';
+import { randomBytes } from 'crypto';
+import * as argon2 from 'argon2';
 
 @Injectable()
 export class AdminService {
@@ -41,7 +41,7 @@ export class AdminService {
         bannedAt: true,
       },
       orderBy: {
-        name: "asc",
+        name: 'asc',
       },
     });
   }
@@ -65,7 +65,7 @@ export class AdminService {
     });
 
     if (!user) {
-      throw new NotFoundException("User not found");
+      throw new NotFoundException('User not found');
     }
 
     return user;
@@ -75,7 +75,7 @@ export class AdminService {
     const banReason = reason.trim();
 
     if (!banReason) {
-      throw new BadRequestException("Ban reason is required");
+      throw new BadRequestException('Ban reason is required');
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -92,15 +92,15 @@ export class AdminService {
       });
 
       if (!user) {
-        throw new NotFoundException("User not found");
+        throw new NotFoundException('User not found');
       }
 
       if (user.globalRole === GlobalRole.SUPER_ADMIN) {
-        throw new ForbiddenException("Cannot ban the Super Admin");
+        throw new ForbiddenException('Cannot ban the Super Admin');
       }
 
       if (user.status === UserStatus.BANNED) {
-        throw new ConflictException("User is already banned");
+        throw new ConflictException('User is already banned');
       }
 
       const result = await tx.user.updateMany({
@@ -117,20 +117,20 @@ export class AdminService {
       });
 
       if (result.count !== 1) {
-        throw new ConflictException("User status has changed");
+        throw new ConflictException('User status has changed');
       }
 
-      //aykassim : revoke all sessionId for the baneduser
-      await tx.authSession.updateMany({
-        where: {
-          userId,
-          revokedAt: null,
-        },
-        data: {
-          revokedAt: new Date(),
-        },
-      });
-      ///
+      // aykassim : revoke all sessionId for the baneduser
+      // await tx.authSession.updateMany({
+      //   where: {
+      //     userId,
+      //     revokedAt: null,
+      //   },
+      //   data: {
+      //     revokedAt: new Date(),
+      //   },
+      // });
+      // ///
 
       await tx.adminAuditLog.create({
         data: {
@@ -144,7 +144,7 @@ export class AdminService {
       });
 
       return {
-        message: "User banned successfully",
+        message: 'User banned successfully',
       };
     });
   }
@@ -164,15 +164,15 @@ export class AdminService {
       });
 
       if (!user) {
-        throw new NotFoundException("User not found");
+        throw new NotFoundException('User not found');
       }
 
       if (user.globalRole === GlobalRole.SUPER_ADMIN) {
-        throw new ForbiddenException("Cannot modify the Super Admin status");
+        throw new ForbiddenException('Cannot modify the Super Admin status');
       }
 
       if (user.status === UserStatus.ACTIVE) {
-        throw new ConflictException("User is already active");
+        throw new ConflictException('User is already active');
       }
 
       const result = await tx.user.updateMany({
@@ -189,7 +189,7 @@ export class AdminService {
       });
 
       if (result.count !== 1) {
-        throw new ConflictException("User status has changed");
+        throw new ConflictException('User status has changed');
       }
 
       await tx.adminAuditLog.create({
@@ -203,7 +203,7 @@ export class AdminService {
       });
 
       return {
-        message: "User unbanned successfully",
+        message: 'User unbanned successfully',
       };
     });
   }
@@ -239,7 +239,7 @@ export class AdminService {
         },
       },
       orderBy: {
-        createdAt: "desc",
+        createdAt: 'desc',
       },
     });
 
@@ -289,13 +289,13 @@ export class AdminService {
             },
           },
           orderBy: {
-            createdAt: "asc",
+            createdAt: 'asc',
           },
         },
       },
     });
     if (!workspace) {
-      throw new NotFoundException("Workspace not found");
+      throw new NotFoundException('Workspace not found');
     }
     return {
       ...workspace,
@@ -338,16 +338,16 @@ export class AdminService {
             },
           });
           if (!membership) {
-            throw new NotFoundException("Member not found in this workspace");
+            throw new NotFoundException('Member not found in this workspace');
           }
           if (membership.user.status !== UserStatus.ACTIVE) {
             throw new BadRequestException(
-              "Cannot change the role of inActive User",
+              'Cannot change the role of inActive User',
             );
           }
           if (membership.role === role) {
             return {
-              message: "Role is already assigned",
+              message: 'Role is already assigned',
             };
           }
 
@@ -363,7 +363,7 @@ export class AdminService {
             });
             if (adminCount <= 1) {
               throw new BadRequestException(
-                "Workspace must have at least one active admin",
+                'Workspace must have at least one active admin',
               );
             }
           }
@@ -404,7 +404,7 @@ export class AdminService {
           });
 
           return {
-            message: "Member role updated successfully",
+            message: 'Member role updated successfully',
           };
         },
         {
@@ -416,10 +416,10 @@ export class AdminService {
       /// instead of showing internal service and gonna show this this clear msg
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2034"
+        error.code === 'P2034'
       ) {
         throw new ConflictException(
-          "Workspace membership has changed, Please try again.",
+          'Workspace membership has changed, Please try again.',
         );
       }
       throw error;
@@ -430,7 +430,7 @@ export class AdminService {
     const suspensionReason = reason.trim();
 
     if (!suspensionReason) {
-      throw new BadRequestException("Suspension reason is required");
+      throw new BadRequestException('Suspension reason is required');
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -445,10 +445,10 @@ export class AdminService {
         },
       });
       if (!workspace) {
-        throw new NotFoundException("Workspace not found");
+        throw new NotFoundException('Workspace not found');
       }
       if (workspace.status === WorkspaceStatus.SUSPENDED) {
-        throw new ConflictException("Workspace is already suspended");
+        throw new ConflictException('Workspace is already suspended');
       }
       const result = await tx.workspace.updateMany({
         where: {
@@ -462,7 +462,7 @@ export class AdminService {
         },
       });
       if (result.count !== 1) {
-        throw new ConflictException("Workspace status has changed");
+        throw new ConflictException('Workspace status has changed');
       }
 
       await tx.adminAuditLog.create({
@@ -476,7 +476,7 @@ export class AdminService {
         },
       });
       return {
-        message: "Workspace suspended successfully",
+        message: 'Workspace suspended successfully',
       };
     });
   }
@@ -495,10 +495,10 @@ export class AdminService {
       });
 
       if (!workspace) {
-        throw new NotFoundException("Workspace not found");
+        throw new NotFoundException('Workspace not found');
       }
       if (workspace.status === WorkspaceStatus.ACTIVE) {
-        throw new ConflictException("Workspace is already active");
+        throw new ConflictException('Workspace is already active');
       }
       const result = await tx.workspace.updateMany({
         where: {
@@ -513,7 +513,7 @@ export class AdminService {
       });
 
       if (result.count !== 1) {
-        throw new ConflictException("Workspace status has changed");
+        throw new ConflictException('Workspace status has changed');
       }
 
       await tx.adminAuditLog.create({
@@ -527,7 +527,7 @@ export class AdminService {
       });
 
       return {
-        message: "Workspace restored successfully",
+        message: 'Workspace restored successfully',
       };
     });
   }
@@ -545,7 +545,7 @@ export class AdminService {
       });
 
       if (!workspace) {
-        throw new NotFoundException("Workspace not found");
+        throw new NotFoundException('Workspace not found');
       }
 
       /// malaamir
@@ -576,7 +576,7 @@ export class AdminService {
       this.documentGateway.handleDocumentDeleted(document.id);
     }
 
-    return { message: "Workspace deleted successfully" };
+    return { message: 'Workspace deleted successfully' };
   }
 
   async getAuditLogs() {
@@ -598,7 +598,7 @@ export class AdminService {
         },
       },
       orderBy: {
-        createAt: "desc",
+        createAt: 'desc',
       },
     });
   }
@@ -616,11 +616,11 @@ export class AdminService {
       });
 
       if (!user) {
-        throw new NotFoundException("User not found");
+        throw new NotFoundException('User not found');
       }
 
       if (user.globalRole === GlobalRole.SUPER_ADMIN) {
-        throw new ForbiddenException("Cannot delete the Super Admin");
+        throw new ForbiddenException('Cannot delete the Super Admin');
       }
 
       // Remove invitations addressed to this user.
@@ -642,8 +642,20 @@ export class AdminService {
       });
 
       if (result.count !== 1) {
-        throw new ConflictException("User status has changed");
+        throw new ConflictException('User status has changed');
       }
+
+      // aykassim : revoke all sessionId for the baneduser
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+      // ///
 
       await tx.adminAuditLog.create({
         data: {
@@ -651,12 +663,12 @@ export class AdminService {
           action: AdminAction.USER_DELETED,
           targetType: AdminTargetType.USER,
           targetId: user.id,
-          targetName: "Deleted User",
+          targetName: 'Deleted User',
         },
       });
 
       return {
-        message: "User deleted successfully",
+        message: 'User deleted successfully',
       };
     });
   }

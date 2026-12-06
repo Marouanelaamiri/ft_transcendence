@@ -4,7 +4,6 @@ import {
   Menu,
   X,
   ArrowLeft,
-  Bell,
 } from "lucide-react";
 import { useNotifications } from "../../notifications/context/NotificationsContext";
 
@@ -80,33 +79,6 @@ export default function DashboardTopbar({
 					</>
 				)}
 			</nav>
-			<Link
-				to="/notifications"
-				aria-label={
-					unreadCount > 0
-						? `Notifications, ${unreadCount} unread`
-						: "Notifications"
-				}
-				className="
-    ml-auto flex items-center gap-2 rounded-lg
-    px-3 py-2 text-sm text-[#C8D1E1]
-    hover:bg-[#242C39]
-  "
-			>
-				<Bell size={18} />
-
-				{unreadCount > 0 && (
-					<span
-						className="
-        rounded-full bg-[#A88AFF]
-        px-2 py-0.5 text-xs font-semibold
-        text-[#0D1117]
-      "
-					>
-						{unreadCount > 99 ? "99+" : unreadCount}
-					</span>
-				)}
-			</Link>
 		</header>
 	);
 }
