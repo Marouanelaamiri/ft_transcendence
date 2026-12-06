@@ -1,674 +1,603 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../../workspace/config/api';
 import defaultAvatar from '../../../assets/default-avatar.png';
-
-
 import {
-  Bell,
-  UserPlus,
-  UserRoundCheck,
-  MessageCircle,
-  CheckCheck,
-  RefreshCw,
-  LoaderCircle,
-  WifiOff,
-} from "lucide-react";
+	Bell,
+	UserPlus,
+	UserRoundCheck,
+	MessageCircle,
+	CheckCheck,
+	RefreshCw,
+	LoaderCircle,
+	WifiOff,
+} from 'lucide-react';
 
-import { useNotifications } from "../context/NotificationsContext";
+import { useNotifications } from '../context/NotificationsContext';
 
-import type { Notification } from "../services/notificationsService";
+import type { Notification } from '../services/notificationsService';
 
-import { API_BASE_URL } from "../../workspace/config/api";
-
-type NotificationFilter = "all" | "unread";
-
-// Workspace button style
-
-const secondaryButton = `
-  inline-flex min-h-10 items-center
-  justify-center gap-2
-  rounded-[7px]
-  border border-[#465169]
-  bg-[#111820] px-3 py-2
-  text-[13px] font-medium text-[#F2F3F7]
-  transition-colors hover:bg-[#202936]
-  focus-visible:outline focus-visible:outline-2
-  focus-visible:outline-[#A88AFF]
-  disabled:cursor-not-allowed disabled:opacity-50
-`;
-
+type NotificationFilter = 'all' | 'unread';
 
 // Notification description
-
 function getNotificationText(type: string) {
-  switch (type) {
-    case "FRIEND_REQUEST_RECEIVED":
-      return "sent you a friend request.";
+	switch (type) {
+		case 'FRIEND_REQUEST_RECEIVED':
+			return 'sent you a friend request.';
 
-    case "FRIEND_REQUEST_ACCEPTED":
-      return "accepted your friend request.";
+		case 'FRIEND_REQUEST_ACCEPTED':
+			return 'accepted your friend request.';
 
-    case "CHAT_MESSAGE_RECEIVED":
-      return "sent you a message.";
+		case 'CHAT_MESSAGE_RECEIVED':
+			return 'sent you a message.';
 
-    default:
-      return "sent you a notification.";
-  }
+		default:
+			return 'sent you a notification.';
+	}
 }
 
-// Notification icon
+function getAvatarSrc(avatarUrl: string) {
+	if (avatarUrl.startsWith('/') || /^https?:\/\//i.test(avatarUrl)) {
+		return avatarUrl;
+	}
 
+	return `${API_BASE_URL}/uploads/avatars/${encodeURIComponent(avatarUrl)}`;
+}
+// Notification icon and color
 function getNotificationStyle(type: string) {
-  switch (type) {
-    case "FRIEND_REQUEST_RECEIVED":
-      return {
-        Icon: UserPlus,
-        color: "text-[#A88AFF]",
-      };
+	switch (type) {
+		case 'FRIEND_REQUEST_RECEIVED':
+			return {
+				Icon: UserPlus,
+				color: 'bg-blue-500',
+			};
 
-    case "FRIEND_REQUEST_ACCEPTED":
-      return {
-        Icon: UserRoundCheck,
-        color: "text-[#8CDDB5]",
-      };
+		case 'FRIEND_REQUEST_ACCEPTED':
+			return {
+				Icon: UserRoundCheck,
+				color: 'bg-green-500',
+			};
 
-    case "CHAT_MESSAGE_RECEIVED":
-      return {
-        Icon: MessageCircle,
-        color: "text-[#A88AFF]",
-      };
+		case 'CHAT_MESSAGE_RECEIVED':
+			return {
+				Icon: MessageCircle,
+				color: 'bg-[#8B5CF6]',
+			};
 
-    default:
-      return {
-        Icon: Bell,
-        color: "text-[#ABB7C9]",
-      };
-  }
+		default:
+			return {
+				Icon: Bell,
+				color: 'bg-slate-500',
+			};
+	}
 }
 
-// Check notification date
-
+// Check whether notification was created today
 function isToday(date: string) {
-  return new Date(date).toDateString() === new Date().toDateString();
+	return new Date(date).toDateString() === new Date().toDateString();
 }
 
-// Relative time
-
+// Relative date formatting
 function formatNotificationDate(date: string) {
-  const createdAt = new Date(date);
+	const createdAt = new Date(date);
+	const now = new Date();
 
-  const difference = Math.max(0, Date.now() - createdAt.getTime());
+	const difference = Math.max(0, now.getTime() - createdAt.getTime());
 
-  const minutes = Math.floor(difference / 60_000);
+	const minutes = Math.floor(difference / (1000 * 60));
 
-  const hours = Math.floor(minutes / 60);
+	const hours = Math.floor(minutes / 60);
+	const days = Math.floor(hours / 24);
 
-  const days = Math.floor(hours / 24);
+	if (minutes < 1) {
+		return 'Just now';
+	}
 
-  if (minutes < 1) {
-    return "Just now";
-  }
+	if (minutes < 60) {
+		return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+	}
 
-  if (minutes < 60) {
-    return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
-  }
+	if (hours < 24) {
+		return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+	}
 
-  if (hours < 24) {
-    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  }
+	if (days < 7) {
+		return `${days} day${days === 1 ? '' : 's'} ago`;
+	}
 
-  if (days < 7) {
-    return `${days} day${days === 1 ? "" : "s"} ago`;
-  }
-
-  return createdAt.toLocaleDateString([], {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+	return createdAt.toLocaleDateString([], {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+	});
 }
 
-// Notification destination
-
+// Navigation destination
 function getNotificationDestination(notification: Notification) {
-  switch (notification.type) {
-    case "FRIEND_REQUEST_RECEIVED":
-      return "/friends?tab=requests";
+	switch (notification.type) {
+		case 'FRIEND_REQUEST_RECEIVED':
+			return '/friends?tab=requests';
 
-    case "FRIEND_REQUEST_ACCEPTED":
-      return "/friends";
+		case 'FRIEND_REQUEST_ACCEPTED':
+			return '/friends';
 
-    case "CHAT_MESSAGE_RECEIVED":
-      return notification.referenceId
-        ? `/messages/${encodeURIComponent(notification.referenceId)}`
-        : "/messages";
+		case 'CHAT_MESSAGE_RECEIVED':
+			return notification.referenceId
+				? `/messages/${encodeURIComponent(notification.referenceId)}`
+				: '/messages';
 
-    default:
-      return null;
-  }
+		default:
+			return null;
+	}
 }
 
 export default function NotificationsPage() {
-  const navigate = useNavigate();
+	const navigate = useNavigate();
 
-  const {
-    notifications,
-    unreadCount,
-    loading,
-    error,
-    socketError,
-    processingId,
-    refreshNotifications,
-    markRead,
-    markAllRead,
-  } = useNotifications();
+	const {
+		notifications,
+		unreadCount,
+		loading,
+		error,
+		socketError,
+		processingId,
+		refreshNotifications,
+		markRead,
+		markAllRead,
+	} = useNotifications();
 
-  const [filter, setFilter] = useState<NotificationFilter>("all");
+	const [filter, setFilter] = useState<NotificationFilter>('all');
 
-  // Refresh without marking all as read
+	// Refresh without automatically marking as read
+	useEffect(() => {
+		void refreshNotifications();
+	}, [refreshNotifications]);
 
-  useEffect(() => {
-    void refreshNotifications();
-  }, [refreshNotifications]);
+	// Sort latest notifications first
+	const sortedNotifications = [...notifications].sort(
+		(first, second) =>
+			new Date(second.createdAt).getTime() -
+			new Date(first.createdAt).getTime(),
+	);
 
-  // Sort latest notifications first
+	// Apply All / Unread filter
+	const visibleNotifications =
+		filter === 'unread'
+			? sortedNotifications.filter((notification) => !notification.isRead)
+			: sortedNotifications;
 
-  const sortedNotifications = [...notifications].sort(
-    (first, second) =>
-      new Date(second.createdAt).getTime() -
-      new Date(first.createdAt).getTime(),
-  );
+	// Group notifications
+	const todayNotifications = visibleNotifications.filter((notification) =>
+		isToday(notification.createdAt),
+	);
 
-  // All / Unread filter
+	const earlierNotifications = visibleNotifications.filter(
+		(notification) => !isToday(notification.createdAt),
+	);
 
-  const visibleNotifications =
-    filter === "unread"
-      ? sortedNotifications.filter((notification) => !notification.isRead)
-      : sortedNotifications;
+	// Open notification and mark it as read
+	async function handleOpenNotification(notification: Notification) {
+		if (processingId !== null) {
+			return;
+		}
 
-  // Today / Earlier groups
+		if (!notification.isRead) {
+			await markRead(notification.id);
+		}
 
-  const todayNotifications = visibleNotifications.filter((notification) =>
-    isToday(notification.createdAt),
-  );
+		const destination = getNotificationDestination(notification);
 
-  const earlierNotifications = visibleNotifications.filter(
-    (notification) => !isToday(notification.createdAt),
-  );
+		if (destination) {
+			navigate(destination);
+		}
+	}
 
-  // Mark as read and navigate
+	// Render a notification row
+	function renderNotification(notification: Notification) {
+		const { Icon, color } = getNotificationStyle(notification.type);
 
-  async function handleOpenNotification(notification: Notification) {
-    if (processingId !== null) {
-      return;
-    }
+		const actor = notification.actor;
+		const name = actor?.name ?? 'Someone';
 
-    if (!notification.isRead) {
-      await markRead(notification.id);
-    }
+		const isUnread = !notification.isRead;
 
-    const destination = getNotificationDestination(notification);
+		const isProcessing = processingId === notification.id;
 
-    if (destination) {
-      navigate(destination);
-    }
-  }
-
-  // Notification row
-
-  function renderNotification(notification: Notification) {
-    const { Icon, color } = getNotificationStyle(notification.type);
-
-    const actor = notification.actor;
-
-    const name = actor?.name ?? "Someone";
-
-    const isUnread = !notification.isRead;
-
-    const isProcessing = processingId === notification.id;
-
-    return (
-      <button
-        key={notification.id}
-        type="button"
-        disabled={processingId !== null}
-        onClick={() => void handleOpenNotification(notification)}
-        className={`
-          flex w-full min-w-0
+		return (
+			<button
+				key={notification.id}
+				type="button"
+				disabled={processingId !== null}
+				onClick={() => void handleOpenNotification(notification)}
+				className={`
+          group flex w-full min-w-0
           items-center gap-3
-          border-b border-[#26303D]
-          px-4 py-4
+          rounded-xl px-3 py-3
           text-left transition-colors
-          last:border-b-0
 
-          sm:gap-4 sm:px-5
+          sm:gap-4 sm:px-4
 
           focus-visible:outline
           focus-visible:outline-2
-          focus-visible:-outline-offset-2
-          focus-visible:outline-[#8050FF]
+          focus-visible:outline-[#A88AFF]
 
           disabled:cursor-wait
 
-          ${
-            isUnread
-              ? "bg-[#1D2334] hover:bg-[#252C40]"
-              : "bg-[#151C24] hover:bg-[#202936]"
-          }
+          ${isUnread ? 'bg-[#211D35] hover:bg-[#2B2542]' : 'hover:bg-[#1E2733]'}
         `}
-      >
-        {/* Avatar */}
+			>
 
-        <div
-          className="
-            relative flex size-11 shrink-0
-            items-center justify-center
-            overflow-hidden rounded-full
-            border border-[#354151]
-            bg-[#202936]
-            text-sm font-semibold
-            text-[#F2F3F7]
-          "
-        >
+				{/* Avatar */}
+				<div className="relative h-12 w-12 shrink-0">
+					<div className="
+    relative flex h-full w-full
+    items-center justify-center
+    overflow-hidden rounded-full
+    bg-[#2A3140]
+    text-sm font-semibold text-[#F2F3F7]
+  ">
+						{name.charAt(0).toUpperCase() || "?"}
 
-            <img
-            /// [start] iaskour handle  image url
-              src={
-                actor?.avatarUrl
-                  ? `${API_BASE_URL}/uploads/avatars/${actor.avatarUrl}`
-                  : defaultAvatar
-              }
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover"
-              onError={(event) => {
-                event.currentTarget.style.display = "none";
-              }}
+						<img
+							src={
+								actor?.avatarUrl
+									? getAvatarSrc(actor.avatarUrl)
+									: defaultAvatar
+							}
+							alt=""
+							className="absolute inset-0 h-full w-full object-cover"
+							onError={(event) => {
+								event.currentTarget.style.display = "none";
+							}}
+						/>
+					</div>
 
-              /// [end]
-            />
-          
-        </div>
+					{/* Notification Type Icon */}
+					<div
+						className={`
+      absolute -bottom-0.5 -right-0.5
+      flex h-7 w-7
+      items-center justify-center
+      rounded-full
+      border-[3px] border-[#151C26]
+      text-white
+      ${color}
+    `}
+					>
+						<Icon size={14} strokeWidth={2.5} />
+					</div>
+				</div>
 
-        {/* Notification content */}
-
-        <div className="min-w-0 flex-1">
-          <p
-            className={`
-              text-[13px] leading-relaxed
+				{/* Notification Content */}
+				<div className="min-w-0 flex-1">
+					<p
+						className={`
+              text-sm leading-relaxed
               [overflow-wrap:anywhere]
-
-              ${isUnread ? "text-[#F2F3F7]" : "text-[#C8D1E1]"}
+              ${isUnread ? 'text-[#F2F3F7]' : 'text-[#C8D1E1]'}
             `}
-          >
-            <span
-              className="
-                font-semibold text-[#F2F3F7]
-              "
-            >
-              {name}
-            </span>{" "}
-            {getNotificationText(notification.type)}
-          </p>
+					>
+						<span className="font-semibold text-[#F2F3F7]">{name}</span>{' '}
+						{getNotificationText(notification.type)}
+					</p>
 
-          {/* Icon and timestamp */}
+					{/* Timestamp */}
+					<time
+						dateTime={notification.createdAt}
+						title={new Date(notification.createdAt).toLocaleString()}
+						className={`
+              mt-1 block text-xs
 
-          <div
-            className="
-              mt-1.5 flex items-center gap-2
-            "
-          >
-            <Icon size={14} className={`shrink-0 ${color}`} />
+              ${isUnread ? 'font-medium text-[#C4AEFF]' : 'text-[#8B98AB]'}
+            `}
+					>
+						{formatNotificationDate(notification.createdAt)}
+					</time>
+				</div>
 
-            <time
-              dateTime={notification.createdAt}
-              title={new Date(notification.createdAt).toLocaleString()}
-              className={`
-                text-xs
+				{/* Unread Indicator */}
+				<div className="flex w-4 shrink-0 items-center justify-center">
+					{isProcessing ? (
+						<LoaderCircle size={17} className="animate-spin text-[#A88AFF]" />
+					) : isUnread ? (
+						<>
+							<span className="sr-only">Unread notification</span>
 
-                ${isUnread ? "font-medium text-[#C6B2FF]" : "text-[#ABB7C9]"}
-              `}
-            >
-              {formatNotificationDate(notification.createdAt)}
-            </time>
-          </div>
-        </div>
+							<span className="h-2.5 w-2.5 rounded-full bg-[#A88AFF]" />
+						</>
+					) : null}
+				</div>
+			</button >
+		);
+	}
 
-        {/* Unread indicator */}
-
-        <div
-          className="
-            flex w-4 shrink-0
-            items-center justify-center
-          "
-        >
-          {isProcessing ? (
-            <LoaderCircle size={17} className="animate-spin text-[#A88AFF]" />
-          ) : isUnread ? (
-            <>
-              <span className="sr-only">Unread notification</span>
-
-              <span
-                className="
-                  size-2.5 rounded-full
-                  bg-[#8050FF]
-                "
-              />
-            </>
-          ) : null}
-        </div>
-      </button>
-    );
-  }
-
-  return (
-    <div
-      className="
-        mx-auto w-full min-w-0
-        max-w-3xl text-[#F2F3F7]
-      "
-    >
-      {/* Page Header */}
-
-      <header
-        className="
-          mb-6 flex flex-wrap
-          items-center justify-between gap-4
+	return (
+		<div
+			className="
+      mx-auto w-full min-w-0 max-w-3xl
+      text-[#F2F3F7]
+    "
+		>
+			{/* Main Notifications Container */}
+			<section
+				aria-label="Notifications feed"
+				className="
+        overflow-hidden rounded-2xl
+        bg-[#151C26]
+        px-3 py-5
+        sm:px-6 sm:py-6
+    "
+			>
+				{/* Page Header */}
+				<header
+					className="
+          mb-5 flex flex-wrap
+          items-center justify-between gap-3
         "
-      >
-        <div>
-          <h1 className="text-2xl font-bold">Notifications</h1>
+				>
+					<h1 className="text-2xl font-bold tracking-tight">Notifications</h1>
 
-          <p
-            className="
-              mt-2 text-[13px] text-[#ABB7C9]
-            "
-          >
-            Stay updated with your latest activity.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Refresh */}
-
-          <button
-            type="button"
-            aria-label="Refresh notifications"
-            title="Refresh notifications"
-            disabled={loading || processingId !== null}
-            onClick={() => void refreshNotifications()}
-            className={`
-              ${secondaryButton}
-              size-10 shrink-0 !px-0
-            `}
-          >
-            <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
-          </button>
-
-          {/* Mark all as read */}
-
-          <button
-            type="button"
-            disabled={loading || processingId !== null || unreadCount === 0}
-            onClick={() => void markAllRead()}
-            className={secondaryButton}
-          >
-            {processingId === "all" ? (
-              <LoaderCircle size={17} className="animate-spin" />
-            ) : (
-              <CheckCheck size={17} />
-            )}
-            Mark all as read
-          </button>
-        </div>
-      </header>
-
-      {/* All / Unread Filters */}
-
-      <div className="mb-5 flex items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={filter === "all"}
-          onClick={() => setFilter("all")}
-          className={`
-            rounded-[7px] border
-            px-4 py-2
-            text-[13px] font-medium
-            transition-colors
-
-            focus-visible:outline
-            focus-visible:outline-2
-            focus-visible:outline-[#A88AFF]
-
-            ${
-              filter === "all"
-                ? "border-[#55418C] bg-[#30265C] text-[#D9C9FF]"
-                : "border-[#354151] bg-[#192029] text-[#ABB7C9] hover:bg-[#202936]"
-            }
-          `}
-        >
-          All
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={filter === "unread"}
-          onClick={() => setFilter("unread")}
-          className={`
-            inline-flex items-center gap-2
-            rounded-[7px] border
-            px-4 py-2
-            text-[13px] font-medium
-            transition-colors
-
-            focus-visible:outline
-            focus-visible:outline-2
-            focus-visible:outline-[#A88AFF]
-
-            ${
-              filter === "unread"
-                ? "border-[#55418C] bg-[#30265C] text-[#D9C9FF]"
-                : "border-[#354151] bg-[#192029] text-[#ABB7C9] hover:bg-[#202936]"
-            }
-          `}
-        >
-          Unread
-          {unreadCount > 0 && (
-            <span
-              className="
+					<div className="flex items-center gap-2">
+						{/* Refresh */}
+						<button
+							type="button"
+							onClick={() => void refreshNotifications()}
+							disabled={loading || processingId !== null}
+							title="Refresh notifications"
+							aria-label="Refresh notifications"
+							className="
+                flex h-9 w-9 shrink-0
+                items-center justify-center
                 rounded-full
-                bg-[#30265C]
-                px-2 py-0.5
-                text-[11px] font-semibold
-                text-[#D9C9FF]
+                text-[#ABB7C9]
+                transition-colors
+                hover:bg-[#26303D]
+                hover:text-white
+                focus-visible:outline
+                focus-visible:outline-2
+                focus-visible:outline-[#A88AFF]
+                disabled:opacity-40
               "
-            >
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </span>
-          )}
-        </button>
-      </div>
+						>
+							<RefreshCw size={17} className={loading ? 'animate-spin' : ''} />
+						</button>
 
-      {/* API Error */}
+						{/* Mark All as Read */}
+						<button
+							type="button"
+							onClick={() => void markAllRead()}
+							disabled={loading || processingId !== null || unreadCount === 0}
+							className="
+                inline-flex min-h-9
+                items-center gap-2
+                rounded-lg px-3 py-2
+                text-xs font-semibold
+                text-[#C4AEFF]
+                transition-colors
+                hover:bg-[#2B2358]
+                focus-visible:outline
+                focus-visible:outline-2
+                focus-visible:outline-[#A88AFF]
+                disabled:cursor-not-allowed
+                disabled:opacity-40
+                sm:text-sm
+              "
+						>
+							{processingId === 'all' ? (
+								<LoaderCircle size={16} className="animate-spin" />
+							) : (
+								<CheckCheck size={17} />
+							)}
+							Mark all as read
+						</button>
+					</div>
+				</header>
 
-      {error && (
-        <div
-          role="alert"
-          className="
-            mb-4 flex flex-wrap
-            items-center justify-between gap-3
-            rounded-lg border border-[#59303E]
-            bg-[#22191F]
-            p-3 text-[13px]
-            text-[#FF777C]
-          "
-        >
-          <span>{error}</span>
+				{/* All / Unread Filters */}
+				<div className="mb-6 flex items-center gap-2">
+					<button
+						type="button"
+						aria-pressed={filter === 'all'}
+						onClick={() => setFilter('all')}
+						className={`
+              rounded-full px-4 py-2
+              text-sm font-semibold
+              transition-colors
+              focus-visible:outline
+              focus-visible:outline-2
+              focus-visible:outline-[#A88AFF]
 
-          <button
-            type="button"
-            disabled={processingId !== null}
-            onClick={() => void refreshNotifications()}
-            className="
-              font-medium hover:underline
-              disabled:opacity-50
+              ${filter === 'all'
+								? 'bg-[#382765] text-[#C4AEFF]'
+								: 'text-[#ABB7C9] hover:bg-[#26303D]'
+							}
+            `}
+					>
+						All
+					</button>
+
+					<button
+						type="button"
+						aria-pressed={filter === 'unread'}
+						onClick={() => setFilter('unread')}
+						className={`
+              inline-flex items-center gap-2
+              rounded-full px-4 py-2
+              text-sm font-semibold
+              transition-colors
+              focus-visible:outline
+              focus-visible:outline-2
+              focus-visible:outline-[#A88AFF]
+
+              ${filter === 'unread'
+								? 'bg-[#382765] text-[#C4AEFF]'
+								: 'text-[#ABB7C9] hover:bg-[#26303D]'
+							}
+            `}
+					>
+						Unread
+						{unreadCount > 0 && (
+							<span
+								className="
+                rounded-full
+                bg-[#A88AFF]
+                px-1.5 py-0.5
+                text-[10px] font-bold
+                text-[#0D1117]
+              "
+							>
+								{unreadCount > 99 ? '99+' : unreadCount}
+							</span>
+						)}
+					</button>
+				</div>
+
+				{/* API Error */}
+				{error && (
+					<div
+						role="alert"
+						className="
+              mb-4 flex flex-wrap
+              items-center justify-between gap-2
+              rounded-lg bg-red-500/10
+              px-3 py-3
+              text-sm text-red-300
             "
-          >
-            Try again
-          </button>
-        </div>
-      )}
+					>
+						<span>{error}</span>
 
-      {/* Socket Error */}
+						<button
+							type="button"
+							onClick={() => void refreshNotifications()}
+							disabled={processingId !== null}
+							className="text-xs font-semibold hover:underline disabled:opacity-50"
+						>
+							Try again
+						</button>
+					</div>
+				)}
 
-      {socketError && (
-        <div
-          role="status"
-          className="
-            mb-4 flex items-center gap-2
-            rounded-lg border border-[#FFD589]/20
-            bg-[#3B2F1B]
-            p-3 text-[13px] text-[#FFD589]
-          "
-        >
-          <WifiOff size={17} className="shrink-0" />
+				{/* Socket Error */}
+				{socketError && (
+					<div
+						role="status"
+						className="
+              mb-4 flex items-center gap-2
+              rounded-lg bg-amber-500/10
+              px-3 py-3
+              text-xs text-amber-200
+            "
+					>
+						<WifiOff size={16} className="shrink-0" />
 
-          {socketError}
-        </div>
-      )}
+						{socketError}
+					</div>
+				)}
 
-      {/* Single Notifications List */}
-
-      <section
-        aria-label="Notifications feed"
-        className="
-          overflow-hidden rounded-xl
-          border border-[#354151]
-          bg-[#151C24]
-        "
-      >
-        {/* Loading */}
-
-        {loading && (
-          <div
-            role="status"
-            className="
+				{/* Loading */}
+				{loading && (
+					<div
+						role="status"
+						className="
               flex items-center justify-center
-              gap-3 py-14 text-sm text-[#ABB7C9]
+              gap-2 py-16
+              text-sm text-[#ABB7C9]
             "
-          >
-            <LoaderCircle size={20} className="animate-spin text-[#A88AFF]" />
-            Loading notifications...
-          </div>
-        )}
+					>
+						<LoaderCircle size={21} className="animate-spin text-[#A88AFF]" />
+						Loading notifications...
+					</div>
+				)}
 
-        {/* Empty state */}
-
-        {!loading && !error && visibleNotifications.length === 0 && (
-          <div
-            className="
-                flex flex-col items-center
-                justify-center gap-3
-                px-5 py-14 text-center
+				{/* Empty State */}
+				{!loading && !error && visibleNotifications.length === 0 && (
+					<div
+						className="
+              flex flex-col items-center
+              justify-center px-4 py-16
+              text-center
+            "
+					>
+						<div
+							className="
+                mb-5 flex h-20 w-20
+                items-center justify-center
+                rounded-full bg-[#201B33]
               "
-          >
-            <div
-              className="
-                  mb-2 flex size-16
-                  items-center justify-center
-                  rounded-full bg-[#202936]
-                "
-            >
-              <Bell size={28} className="text-[#A88AFF]" />
-            </div>
+						>
+							<Bell size={34} strokeWidth={1.5} className="text-[#A88AFF]" />
+						</div>
 
-            <h2 className="text-lg font-semibold">
-              {filter === "unread" && unreadCount > 0
-                ? "No recent unread notifications"
-                : "You're all caught up!"}
-            </h2>
+						<h2 className="text-lg font-semibold">
+							{filter === 'unread' && unreadCount > 0
+								? 'No recent unread notifications'
+								: "You're all caught up!"}
+						</h2>
 
-            <p
-              className="
-                  max-w-xs text-[13px]
-                  leading-relaxed text-[#ABB7C9]
-                "
-            >
-              {filter === "unread"
-                ? unreadCount > 0
-                  ? "Older unread notifications are outside the recent list."
-                  : "You have no unread notifications."
-                : "Your notifications will appear here when something new happens."}
-            </p>
+						<p
+							className="
+                mt-2 max-w-xs text-sm
+                leading-relaxed text-[#ABB7C9]
+              "
+						>
+							{filter === 'unread'
+								? unreadCount > 0
+									? 'Older unread notifications are outside the recent list.'
+									: 'You have no unread notifications.'
+								: 'Your notifications will appear here when something new happens.'}
+						</p>
 
-            {filter === "unread" && (
-              <button
-                type="button"
-                onClick={() => setFilter("all")}
-                className={`${secondaryButton} mt-2`}
-              >
-                View all notifications
-              </button>
-            )}
-          </div>
-        )}
+						{filter === 'unread' && (
+							<button
+								type="button"
+								onClick={() => setFilter('all')}
+								className="
+                    mt-5 rounded-full
+                    bg-[#2B2358] px-5 py-2
+                    text-sm font-medium
+                    text-[#C4AEFF]
+                    transition-colors
+                    hover:bg-[#382765]
+                  "
+							>
+								View all notifications
+							</button>
+						)}
+					</div>
+				)}
 
-        {/* Today */}
+				{/* Today Notifications */}
+				{!loading && todayNotifications.length > 0 && (
+					<section aria-labelledby="today-notifications" className="mb-6">
+						<h2
+							id="today-notifications"
+							className="mb-3 px-3 text-base font-semibold"
+						>
+							Today
+						</h2>
 
-        {!loading && todayNotifications.length > 0 && (
-          <section aria-labelledby="today-heading">
-            <h2
-              id="today-heading"
-              className="
-                  border-b border-[#354151]
-                  bg-[#121A23]
-                  px-4 py-3
-                  text-[13px] font-semibold
-                  sm:px-5
-                "
-            >
-              Today
-            </h2>
+						<div className="space-y-1">
+							{todayNotifications.map(renderNotification)}
+						</div>
+					</section>
+				)}
 
-            {todayNotifications.map(renderNotification)}
-          </section>
-        )}
+				{/* Earlier Notifications */}
+				{!loading && earlierNotifications.length > 0 && (
+					<section aria-labelledby="earlier-notifications">
+						<h2
+							id="earlier-notifications"
+							className="mb-3 px-3 text-base font-semibold"
+						>
+							Earlier
+						</h2>
 
-        {/* Earlier */}
-
-        {!loading && earlierNotifications.length > 0 && (
-          <section
-            aria-labelledby="earlier-heading"
-            className={
-              todayNotifications.length > 0 ? "border-t border-[#354151]" : ""
-            }
-          >
-            <h2
-              id="earlier-heading"
-              className="
-                  border-b border-[#354151]
-                  bg-[#121A23]
-                  px-4 py-3
-                  text-[13px] font-semibold
-                  sm:px-5
-                "
-            >
-              Earlier
-            </h2>
-
-            {earlierNotifications.map(renderNotification)}
-          </section>
-        )}
-      </section>
-
-      {/* Footer count */}
-
-      {!loading && (
-        <p className="mt-4 text-[13px] text-[#ABB7C9]">
-          {visibleNotifications.length}{" "}
-          {visibleNotifications.length === 1 ? "notification" : "notifications"}
-        </p>
-      )}
-    </div>
-  );
+						<div className="space-y-1">
+							{earlierNotifications.map(renderNotification)}
+						</div>
+					</section>
+				)}
+			</section>
+		</div>
+	);
 }
