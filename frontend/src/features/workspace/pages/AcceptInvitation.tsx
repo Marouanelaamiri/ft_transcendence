@@ -51,6 +51,8 @@ export default function AcceptInvitation() {
   const finished = status === "accepted" || status === "declined";
 
   useEffect(() => {
+
+    // over here am handling if the response 1 t3atlat will be ignored.
     let active = true;
 
     async function loadInvitation() {

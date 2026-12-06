@@ -662,7 +662,6 @@ export default function NotificationsPage() {
       </section>
 
       {/* Footer count */}
-
       {!loading && (
         <p className="mt-4 text-[13px] text-[#ABB7C9]">
           {visibleNotifications.length}{" "}

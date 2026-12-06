@@ -310,11 +310,6 @@ export default function WorkspaceInvitations({
             </p>
           )}
         </div>
-        {actionError && (
-          <p className="text-sm text-[#FF6975]" role="alert">
-            {actionError}
-          </p>
-        )}
       </div>
 
       {invitationToCancel && (
