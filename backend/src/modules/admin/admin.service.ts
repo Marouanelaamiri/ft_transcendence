@@ -19,6 +19,8 @@ import { DocumentGateway } from "../documents/document.gateway";
 import { PrismaService } from "prisma/prisma.service";
 import { randomBytes } from "crypto";
 import * as argon2 from "argon2";
+import { unlink } from "node:fs/promises";
+import { join } from "node:path";
 
 @Injectable()
 export class AdminService {
@@ -547,7 +549,7 @@ export class AdminService {
       if (!workspace) {
         throw new NotFoundException("Workspace not found");
       }
-      
+
       /// malaamir
       const documents = await tx.$queryRaw<{ id: string }[]>`
         DELETE FROM "Document" WHERE "workspaceId" = ${workspaceId} RETURNING "id"
@@ -713,6 +715,7 @@ export class AdminService {
           id: true,
           email: true,
           globalRole: true,
+          avatarUrl: true,
         },
       });
 
@@ -726,9 +729,9 @@ export class AdminService {
 
       await tx.deletedUser.create({
         data: {
-          userId: user.id
-        }
-      })
+          userId: user.id,
+        },
+      });
 
       // Remove invitations addressed to this user.
       await tx.invitation.deleteMany({
@@ -761,6 +764,23 @@ export class AdminService {
           targetName: "Deleted User",
         },
       });
+
+      // aykassim: delete avatar from volume
+      if (user.avatarUrl) {
+        const avatarPath = join(
+          process.cwd(),
+          "uploads",
+          "avatars",
+          user.avatarUrl,
+        );
+
+        await unlink(avatarPath).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") {
+            throw error;
+          }
+        });
+      }
+      // end
 
       return {
         message: "User deleted successfully",

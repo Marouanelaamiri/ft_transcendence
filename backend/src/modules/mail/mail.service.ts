@@ -65,7 +65,7 @@ If you did not create this account, ignore this email.`,
         <h2>Welcome to DocFlow!</h2>
         <p>Please verify your email address to activate your account.</p>
         <a href="${verificationLink}"
-          style="display: inline-block; padding: 14px 24px; background: #7048ff; color: white; text-decoration: none; border-radius: 8px;">
+          style="display: inline-block; padding: 14px 24px; background: #7649FF; color: white; text-decoration: none; border-radius: 8px;">
           Verify email
         </a>
         <p>This link expires in 24 hours.</p>
@@ -77,9 +77,9 @@ If you did not create this account, ignore this email.`,
     console.log("Email verification sent:", info.messageId);
   }
 
-  async sendWorkspaceInvitationEmail(email: string, invitationLink: string){
+  async sendWorkspaceInvitationEmail(email: string, invitationLink: string) {
     const info = await this.transporter.sendMail({
-        from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
+      from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
       to: email,
       subject: "You've been invited to Docflow workspace",
       text: `You've been invited to join a workspace on Docflow.
@@ -89,7 +89,7 @@ If you did not create this account, ignore this email.`,
       this invitation expires in 24 hours.
       
       if you were not expecting this invitation, ignore this email.`,
-       html: `
+      html: `
       <div style="font-family: Arial, sans-serif;
                   max-width: 520px;
                   margin: auto;
@@ -106,7 +106,7 @@ If you did not create this account, ignore this email.`,
         <a href="${invitationLink}"
            style="display: inline-block;
                   padding: 14px 24px;
-                  background: #7048ff;
+                  background: #7649FF;
                   color: white;
                   text-decoration: none;
                   border-radius: 8px;">
@@ -122,7 +122,6 @@ If you did not create this account, ignore this email.`,
 
       </div>
     `,
-  });
-    
+    });
   }
 }

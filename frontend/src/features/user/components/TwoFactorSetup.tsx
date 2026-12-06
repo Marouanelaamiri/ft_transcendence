@@ -1,3 +1,5 @@
+import Button from "../../../components/ui/Button";
+
 type TwoFactorSetupProps = {
   qrCode: string;
   code: string;
@@ -62,14 +64,15 @@ export default function TwoFactorSetup({
             Cancel
           </button>
 
-          <button
+          <Button
             type="button"
+            variant="docflow"
             onClick={onVerify}
             disabled={code.length !== 6 || isLoading}
-            className="flex-1 rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex-1 px-5 py-3 transition"
           >
             {isLoading ? "Verifying..." : "Verify and enable"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

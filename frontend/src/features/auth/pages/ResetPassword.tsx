@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { resetPassword } from "../services/authService";
+import Button from "../../../components/ui/Button";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -165,13 +166,14 @@ export default function ResetPassword() {
         </p>
       )}
 
-      <button
+      <Button
         type="submit"
+        variant="docflow"
         disabled={isLoading || !token || !!success}
-        className="mt-2 flex w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-900/20 transition duration-200 hover:bg-[linear-gradient(135deg,#9168ff,#7048ff)] hover:shadow-purple-900/30 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-2 w-full transition duration-200"
       >
         {isLoading ? "Resetting password..." : "Reset password"}
-      </button>
+      </Button>
 
       <p className="mt-8 text-center text-sm text-[#ABB7C9]">
         Remember your password?{" "}

@@ -32,6 +32,8 @@ import NotificationsPage from "./features/notifications/pages/NotificationsPage"
 import Administration from "./features/admin/page/Administration";
 
 import BannedPage from "./pages/BannedPage";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
 
 const routes = createBrowserRouter([
   {
@@ -74,6 +76,14 @@ const routes = createBrowserRouter([
   {
     path: "/banned",
     element: <BannedPage />,
+  },
+  {
+    path: "/privacy-policy",
+    element: <PrivacyPolicy />,
+  },
+  {
+    path: "/terms-of-service",
+    element: <TermsOfService />,
   },
   {
     path: "/workspace/invitations/:token/accept",

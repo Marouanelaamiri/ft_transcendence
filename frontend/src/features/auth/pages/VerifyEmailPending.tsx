@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { resendVerification } from "../services/authService";
 import { Mail } from "lucide-react";
+import Button from "../../../components/ui/Button";
 
 export default function VerifyEmailPending() {
   const location = useLocation();
@@ -118,20 +119,19 @@ export default function VerifyEmailPending() {
       </div>
 
       {/* Resend verification email */}
-      <button
+      <Button
         type="button"
+        variant="docflow"
         onClick={handleResend}
         disabled={isSending || cooldown > 0}
-        className={`flex w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8050ff,#5932ff)] px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-900/20 transition duration-200 hover:bg-[linear-gradient(135deg,#9168ff,#7048ff)] hover:shadow-purple-900/30 ${
-          isSending || cooldown > 0 ? "cursor-not-allowed opacity-60" : ""
-        }`}
+        className="w-full transition duration-200"
       >
         {isSending
           ? "Sending..."
           : cooldown > 0
             ? `Resend in ${cooldown}s`
             : "Resend verification email"}
-      </button>
+      </Button>
 
       {message && (
         <p className="mt-3 text-center text-sm text-emerald-400">{message}</p>
