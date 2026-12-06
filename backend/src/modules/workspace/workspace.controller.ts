@@ -6,7 +6,6 @@ import {
   Get,
   Patch,
   Post,
-  Req,
   ParseUUIDPipe,
 } from "@nestjs/common";
 import { WorkspaceService } from "./services/workspace.service";

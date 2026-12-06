@@ -18,8 +18,6 @@ import {
 import { DocumentGateway } from '../documents/document.gateway';
 import { PrismaService } from 'prisma/prisma.service';
 import { SessionSocketsService } from '../auth/session-socket.service';
-import { randomBytes } from 'crypto';
-import * as argon2 from 'argon2';
 
 @Injectable()
 export class AdminService {
