@@ -36,12 +36,6 @@ export default function Login() {
       navigate(destination, { replace: true });
     }
   }, [isAuthenticated, navigate, destination]);
-  // useEffect(
-  //   function () {
-  //     if (isAuthenticated) navigate("/workspace", { replace: true });
-  //   },
-  //   [isAuthenticated, navigate],
-  // );
   ///[END]  iaskour code
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {

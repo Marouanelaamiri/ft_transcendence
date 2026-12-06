@@ -6,7 +6,7 @@ import {
   type FormEvent,
 } from "react";
 
-import { Camera, UserRound } from "lucide-react";
+import { Camera } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 
 import {
@@ -22,7 +22,10 @@ export default function ProfileForm() {
   const { user, updateUser } = useAuth();
 
   const [name, setName] = useState(user?.name || "");
-  const [isUploading, setIsUploading] = useState(false);
+  const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [shouldDeleteAvatar, setShouldDeleteAvatar] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [error, setError] = useState("");
@@ -33,62 +36,73 @@ export default function ProfileForm() {
     function () {
       setName(user?.name || "");
     },
-    [user],
+    [user?.name],
   );
+
+  useEffect(() => {
+    if (!selectedAvatar) {
+      setAvatarPreview(null);
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(selectedAvatar);
+    setAvatarPreview(previewUrl);
+
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [selectedAvatar]);
 
   function handleUploadClick() {
     fileInputRef.current?.click();
   }
 
-  async function handleAvatarChange(e: ChangeEvent<HTMLInputElement>) {
+  function handleAvatarChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setError("Only JPEG, PNG and WebP are allowed.");
+      e.target.value = "";
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
       setError("Maximum image size is 2 MB.");
+      e.target.value = "";
       return;
     }
 
-    setIsUploading(true);
+    setSelectedAvatar(file);
+    setShouldDeleteAvatar(false);
     setError("");
-    setSuccess("");
+    setSuccess("Photo selected. Click Save Changes to apply it.");
 
-    try {
-      const result = await uploadMyAvatar(file);
-
-      updateUser({
-        avatarUrl: result.avatarUrl,
-      });
-      setSuccess("Avatar uploaded successfully.");
-    } catch {
-      setError("Failed to upload avatar.");
-    } finally {
-      setIsUploading(false);
-      e.target.value = "";
-    }
+    e.target.value = "";
   }
 
-  async function handleDeleteAvatar() {
+  function handleDeleteAvatar() {
     setError("");
     setSuccess("");
-    try {
-      await deleteMyAvatar();
-      updateUser({
-        avatarUrl: null,
-      });
-      setSuccess("Avatar deleted successfully.");
-    } catch {
-      setError("Failed to delete avatar.");
+
+    if (shouldDeleteAvatar) {
+      // Cancel the pending removal.
+      setShouldDeleteAvatar(false);
+      return;
     }
+
+    // Cancel a newly selected image and mark the current one for removal.
+    setSelectedAvatar(null);
+    setShouldDeleteAvatar(Boolean(user?.avatarUrl));
   }
 
   function handleDiscard() {
     setName(user?.name || "");
+    setSelectedAvatar(null);
+    setShouldDeleteAvatar(false);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+
     setError("");
     setSuccess("");
   }
@@ -98,19 +112,52 @@ export default function ProfileForm() {
     setError("");
     setSuccess("");
 
-    if (!name.trim()) {
+    const trimmedName = name.trim();
+
+    if (!trimmedName) {
       setError("Name cannot be empty.");
+      return;
+    }
+
+    const nameChanged = trimmedName !== (user?.name || "");
+    const avatarChanged = selectedAvatar !== null || shouldDeleteAvatar;
+
+    if (!nameChanged && !avatarChanged) {
+      setSuccess("No changes to save.");
       return;
     }
 
     setIsSaving(true);
 
     try {
-      const updatedUser = await updateMyProfile({
-        name: name.trim(),
-      });
+      // Update the name only when it has changed.
+      if (nameChanged) {
+        const updatedUser = await updateMyProfile({
+          name: trimmedName,
+        });
 
-      updateUser({ name: updatedUser.name });
+        updateUser({ name: updatedUser.name });
+      }
+
+      // Upload the selected image when Save Changes is clicked.
+      if (selectedAvatar) {
+        const result = await uploadMyAvatar(selectedAvatar);
+
+        updateUser({
+          avatarUrl: result.avatarUrl,
+        });
+      }
+      // Delete the current image only when Save Changes is clicked.
+      else if (shouldDeleteAvatar) {
+        await deleteMyAvatar();
+
+        updateUser({
+          avatarUrl: null,
+        });
+      }
+
+      setSelectedAvatar(null);
+      setShouldDeleteAvatar(false);
       setSuccess("Profile updated successfully.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -134,9 +181,12 @@ export default function ProfileForm() {
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#382765] text-2xl font-semibold text-[#C4AEFF]">
               <img
                 src={
-                  user?.avatarUrl
-                    ? `${API_BASE_URL}/uploads/avatars/${user.avatarUrl}?t=${Date.now()}`
-                    : defaultAvatar
+                  avatarPreview ||
+                  (shouldDeleteAvatar
+                    ? defaultAvatar
+                    : user?.avatarUrl
+                      ? `${API_BASE_URL}/uploads/avatars/${user.avatarUrl}`
+                      : defaultAvatar)
                 }
                 alt="Profile"
                 className="h-full w-full object-cover"
@@ -161,20 +211,21 @@ export default function ProfileForm() {
               <button
                 type="button"
                 onClick={handleUploadClick}
-                disabled={isUploading}
+                disabled={isSaving}
                 className="mt-3 flex items-center gap-2 rounded-lg border border-[#26303D] px-3 py-2 text-sm text-[#F2F3F7]"
               >
                 <Camera size={16} />
-                {isUploading ? "Uploading..." : "Upload photo"}
+                Choose photo
               </button>
 
-              {user?.avatarUrl && (
+              {(user?.avatarUrl || selectedAvatar || shouldDeleteAvatar) && (
                 <button
                   type="button"
                   onClick={handleDeleteAvatar}
-                  className="mt-2 flex items-center gap-2 rounded-lg border border-red-500/30 px-3 py-2 text-sm text-red-400 transition hover:bg-red-500/10"
+                  disabled={isSaving}
+                  className="mt-2 flex items-center gap-2 rounded-lg border border-red-500/30 px-3 py-2 text-sm text-red-400 transition hover:bg-red-500/10 disabled:opacity-50"
                 >
-                  Remove photo
+                  {shouldDeleteAvatar ? "Undo removal" : "Remove photo"}
                 </button>
               )}
             </div>

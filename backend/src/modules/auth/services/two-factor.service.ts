@@ -30,18 +30,12 @@ export class TwoFactorService {
       throw new ConflictException("2FA is already enabled.");
     }
 
-    if (user.twoFactorSecret) {
-      throw new ConflictException(
-        "2FA setup is already pending. Verify it or restart setup.",
-      );
-    }
-
     // It generates a random secret that will be shared between:
     // - Your backend.
     // - The user's authenticator application
     // - The secret is not the six-digit code.
     //    It is the underlying key used to generate those codes.
-    const secret = generateSecret();
+    const secret = user.twoFactorSecret || generateSecret();
 
     // Uniform Resource Identifier) that contains all the configuration details
     // needed to set up Two-Factor Authentication (2FA) in an authenticator app.
@@ -54,13 +48,13 @@ export class TwoFactorService {
     // converts the URI into a QR code represented as a Data URL
     const qrCode = await QRCode.toDataURL(uri);
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        twoFactorSecret: secret,
-        twoFactorEnabled: false,
-      },
-    });
+    // Store the secret only when starting a new setup.
+    if (!user.twoFactorSecret) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { twoFactorSecret: secret },
+      });
+    }
 
     return {
       qrCode,
