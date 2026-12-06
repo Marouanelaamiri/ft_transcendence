@@ -7,7 +7,6 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { UsersModule } from "./modules/users/users.module";
 import { ActivityModule } from "./modules/activity/activity.module";
 import { FriendsModule } from "./modules/friends/friends.module";
-import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { ChatModule } from "./modules/chat/chat.module";
 import { AdminModule } from "./modules/admin/admin.module";
 
@@ -20,7 +19,6 @@ import { AdminModule } from "./modules/admin/admin.module";
     UsersModule,
     ActivityModule,
     FriendsModule,
-    NotificationsModule,
     ChatModule,
     AdminModule,
   ],

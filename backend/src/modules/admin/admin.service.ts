@@ -652,19 +652,13 @@ export class AdminService {
 				where: { email: user.email },
 			});
 
-			// Remove notifications triggered by this user.
-			await tx.notification.deleteMany({
-				where: { actorId: userId },
-			});
-
-			// Permanently delete the user.
-			// Related AuthSession records are deleted by Prisma's database cascade.
-			const result = await tx.user.deleteMany({
-				where: {
-					id: userId,
-					globalRole: GlobalRole.USER,
-				},
-			});
+      // Permanently delete the user.
+      const result = await tx.user.deleteMany({
+        where: {
+          id: userId,
+          globalRole: GlobalRole.USER,
+        },
+      });
 
 			if (result.count !== 1) {
 				throw new ConflictException('User status has changed');
