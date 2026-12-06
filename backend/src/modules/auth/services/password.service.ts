@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   NotFoundException,
@@ -5,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
 import { MailService } from "../../mail/mail.service";
+import { SessionSocketsService } from "../session-socket.service";
 import * as argon2 from "argon2";
 import { createHash, randomBytes } from "crypto";
 
@@ -13,7 +15,9 @@ export class PasswordService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
+    private readonly sessionSockets: SessionSocketsService,
   ) {}
+
   async changePassword(
     userId: string,
     currentSessionId: string,
@@ -42,7 +46,8 @@ export class PasswordService {
       type: argon2.argon2id,
     });
 
-    await this.prisma.$transaction(async (tx) => {
+    // Update the password and revoke other sessions atomically.
+    const revokedSessionIds = await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
         data: { passwordHash: newHash },
@@ -53,7 +58,17 @@ export class PasswordService {
         where: { userId },
       });
 
-      // Revoke all sessions except the current one.
+      // Collect other active sessions before revoking them.
+      const sessions = await tx.authSession.findMany({
+        where: {
+          userId,
+          id: { not: currentSessionId },
+          revokedAt: null,
+        },
+        select: { id: true },
+      });
+
+      // Revoke every other active session, preserving the current one.
       await tx.authSession.updateMany({
         where: {
           userId,
@@ -64,7 +79,14 @@ export class PasswordService {
           revokedAt: new Date(),
         },
       });
+
+      return sessions.map((session) => session.id);
     });
+
+    // Disconnect other sessions only after the transaction commits.
+    for (const sid of revokedSessionIds) {
+      this.sessionSockets.disconnectSession(sid);
+    }
 
     return {
       message:
@@ -84,9 +106,9 @@ export class PasswordService {
     }
 
     const token = randomBytes(32).toString("hex");
-
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
+    // Replace previous reset links with a new single-use token.
     await this.prisma.$transaction(async (tx) => {
       await tx.passwordResetToken.deleteMany({
         where: { userId: user.id },
@@ -132,8 +154,9 @@ export class PasswordService {
       type: argon2.argon2id,
     });
 
-    await this.prisma.$transaction(async (tx) => {
-      // Consume the exact token. Only one request can consume it.
+    // Consume the reset token, update the password and revoke sessions atomically.
+    const revokedSessionIds = await this.prisma.$transaction(async (tx) => {
+      // Only one request can successfully consume this token.
       const { count } = await tx.passwordResetToken.deleteMany({
         where: {
           id: resetToken.id,
@@ -153,12 +176,21 @@ export class PasswordService {
         data: { passwordHash: newHash },
       });
 
-      // Delete every other reset token belonging to this user.
+      // Collect all active sessions before revoking them.
+      const sessions = await tx.authSession.findMany({
+        where: {
+          userId: resetToken.userId,
+          revokedAt: null,
+        },
+        select: { id: true },
+      });
+
+      // Delete all remaining password-reset tokens.
       await tx.passwordResetToken.deleteMany({
         where: { userId: resetToken.userId },
       });
 
-      // Revoke all active sessions.
+      // Revoke every active session.
       await tx.authSession.updateMany({
         where: {
           userId: resetToken.userId,
@@ -166,7 +198,14 @@ export class PasswordService {
         },
         data: { revokedAt: now },
       });
+
+      return sessions.map((session) => session.id);
     });
+
+    // Disconnect all sessions only after the transaction commits.
+    for (const sid of revokedSessionIds) {
+      this.sessionSockets.disconnectSession(sid);
+    }
 
     return {
       message: "Password reset successfully. Please sign in again.",

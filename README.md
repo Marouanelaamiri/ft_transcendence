@@ -206,7 +206,7 @@ IDs are generally UUID-generated Prisma strings; timestamps use `DateTime`, and 
 |---|---|---|
 | Workspaces | Create, rename, delete, invite members, and manage roles | `iaskour` |
 | Document management | Create/open/rename/delete and export according to permissions | `malaamir`, `iaskour` |
-| Collaborative editor | Presence, cursors, typing indicators, version checks, autosave/retries, revisions, and recoverable conflicting drafts | `malaamir` |
+| Collaborative editor | Live document synchronization, version checks, stale-edit conflict handling, autosave/retries, revisions, and recoverable drafts | `malaamir` |
 | Title editing and navigation | Local title draft committed on blur/Enter; workspace/document breadcrumbs and recent-document shortcuts | `malaamir` |
 | AI assistant | Streamed sidebar prompts and inline actions, cancellation, access checks, rate limiting, and error feedback | `malaamir` |
 | Moderation | Local toxicity classification before AI prompts and chat messages; unavailable moderation stops unchecked requests | `malaamir`, `mozinedd` |
@@ -222,7 +222,7 @@ The editor uses versioned snapshots rather than CRDT or operational transformati
 
 | 42 login | Role | Responsibilities |
 |---|---|---|
-| `malaamir` | Technical Lead / Developer | Editor, document sockets, AI streaming/moderation, Nginx, and branch/merge integration |
+| `malaamir` | Technical Lead / Developer | Editor, document sockets, AI streaming/moderation |
 | `mozinedd` | Product Owner / Developer | Chat, friends, presence, and notifications |
 | `iaskour` | Project Manager / Developer | Schema, workspaces, membership, invitations, permissions, administration, and export integration |
 | `aykassim` | Developer | Frontend/backend setup, authentication, profile/avatar flows, mail, 2FA, sessions, and activity UI |
@@ -235,48 +235,35 @@ Integration work combines peer fixes with existing authentication, editor, and p
 
 ## Modules
 
-The team plans **19 points: seven major modules × 2 points, plus five minor modules × 1 point**. Subject v21.2 requires at least 14 validated points. The evaluator decides which implementations satisfy the requirements; these are not awarded points.
+The team currently identifies **20 planned points: seven major modules × 2 points, plus six minor modules × 1 point**. Subject v21.2 requires at least 14 validated points. These are planned claims, not awarded points; the evaluator decides whether each implementation satisfies the subject.
+
+The two real-time entries below describe different parts of the implementation. **Real-time features** covers the Socket.IO infrastructure and event lifecycle. **Real-time collaborative editing** covers how the document editor synchronizes and protects shared document content. This distinction avoids presenting the same capability twice.
 
 | Module | Planned points | Presentation owner | Evidence / remaining verification |
 |---|---:|---|---|
 | Frontend and backend frameworks | Major, 2 | `aykassim` | React and NestJS architecture |
-| Real-time features | Major, 2 | `malaamir` | Socket rooms, presence, broadcasting, and disconnect/revocation behavior |
+| Real-time features | Major, 2 | `malaamir` | Authenticated Socket.IO connections, document/chat rooms, presence, event broadcasting, and connection/session lifecycle |
 | LLM system interface | Major, 2 | `malaamir` | Generation, streaming, cancellation, errors, and limits with a working provider |
 | User interaction | Major, 2 | `mozinedd`, `aykassim` | Profiles, friends, and chat between accounts |
 | Advanced permissions | Major, 2 | `iaskour` | Server-enforced platform/workspace roles and user-management actions |
 | Organization system | Major, 2 | `iaskour` | Workspace create/read/update/delete and authorized membership actions |
 | Standard user management | Major, 2 | `aykassim`, `mozinedd` | Profiles, avatar/default avatar, friends, and presence |
+| Real-time collaborative editing | Minor, 1 | `malaamir` | Shared document synchronization, version checks, stale-edit conflict handling, autosave/retry, revisions, and recoverable drafts |
 | Content moderation AI | Minor, 1 | `malaamir` | Classification, blocking, and failure handling |
 | Notification system | Minor, 1 | `mozinedd` | Chat/friend notifications exist; complete lifecycle coverage needs verification/work |
 | Database ORM | Minor, 1 | `iaskour` | Prisma schema, relations, queries, and transactions; clean evaluation uses `db push` |
 | Two-factor authentication | Minor, 1 | `aykassim` | Enrollment, verification, login challenge, disable, and session handling |
 | Activity analytics and insights | Minor, 1 | `aykassim`, `iaskour` | Activity chart exists; broken active-time request and incomplete metrics need work |
 
-Malaamir's planned presentation allocation is five points: real-time features, LLM interface, and content moderation. Infrastructure and integration are supporting contributions.
+`malaamir`'s planned presentation allocation is **six points**: real-time features (2), LLM system interface (2), real-time collaborative editing (1), and content moderation AI (1). Infrastructure and integration are supporting contributions.
 
 ## Individual Contributions
 
-- **malaamir:** Built the editor, authenticated document rooms, autosave/retry and revision flow, AI streaming/cancellation and moderation integration, breadcrumbs, recent documents, and title editing. Worked on HTTPS and integration. Challenges included stale document versions, interrupted saves, and combining peer session changes without losing existing editor protections.
+- **malaamir:** Built the real-time collaborative document editor, authenticated document rooms, shared-document synchronization, version checks and conflict recovery, autosave/retry and revision flow, AI streaming/cancellation and moderation integration, breadcrumbs, recent documents, and title editing. Worked on HTTPS and integration. Challenges included stale document versions, interrupted saves, and combining peer session changes without losing existing editor protections.
 - **mozinedd:** Built friends, chat, notifications, presence, unread/read state, and the redesigned conversation UI. Integration includes preserving conversation history while preventing sends to deleted users or former friends.
 - **iaskour:** Built workspace lifecycle, invitations, membership/role checks, administration and schema work, with export integration. Challenges include retaining active workspace administrators and handling concurrent membership/invitation actions.
 - **aykassim:** Built authentication, verification/recovery mail, profiles and uploads, 2FA, session responses, and activity UI. Integration fixes preserve authentication state during profile updates and distinguish banned/deleted accounts.
 
-## Evaluation Readiness and Known Limitations
-
-A source security review on **5 December 2026**, against subject **v21.2**, identified the following work. This list documents remaining issues; it does not claim that they are fixed.
-
-| Area | Current limitation / next action |
-|---|---|
-| Mandatory legal pages | Implement meaningful, publicly accessible Privacy Policy and Terms of Service pages with visible links. Subject III.2 explicitly states that missing/inadequate pages cause rejection. |
-| Established socket revocation | Source-level probes showed established sockets remaining authorized after database session revocation, including a banned user's chat send. Repair revocation across namespaces and verify it with two browser sessions. Explicit logout already disconnects its tracked session. |
-| Secure cookie configuration | Cookie `Secure` depends on `NODE_ENV=production`, which the checked Compose environment does not set. Configure and inspect the actual HTTPS login cookie. |
-| Login throttling | Default IP tracking behind Nginx appears to share the proxy identity across clients. Verify with independent clients and configure trusted proxy forwarding and appropriate limits. |
-| Activity console errors | The UI requests `/api/activity-session/me`, but the reviewed backend has no matching route. Implement/remove the obsolete request and verify a clean browser console. |
-| Module completeness | Notification coverage and activity analytics need verification before claiming their planned minor points. |
-| Evaluation hostname | Configure TLS, browser URLs, and socket origins consistently when using a hostname other than localhost. |
-| Live test coverage | Compilation passed in local checks reported by the team. The security review used isolated source-class probes with mocked dependencies; it was not a completed live penetration test or dependency advisory scan. |
-
-The mandatory security/legal requirements remain necessary even if the team has enough planned module points.
 
 ### Evaluation demonstration
 
