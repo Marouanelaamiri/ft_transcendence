@@ -7,7 +7,6 @@ import {
 } from "react";
 
 import { API_BASE_URL } from "../features/workspace/config/api";
-import { apiFetch } from "../components/lib/apiFetch";
 
 type User = {
   id: string;

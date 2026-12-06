@@ -376,6 +376,16 @@ export class FriendsService {
       },
       select: {
         receiverId: true,
+        receiver: {
+          select: {
+            id: true,
+            name: true,
+            avatarUrl: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
       },
     });
   }

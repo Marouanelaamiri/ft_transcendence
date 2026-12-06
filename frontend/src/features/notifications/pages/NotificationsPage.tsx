@@ -36,6 +36,13 @@ function getNotificationText(type: string) {
 	}
 }
 
+function getAvatarSrc(avatarUrl: string) {
+	if (avatarUrl.startsWith('/') || /^https?:\/\//i.test(avatarUrl)) {
+		return avatarUrl;
+	}
+
+	return `${API_BASE_URL}/uploads/avatars/${encodeURIComponent(avatarUrl)}`;
+}
 // Notification icon and color
 function getNotificationStyle(type: string) {
 	switch (type) {
@@ -109,6 +116,8 @@ function formatNotificationDate(date: string) {
 function getNotificationDestination(notification: Notification) {
 	switch (notification.type) {
 		case 'FRIEND_REQUEST_RECEIVED':
+			return '/friends?tab=requests';
+
 		case 'FRIEND_REQUEST_ACCEPTED':
 			return '/friends';
 
@@ -217,45 +226,43 @@ export default function NotificationsPage() {
           ${isUnread ? 'bg-[#211D35] hover:bg-[#2B2542]' : 'hover:bg-[#1E2733]'}
         `}
 			>
+
 				{/* Avatar */}
-				<div className="relative h-14 w-14 shrink-0 sm:h-16 sm:w-16">
-					<div
-						className="
-            flex h-full w-full
-            items-center justify-center
-            overflow-hidden rounded-full
-            bg-[#382765]
-            text-lg font-semibold text-[#C4AEFF]
-          "
-					>
+				<div className="relative h-12 w-12 shrink-0">
+					<div className="
+    relative flex h-full w-full
+    items-center justify-center
+    overflow-hidden rounded-full
+    bg-[#2A3140]
+    text-sm font-semibold text-[#F2F3F7]
+  ">
+						{name.charAt(0).toUpperCase() || "?"}
+
 						<img
 							src={
 								actor?.avatarUrl
-									? `${API_BASE_URL}/uploads/avatars/${encodeURIComponent(actor.avatarUrl)}`
+									? getAvatarSrc(actor.avatarUrl)
 									: defaultAvatar
 							}
 							alt=""
-							onError={(e) => {
-								const img = e.currentTarget;
-								if (img.getAttribute('src') !== defaultAvatar) {
-									img.src = defaultAvatar;
-								}
+							className="absolute inset-0 h-full w-full object-cover"
+							onError={(event) => {
+								event.currentTarget.style.display = "none";
 							}}
-							className="h-full w-full object-cover"
 						/>
 					</div>
 
 					{/* Notification Type Icon */}
 					<div
 						className={`
-              absolute -bottom-0.5 -right-0.5
-              flex h-7 w-7
-              items-center justify-center
-              rounded-full
-              border-[3px] border-[#151C26]
-              text-white
-              ${color}
-            `}
+      absolute -bottom-0.5 -right-0.5
+      flex h-7 w-7
+      items-center justify-center
+      rounded-full
+      border-[3px] border-[#151C26]
+      text-white
+      ${color}
+    `}
 					>
 						<Icon size={14} strokeWidth={2.5} />
 					</div>
@@ -300,7 +307,7 @@ export default function NotificationsPage() {
 						</>
 					) : null}
 				</div>
-			</button>
+			</button >
 		);
 	}
 
@@ -313,12 +320,13 @@ export default function NotificationsPage() {
 		>
 			{/* Main Notifications Container */}
 			<section
+				aria-label="Notifications feed"
 				className="
         overflow-hidden rounded-2xl
         bg-[#151C26]
         px-3 py-5
         sm:px-6 sm:py-6
-      "
+    "
 			>
 				{/* Page Header */}
 				<header
