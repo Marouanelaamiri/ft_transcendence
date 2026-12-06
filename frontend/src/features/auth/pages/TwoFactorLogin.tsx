@@ -103,8 +103,8 @@ export default function TwoFactorLogin() {
         {isLoading ? "Verifying..." : "Verify and sign in"}
       </Button>
 
-      <p className="mt-8 text-center text-sm text-[#ABB7C9]">
-        Having trouble?{" "}
+      <p className="mt-8 text-center text-sm flex justify-around text-[#ABB7C9]">
+        Having trouble?
         <Link
           to="/login"
           replace

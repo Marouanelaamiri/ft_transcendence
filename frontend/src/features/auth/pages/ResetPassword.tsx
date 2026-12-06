@@ -175,7 +175,7 @@ export default function ResetPassword() {
         {isLoading ? "Resetting password..." : "Reset password"}
       </Button>
 
-      <p className="mt-8 text-center text-sm text-[#ABB7C9]">
+      <p className="mt-8 text-center text-sm flex justify-around text-[#ABB7C9]">
         Remember your password?{" "}
         <Link
           to="/login"

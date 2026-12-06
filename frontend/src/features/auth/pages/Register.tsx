@@ -225,8 +225,8 @@ export default function Register() {
       </Button>
 
       {/* Login link */}
-      <p className="mt-8 text-center text-sm text-[#ABB7C9]">
-        Already have an account?{" "}
+      <p className="mt-8 text-center text-sm flex justify-around text-[#ABB7C9]">
+        Already have an account?
         <Link
           to="/login"
           className="font-semibold text-[#B99DFF] transition hover:text-[#A88AFF] hover:underline"

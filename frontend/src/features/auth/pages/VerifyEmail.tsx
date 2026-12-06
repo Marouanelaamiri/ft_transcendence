@@ -93,8 +93,8 @@ export default function VerifyEmail() {
         {isLoading ? "Verifying email..." : "Verify email"}
       </Button>
 
-      <p className="mt-8 text-center text-sm text-[#ABB7C9]">
-        Already verified?{" "}
+      <p className="mt-8 text-center text-sm flex justify-around text-[#ABB7C9]">
+        Already verified?
         <Link
           to="/login"
           className="font-semibold text-[#B99DFF] transition hover:text-[#A88AFF] hover:underline"

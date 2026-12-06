@@ -149,7 +149,7 @@ export default function VerifyEmailPending() {
       )}
 
       {/* Back to login */}
-      <p className="mt-8 flex justify-center gap-2 text-sm text-[#ABB7C9]">
+      <p className="mt-8 text-center text-sm flex justify-around text-[#ABB7C9]">
         Already verified?
         <Link
           to="/login"
