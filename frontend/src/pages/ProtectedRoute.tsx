@@ -8,7 +8,7 @@ type ProtectedRouteProps = {
 export default function ProtectedRoute({
   requiredSuperAdmin = false,
 }: ProtectedRouteProps) {
-  const {  user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
