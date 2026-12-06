@@ -23,11 +23,12 @@ export default function Login() {
 
   const requestedPath = searchParams.get("next");
 
-  const destination =
-    requestedPath &&
-    /^\/workspace\/invitations\/[0-9a-f-]{36}\/accept$/i.test(requestedPath)
-      ? requestedPath
-      : "/workspace";
+   let destination = "/workspace";
+
+   if (requestedPath && requestedPath.startsWith("/workspace/invitations") &&
+  requestedPath.endsWith("/accept") &&  requestedPath.split('/').length === 5){
+     destination = requestedPath;
+  }
   /// [END]  iaskour code
 
   ///[START]  iaskour code : i added useEffect to redirect the user to the requested path after login

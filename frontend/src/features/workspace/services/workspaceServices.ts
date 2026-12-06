@@ -147,8 +147,8 @@ export async function getInvitationPreview(
 export async function checkInvitationEligibility(
   token: string,
 ): Promise<boolean> {
-	const response = await apiFetch(
-	    `${API_BASE_URL}/workspace/invitations/${token}/eligibility`,
+  const response = await apiFetch(
+    `${API_BASE_URL}/workspace/invitations/${token}/eligibility`,
     {
       credentials: "include",
     }

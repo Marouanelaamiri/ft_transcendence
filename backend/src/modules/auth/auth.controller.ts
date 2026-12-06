@@ -6,11 +6,11 @@ import {
 	Post,
 	UseGuards,
 	Get,
-	Res,
 	Req,
+	Res,
 } from "@nestjs/common";
 
-import { AuthService } from "./auth.service";
+import { AuthService } from "./services/auth.service";
 
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
@@ -25,22 +25,26 @@ import { SkipThrottle, Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { CurrentUser } from "src/common/decorators/current-user.decorator";
 import { VerifyEmailDto } from "./dto/verifyEmail.dto";
 
-import type { Response, Request } from "express";
+import type { CookieOptions, Response, Request } from "express";
 
 @Controller("auth")
 @UseGuards(ThrottlerGuard)
 export class AuthController {
 	constructor(private readonly authService: AuthService) { }
-
-	private clearAuthCookie(res: Response) {
-		res.clearCookie("access_token", {
-			httpOnly: true, // JavaScript cannot read the JWT through document.cookie
-			secure: process.env.NODE_ENV === "production", //HTTPS in production; works on local HTTP
-			sameSite: "lax", //Provides some protection against cross-site cookie requests.
-			path: "/", // Makes the cookie available across the site's paths.
-		});
+	// Keep cookie settings consistent when creating and clearing the JWT cookie.
+	private authCookieOptions(): CookieOptions {
+		return {
+			httpOnly: true,
+			secure: process.env.NODE_ENV === "production",
+			sameSite: "lax",
+			path: "/",
+		};
 	}
 
+	// Remove the authentication cookie from the browser.
+	private clearAuthCookie(res: Response): void {
+		res.clearCookie("access_token", this.authCookieOptions());
+	}
 	@Throttle({ default: { limit: 5, ttl: 60000 } })
 	@Post("register")
 	@HttpCode(HttpStatus.CREATED)
@@ -57,22 +61,18 @@ export class AuthController {
 	) {
 		const { access_token, user } = await this.authService.login(dto);
 
-		res.cookie("access_token", access_token, {
-			httpOnly: true, // JavaScript cannot read the JWT through document.cookie
-			secure: process.env.NODE_ENV === "production", //HTTPS in production; works on local HTTP
-			sameSite: "lax", //Provides some protection against cross-site cookie requests.
-			path: "/", // Makes the cookie available across the site's paths.
-		});
+		res.cookie(
+			"access_token",
+			access_token,
+			this.authCookieOptions(),
+		);
 
 		return { user };
 	}
 
 	@Post("logout")
 	@HttpCode(HttpStatus.OK)
-	async logout(
-		@Req() req: Request,
-		@Res({ passthrough: true }) res: Response,
-	) {
+	async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
 		try {
 			await this.authService.revokeLoginSession(req.cookies?.access_token);
 		} finally {
@@ -116,9 +116,14 @@ export class AuthController {
 		@Body() dto: VerifyTwoFactorDto,
 		@Res({ passthrough: true }) res: Response,
 	) {
-		const result = await this.authService.disableTwoFactor(userId, dto.code);
+		const result = await this.authService.disableTwoFactor(
+			userId,
+			dto.code,
+		);
 
+		// The service revokes all sessions, so remove the current browser cookie.
 		this.clearAuthCookie(res);
+
 		return result;
 	}
 
@@ -126,18 +131,17 @@ export class AuthController {
 	@Throttle({ default: { limit: 5, ttl: 60000 } })
 	@Post("change-password")
 	@HttpCode(HttpStatus.OK)
-	async changePassword(
+	changePassword(
 		@CurrentUser("userId") userId: string,
+		@CurrentUser("sid") currentSessionId: string,
 		@Body() dto: ChangePasswordDto,
-		@Res({ passthrough: true }) res: Response,
 	) {
-		const result = await this.authService.changePassword(
+		return this.authService.changePassword(
 			userId,
+			currentSessionId,
 			dto.currentPassword,
 			dto.newPassword,
 		);
-		this.clearAuthCookie(res);
-		return result;
 	}
 
 	@Throttle({ default: { limit: 3, ttl: 60000 } })
@@ -158,7 +162,10 @@ export class AuthController {
 			dto.token,
 			dto.newPassword,
 		);
+
+		// Password reset revokes all active sessions.
 		this.clearAuthCookie(res);
+
 		return result;
 	}
 
