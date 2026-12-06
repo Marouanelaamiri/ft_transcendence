@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import defaultAvatar from '../../../assets/default-avatar.png';
+
 
 import {
   Bell,
@@ -10,15 +13,15 @@ import {
   RefreshCw,
   LoaderCircle,
   WifiOff,
-} from 'lucide-react';
+} from "lucide-react";
 
-import { useNotifications } from '../context/NotificationsContext';
+import { useNotifications } from "../context/NotificationsContext";
 
-import type { Notification } from '../services/notificationsService';
+import type { Notification } from "../services/notificationsService";
 
-import { API_BASE_URL } from '../../workspace/config/api';
+import { API_BASE_URL } from "../../workspace/config/api";
 
-type NotificationFilter = 'all' | 'unread';
+type NotificationFilter = "all" | "unread";
 
 // Workspace button style
 
@@ -35,31 +38,22 @@ const secondaryButton = `
   disabled:cursor-not-allowed disabled:opacity-50
 `;
 
-// Avatar URL
-
-function getAvatarSrc(avatarUrl: string) {
-  if (avatarUrl.startsWith('/') || /^https?:\/\//i.test(avatarUrl)) {
-    return avatarUrl;
-  }
-
-  return `${API_BASE_URL}/uploads/avatars/${encodeURIComponent(avatarUrl)}`;
-}
 
 // Notification description
 
 function getNotificationText(type: string) {
   switch (type) {
-    case 'FRIEND_REQUEST_RECEIVED':
-      return 'sent you a friend request.';
+    case "FRIEND_REQUEST_RECEIVED":
+      return "sent you a friend request.";
 
-    case 'FRIEND_REQUEST_ACCEPTED':
-      return 'accepted your friend request.';
+    case "FRIEND_REQUEST_ACCEPTED":
+      return "accepted your friend request.";
 
-    case 'CHAT_MESSAGE_RECEIVED':
-      return 'sent you a message.';
+    case "CHAT_MESSAGE_RECEIVED":
+      return "sent you a message.";
 
     default:
-      return 'sent you a notification.';
+      return "sent you a notification.";
   }
 }
 
@@ -67,28 +61,28 @@ function getNotificationText(type: string) {
 
 function getNotificationStyle(type: string) {
   switch (type) {
-    case 'FRIEND_REQUEST_RECEIVED':
+    case "FRIEND_REQUEST_RECEIVED":
       return {
         Icon: UserPlus,
-        color: 'text-[#A88AFF]',
+        color: "text-[#A88AFF]",
       };
 
-    case 'FRIEND_REQUEST_ACCEPTED':
+    case "FRIEND_REQUEST_ACCEPTED":
       return {
         Icon: UserRoundCheck,
-        color: 'text-[#8CDDB5]',
+        color: "text-[#8CDDB5]",
       };
 
-    case 'CHAT_MESSAGE_RECEIVED':
+    case "CHAT_MESSAGE_RECEIVED":
       return {
         Icon: MessageCircle,
-        color: 'text-[#A88AFF]',
+        color: "text-[#A88AFF]",
       };
 
     default:
       return {
         Icon: Bell,
-        color: 'text-[#ABB7C9]',
+        color: "text-[#ABB7C9]",
       };
   }
 }
@@ -113,25 +107,25 @@ function formatNotificationDate(date: string) {
   const days = Math.floor(hours / 24);
 
   if (minutes < 1) {
-    return 'Just now';
+    return "Just now";
   }
 
   if (minutes < 60) {
-    return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+    return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
   }
 
   if (hours < 24) {
-    return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
   }
 
   if (days < 7) {
-    return `${days} day${days === 1 ? '' : 's'} ago`;
+    return `${days} day${days === 1 ? "" : "s"} ago`;
   }
 
   return createdAt.toLocaleDateString([], {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   });
 }
 
@@ -139,16 +133,16 @@ function formatNotificationDate(date: string) {
 
 function getNotificationDestination(notification: Notification) {
   switch (notification.type) {
-    case 'FRIEND_REQUEST_RECEIVED':
-      return '/friends?tab=requests';
+    case "FRIEND_REQUEST_RECEIVED":
+      return "/friends?tab=requests";
 
-    case 'FRIEND_REQUEST_ACCEPTED':
-      return '/friends';
+    case "FRIEND_REQUEST_ACCEPTED":
+      return "/friends";
 
-    case 'CHAT_MESSAGE_RECEIVED':
+    case "CHAT_MESSAGE_RECEIVED":
       return notification.referenceId
         ? `/messages/${encodeURIComponent(notification.referenceId)}`
-        : '/messages';
+        : "/messages";
 
     default:
       return null;
@@ -170,7 +164,7 @@ export default function NotificationsPage() {
     markAllRead,
   } = useNotifications();
 
-  const [filter, setFilter] = useState<NotificationFilter>('all');
+  const [filter, setFilter] = useState<NotificationFilter>("all");
 
   // Refresh without marking all as read
 
@@ -189,7 +183,7 @@ export default function NotificationsPage() {
   // All / Unread filter
 
   const visibleNotifications =
-    filter === 'unread'
+    filter === "unread"
       ? sortedNotifications.filter((notification) => !notification.isRead)
       : sortedNotifications;
 
@@ -228,7 +222,7 @@ export default function NotificationsPage() {
 
     const actor = notification.actor;
 
-    const name = actor?.name ?? 'Someone';
+    const name = actor?.name ?? "Someone";
 
     const isUnread = !notification.isRead;
 
@@ -259,8 +253,8 @@ export default function NotificationsPage() {
 
           ${
             isUnread
-              ? 'bg-[#1D2334] hover:bg-[#252C40]'
-              : 'bg-[#151C24] hover:bg-[#202936]'
+              ? "bg-[#1D2334] hover:bg-[#252C40]"
+              : "bg-[#151C24] hover:bg-[#202936]"
           }
         `}
       >
@@ -277,18 +271,23 @@ export default function NotificationsPage() {
             text-[#F2F3F7]
           "
         >
-          {name.charAt(0).toUpperCase() || '?'}
 
-          {actor?.avatarUrl && (
             <img
-              src={getAvatarSrc(actor.avatarUrl)}
+            /// [start] iaskour handle  image url
+              src={
+                actor?.avatarUrl
+                  ? `${API_BASE_URL}/uploads/avatars/${actor.avatarUrl}`
+                  : defaultAvatar
+              }
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
               onError={(event) => {
-                event.currentTarget.style.display = 'none';
+                event.currentTarget.style.display = "none";
               }}
+
+              /// [end]
             />
-          )}
+          
         </div>
 
         {/* Notification content */}
@@ -299,7 +298,7 @@ export default function NotificationsPage() {
               text-[13px] leading-relaxed
               [overflow-wrap:anywhere]
 
-              ${isUnread ? 'text-[#F2F3F7]' : 'text-[#C8D1E1]'}
+              ${isUnread ? "text-[#F2F3F7]" : "text-[#C8D1E1]"}
             `}
           >
             <span
@@ -308,7 +307,7 @@ export default function NotificationsPage() {
               "
             >
               {name}
-            </span>{' '}
+            </span>{" "}
             {getNotificationText(notification.type)}
           </p>
 
@@ -327,7 +326,7 @@ export default function NotificationsPage() {
               className={`
                 text-xs
 
-                ${isUnread ? 'font-medium text-[#C6B2FF]' : 'text-[#ABB7C9]'}
+                ${isUnread ? "font-medium text-[#C6B2FF]" : "text-[#ABB7C9]"}
               `}
             >
               {formatNotificationDate(notification.createdAt)}
@@ -403,7 +402,7 @@ export default function NotificationsPage() {
               size-10 shrink-0 !px-0
             `}
           >
-            <RefreshCw size={17} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={17} className={loading ? "animate-spin" : ""} />
           </button>
 
           {/* Mark all as read */}
@@ -414,7 +413,7 @@ export default function NotificationsPage() {
             onClick={() => void markAllRead()}
             className={secondaryButton}
           >
-            {processingId === 'all' ? (
+            {processingId === "all" ? (
               <LoaderCircle size={17} className="animate-spin" />
             ) : (
               <CheckCheck size={17} />
@@ -429,8 +428,8 @@ export default function NotificationsPage() {
       <div className="mb-5 flex items-center gap-2">
         <button
           type="button"
-          aria-pressed={filter === 'all'}
-          onClick={() => setFilter('all')}
+          aria-pressed={filter === "all"}
+          onClick={() => setFilter("all")}
           className={`
             rounded-[7px] border
             px-4 py-2
@@ -442,9 +441,9 @@ export default function NotificationsPage() {
             focus-visible:outline-[#A88AFF]
 
             ${
-              filter === 'all'
-                ? 'border-[#55418C] bg-[#30265C] text-[#D9C9FF]'
-                : 'border-[#354151] bg-[#192029] text-[#ABB7C9] hover:bg-[#202936]'
+              filter === "all"
+                ? "border-[#55418C] bg-[#30265C] text-[#D9C9FF]"
+                : "border-[#354151] bg-[#192029] text-[#ABB7C9] hover:bg-[#202936]"
             }
           `}
         >
@@ -453,8 +452,8 @@ export default function NotificationsPage() {
 
         <button
           type="button"
-          aria-pressed={filter === 'unread'}
-          onClick={() => setFilter('unread')}
+          aria-pressed={filter === "unread"}
+          onClick={() => setFilter("unread")}
           className={`
             inline-flex items-center gap-2
             rounded-[7px] border
@@ -467,9 +466,9 @@ export default function NotificationsPage() {
             focus-visible:outline-[#A88AFF]
 
             ${
-              filter === 'unread'
-                ? 'border-[#55418C] bg-[#30265C] text-[#D9C9FF]'
-                : 'border-[#354151] bg-[#192029] text-[#ABB7C9] hover:bg-[#202936]'
+              filter === "unread"
+                ? "border-[#55418C] bg-[#30265C] text-[#D9C9FF]"
+                : "border-[#354151] bg-[#192029] text-[#ABB7C9] hover:bg-[#202936]"
             }
           `}
         >
@@ -484,7 +483,7 @@ export default function NotificationsPage() {
                 text-[#D9C9FF]
               "
             >
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
         </button>
@@ -584,8 +583,8 @@ export default function NotificationsPage() {
             </div>
 
             <h2 className="text-lg font-semibold">
-              {filter === 'unread' && unreadCount > 0
-                ? 'No recent unread notifications'
+              {filter === "unread" && unreadCount > 0
+                ? "No recent unread notifications"
                 : "You're all caught up!"}
             </h2>
 
@@ -595,17 +594,17 @@ export default function NotificationsPage() {
                   leading-relaxed text-[#ABB7C9]
                 "
             >
-              {filter === 'unread'
+              {filter === "unread"
                 ? unreadCount > 0
-                  ? 'Older unread notifications are outside the recent list.'
-                  : 'You have no unread notifications.'
-                : 'Your notifications will appear here when something new happens.'}
+                  ? "Older unread notifications are outside the recent list."
+                  : "You have no unread notifications."
+                : "Your notifications will appear here when something new happens."}
             </p>
 
-            {filter === 'unread' && (
+            {filter === "unread" && (
               <button
                 type="button"
-                onClick={() => setFilter('all')}
+                onClick={() => setFilter("all")}
                 className={`${secondaryButton} mt-2`}
               >
                 View all notifications
@@ -641,7 +640,7 @@ export default function NotificationsPage() {
           <section
             aria-labelledby="earlier-heading"
             className={
-              todayNotifications.length > 0 ? 'border-t border-[#354151]' : ''
+              todayNotifications.length > 0 ? "border-t border-[#354151]" : ""
             }
           >
             <h2
@@ -666,8 +665,8 @@ export default function NotificationsPage() {
 
       {!loading && (
         <p className="mt-4 text-[13px] text-[#ABB7C9]">
-          {visibleNotifications.length}{' '}
-          {visibleNotifications.length === 1 ? 'notification' : 'notifications'}
+          {visibleNotifications.length}{" "}
+          {visibleNotifications.length === 1 ? "notification" : "notifications"}
         </p>
       )}
     </div>
