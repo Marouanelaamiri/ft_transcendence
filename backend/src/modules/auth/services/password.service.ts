@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
 import { MailService } from "../../mail/mail.service";
-import { SessionSocketsService } from "../session-socket.service";
+import { SessionSocketsService } from "../../documents/session-socket.service";
 import * as argon2 from "argon2";
 import { createHash, randomBytes } from "crypto";
 

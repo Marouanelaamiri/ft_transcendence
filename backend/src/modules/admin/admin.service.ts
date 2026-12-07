@@ -16,6 +16,7 @@ import {
   WorkspaceStatus,
 } from "@prisma/client";
 import { DocumentGateway } from "../documents/document.gateway";
+import { SessionSocketsService } from "../documents/session-socket.service";
 import { PrismaService } from "prisma/prisma.service";
 import { unlink } from "node:fs/promises";
 import { join } from "node:path";
@@ -25,6 +26,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly documentGateway: DocumentGateway,
+    private readonly sessionSockets: SessionSocketsService,
   ) {}
 
   async getUsers() {
@@ -78,7 +80,7 @@ export class AdminService {
       throw new BadRequestException("Ban reason is required");
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const revokedSessions = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.findUnique({
         where: {
           id: userId,
@@ -120,17 +122,17 @@ export class AdminService {
         throw new ConflictException("User status has changed");
       }
 
-      // aykassim : revoke all sessionId for the baneduser
+      const activeSessions = { userId, revokedAt: null };
+      const sessions = await tx.authSession.findMany({
+        where: activeSessions,
+        select: { id: true },
+      });
       await tx.authSession.updateMany({
-        where: {
-          userId,
-          revokedAt: null,
-        },
+        where: activeSessions,
         data: {
           revokedAt: new Date(),
         },
       });
-      // ///
 
       await tx.adminAuditLog.create({
         data: {
@@ -143,10 +145,13 @@ export class AdminService {
         },
       });
 
-      return {
-        message: "User banned successfully",
-      };
+      return sessions;
     });
+
+    for (const session of revokedSessions) {
+      this.sessionSockets.disconnectSession(session.id);
+    }
+    return { message: "User banned successfully" };
   }
 
   async unBanUser(actorId: string, userId: string) {
