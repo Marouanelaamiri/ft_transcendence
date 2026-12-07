@@ -12,7 +12,6 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
   const { authFailure, isLoading, loginSuccess, startAuth, isAuthenticated } =
@@ -24,11 +23,15 @@ export default function Login() {
 
   const requestedPath = searchParams.get("next");
 
-   let destination = "/workspace";
+  let destination = "/workspace";
 
-   if (requestedPath && requestedPath.startsWith("/workspace/invitations") &&
-  requestedPath.endsWith("/accept") &&  requestedPath.split('/').length === 5){
-     destination = requestedPath;
+  if (
+    requestedPath &&
+    requestedPath.startsWith("/workspace/invitations") &&
+    requestedPath.endsWith("/accept") &&
+    requestedPath.split("/").length === 5
+  ) {
+    destination = requestedPath;
   }
   /// [END]  iaskour code
 
@@ -44,7 +47,6 @@ export default function Login() {
     e.preventDefault();
 
     setError("");
-    setSuccess("");
 
     if (!email.trim() || !password) {
       setError("Please fill in all fields.");
@@ -86,12 +88,6 @@ export default function Login() {
             replace: true,
             state: { email: email.trim() },
           });
-          return;
-        }
-
-        if (err.message === "ACCOUNT_NOT_FOUND") {
-          setError("Account not found. Please create an account first.");
-
           return;
         }
 
@@ -177,15 +173,6 @@ export default function Login() {
           className="mb-4 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400"
         >
           {error}
-        </p>
-      )}
-
-      {success && (
-        <p
-          role="status"
-          className="mb-4 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-400"
-        >
-          {success}
         </p>
       )}
 

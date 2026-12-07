@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-
 import { SendHorizontal, LoaderCircle, ShieldAlert } from 'lucide-react';
 
 interface MessageInputProps {
@@ -17,7 +16,7 @@ export default function MessageInput({ onSend }: MessageInputProps) {
 
   const warningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Restore input focus after sending
+  // restore input focus after sending
   useEffect(() => {
     if (!sending && shouldFocusRef.current) {
       shouldFocusRef.current = false;
@@ -25,7 +24,7 @@ export default function MessageInput({ onSend }: MessageInputProps) {
     }
   }, [sending]);
 
-  // Cleanup warning timer
+  // cleanup warning timer
   useEffect(() => {
     return () => {
       if (warningTimerRef.current !== null) {
@@ -34,7 +33,7 @@ export default function MessageInput({ onSend }: MessageInputProps) {
     };
   }, []);
 
-  // Display toxic message warning for 3 seconds
+  //toxic message warning for 3 seconds
   function showToxicWarning() {
     if (warningTimerRef.current !== null) {
       clearTimeout(warningTimerRef.current);
@@ -78,7 +77,7 @@ export default function MessageInput({ onSend }: MessageInputProps) {
 
   return (
     <form onSubmit={handleSubmit}>
-      {/* Toxic Message Warning */}
+      {/* toxic message warning */}
 
       {toxicWarning && (
         <div
@@ -104,7 +103,7 @@ export default function MessageInput({ onSend }: MessageInputProps) {
         </div>
       )}
 
-      {/* Message Input */}
+      {/* message input */}
 
       <div className="flex items-center gap-3">
         <div
@@ -135,7 +134,7 @@ export default function MessageInput({ onSend }: MessageInputProps) {
           />
         </div>
 
-        {/* Send Button */}
+        {/* Send button */}
 
         <button
           type="submit"
@@ -163,7 +162,7 @@ export default function MessageInput({ onSend }: MessageInputProps) {
         </button>
       </div>
 
-      {/* Input Footer */}
+      {/* input footer */}
 
       <div className="mt-2 flex items-center justify-between gap-3 px-1">
         {error ? (
