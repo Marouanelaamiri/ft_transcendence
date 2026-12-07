@@ -7,12 +7,18 @@
 DocFlow is a collaborative writing platform. Teams organize documents into workspaces, assign access roles, and write together through a live editor. An AI assistant can generate, summarize, rewrite, or translate text with streamed responses and content moderation.
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 The application also includes account verification, optional authenticator-based two-factor authentication, profiles and avatars, friends, private chat, presence, notifications, and administration tools.
 
 This README describes the integrated submission branch. Module points are planned claims, not a statement that evaluation or security validation is complete. See **Evaluation readiness and known limitations** before the defense.
 =======
 The application includes workspace invitations and member roles, live document editing and presence, autosave and revision storage, and account settings with email verification and optional two-factor authentication. The repository also contains chat and friends features. The status of features that are still being integrated or tested is listed below.
 >>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+The application also includes account verification, optional authenticator-based two-factor authentication, profiles and avatars, friends, private chat, presence, notifications, and administration tools.
+
+This README describes the integrated submission branch. Module points are planned claims, not a statement that evaluation or security validation is complete. See **Evaluation readiness and known limitations** before the defense.
+>>>>>>> origin/aykassim
 
 ## Instructions
 
@@ -226,11 +232,15 @@ The editor uses versioned snapshots rather than CRDT or operational transformati
 
 | 42 login | Role | Responsibilities |
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> origin/aykassim
 |---|---|---|
 | `malaamir` | Technical Lead / Developer | Editor, document sockets, AI streaming/moderation |
 | `mozinedd` | Product Owner / Developer | Chat, friends, presence, and notifications |
 | `iaskour` | Project Manager / Developer | Schema, workspaces, membership, invitations, permissions, administration, and export integration |
 | `aykassim` | Developer | Frontend/backend setup, authentication, profile/avatar flows, mail, 2FA, sessions, and activity UI |
+<<<<<<< HEAD
 =======
 | --- | --- | --- |
 | `malaamir` | Technical Lead / Developer | Nginx configuration and GitHub integration, including branches, pull requests, and merges. Document editor, realtime gateway, AI streaming, and moderation. |
@@ -238,11 +248,14 @@ The editor uses versioned snapshots rather than CRDT or operational transformati
 | `iaskour` | Project Manager / Developer | Prisma setup, schema, and migrations. Workspaces, invitations, roles, permissions, and export integration. |
 | `aykassim` | Developer | NestJS and React/Vite configuration. Authentication, profiles, avatars, email verification, password reset, 2FA, and the activity view. |
 >>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+>>>>>>> origin/aykassim
 
 ## Project Management
 
 The team develops features on individual Git branches and integrates them through reviewed merges and pull requests. GitHub tracks code and integration history; Discord is used for coordination and blockers.
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 Integration work combines peer fixes with existing authentication, editor, and permission behavior. Conflicts require reviewing the resulting behavior, not accepting one whole file version. Build checks and multi-account runtime checks are performed before promoting integrated work to `main`.
 =======
@@ -292,11 +305,15 @@ The source of truth is [`backend/prisma/schema.prisma`](backend/prisma/schema.pr
 | Activity | Records workspace and document events and displays account activity in settings. | `aykassim`, `iaskour`, `malaamir` |
 | Chat and social interactions | Chat conversations and messages, friend requests, presence, and unread state. Verify the complete UI on the submission branch before claiming these flows. | `mozinedd` |
 >>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+Integration work combines peer fixes with existing authentication, editor, and permission behavior. Conflicts require reviewing the resulting behavior, not accepting one whole file version. Build checks and multi-account runtime checks are performed before promoting integrated work to `main`.
+>>>>>>> origin/aykassim
 
 ## Modules
 
 The team currently identifies **20 planned points: seven major modules × 2 points, plus six minor modules × 1 point**. Subject v21.2 requires at least 14 validated points. These are planned claims, not awarded points; the evaluator decides whether each implementation satisfies the subject.
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 The two real-time entries below describe different parts of the implementation. **Real-time features** covers the Socket.IO infrastructure and event lifecycle. **Real-time collaborative editing** covers how the document editor synchronizes and protects shared document content. This distinction avoids presenting the same capability twice.
 =======
@@ -314,6 +331,9 @@ The two real-time entries below describe different parts of the implementation. 
 | Two-factor authentication | Minor, 1 | `aykassim` | Authenticator enrollment and verified login |
 | User activity analytics and insights | Minor, 1 | `aykassim` and `iaskour` | Activity view, filters, and insights |
 >>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+The two real-time entries below describe different parts of the implementation. **Real-time features** covers the Socket.IO infrastructure and event lifecycle. **Real-time collaborative editing** covers how the document editor synchronizes and protects shared document content. This distinction avoids presenting the same capability twice.
+>>>>>>> origin/aykassim
 
 | Module | Planned points | Presentation owner | Evidence / remaining verification |
 |---|---:|---|---|
@@ -336,16 +356,22 @@ The two real-time entries below describe different parts of the implementation. 
 ## Individual Contributions
 
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> origin/aykassim
 - **malaamir:** Built the real-time collaborative document editor, authenticated document rooms, shared-document synchronization, version checks and conflict recovery, autosave/retry and revision flow, AI streaming/cancellation and moderation integration, breadcrumbs, recent documents, and title editing. Worked on HTTPS and integration. Challenges included stale document versions, interrupted saves, and combining peer session changes without losing existing editor protections.
 - **mozinedd:** Built friends, chat, notifications, presence, unread/read state, and the redesigned conversation UI. Integration includes preserving conversation history while preventing sends to deleted users or former friends.
 - **iaskour:** Built workspace lifecycle, invitations, membership/role checks, administration and schema work, with export integration. Challenges include retaining active workspace administrators and handling concurrent membership/invitation actions.
 - **aykassim:** Built authentication, verification/recovery mail, profiles and uploads, 2FA, session responses, and activity UI. Integration fixes preserve authentication state during profile updates and distinguish banned/deleted accounts.
+<<<<<<< HEAD
 =======
 - **`malaamir`** configured Nginx and coordinated GitHub branch, pull request, and merge integration. Built the document editor and authenticated rooms, autosave and retries, AI streaming, and moderation. The editor tracks accepted live text, committed text, and temporary AI previews.
 - **`mozinedd`** built chat and friends, including presence, message delivery, and read state.
 - **`iaskour`** owns Prisma configuration, the schema, and migrations. Built workspace pages, invitations, membership roles, permission checks, and document export integration.
 - **`aykassim`** owns NestJS and React/Vite configuration. Built account and profile flows, password reset, email verification, 2FA, and the activity view.
 >>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+>>>>>>> origin/aykassim
 
 
 ### Evaluation demonstration

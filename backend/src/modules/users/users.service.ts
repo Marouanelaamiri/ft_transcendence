@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
 import { PrismaService } from "prisma/prisma.service";
 import { UpdateUserDto } from "./dto/updateUser.dto";
-import { Prisma } from "@prisma/client";
+import { GlobalRole, Prisma } from "@prisma/client";
 import { fileTypeFromBuffer } from "file-type";
 
 import { join } from "path";
@@ -144,65 +146,56 @@ export class UsersService {
   }
 
   async deleteAccount(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        avatarUrl: true,
-        globalRole: true,
-      },
-    });
-
-    if (!user) {
-      throw new NotFoundException("User not found.");
-    }
-
-    if (user.globalRole === "SUPER_ADMIN") {
-      throw new BadRequestException("Super Admin accounts cannot be deleted.");
-    }
-
-    // Find workspaces that will become empty after this user leaves.
-    const emptyWorkspaces = await this.prisma.workspace.findMany({
-      where: {
-        memberships: {
-          some: { userId },
-          none: { userId: { not: userId } },
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          email: true,
+          globalRole: true,
+          avatarUrl: true,
         },
-      },
-      select: { id: true },
-    });
+      });
 
-    const workspaceIds = emptyWorkspaces.map((workspace) => workspace.id);
+      if (!user) {
+        throw new NotFoundException("User not found");
+      }
 
-    // Delete database data in one transaction.
-    await this.prisma.$transaction(async (tx) => {
-      // Delete workspaces that will have no remaining members.
-      if (workspaceIds.length > 0) {
-        await tx.workspace.deleteMany({
-          where: {
-            id: { in: workspaceIds },
-          },
+      if (user.globalRole === GlobalRole.SUPER_ADMIN) {
+        throw new ForbiddenException("Cannot delete the Super Admin");
+      }
+
+      // Remove invitations addressed to this user.
+      await tx.invitation.deleteMany({
+        where: { email: user.email },
+      });
+
+      // Permanently delete the user.
+      const result = await tx.user.deleteMany({
+        where: {
+          id: userId,
+          globalRole: GlobalRole.USER,
+        },
+      });
+
+      if (result.count !== 1) {
+        throw new ConflictException("User status has changed");
+      }
+
+      //Delete the avatar from disk after the database transaction succeeds.
+      if (user.avatarUrl) {
+        const filePath = join(this.avatarDirectory, user.avatarUrl);
+
+        await unlink(filePath).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") {
+            throw error;
+          }
         });
       }
 
-      // Delete the user and let the configured relations handle the rest.
-      await tx.user.delete({
-        where: { id: userId },
-      });
+      return {
+        message: "User deleted successfully",
+      };
     });
-
-    // Delete the avatar from disk after the database transaction succeeds.
-    if (user.avatarUrl) {
-      const filePath = join(this.avatarDirectory, user.avatarUrl);
-
-      await unlink(filePath).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT") {
-          throw error;
-        }
-      });
-    }
-
-    return {
-      message: "Account deleted successfully.",
-    };
   }
 }

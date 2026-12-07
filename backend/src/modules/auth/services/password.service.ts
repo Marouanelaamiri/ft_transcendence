@@ -17,7 +17,7 @@ export class PasswordService {
     private readonly mailService: MailService,
     private readonly sessionSockets: SessionSocketsService,
   ) {}
-
+  
   async changePassword(
     userId: string,
     currentSessionId: string,

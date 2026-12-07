@@ -1,4 +1,4 @@
-import { LogOut, ShieldAlert } from "lucide-react";
+import { LogOut, Mail, ShieldAlert } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -45,14 +45,24 @@ export default function BannedPage() {
           Please contact the administrator for more information.
         </p>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="mt-1 flex items-center gap-2 rounded-xl border border-[#29313D] px-4 py-3 text-sm text-[#C8D1E1] transition-colors hover:bg-[#151C24]"
-        >
-          <LogOut size={18} />
-          Sign out
-        </button>
+        <div className="flex flex-row items-center justify-center gap-3 mt-2">
+          <a
+            href="mailto:docflow@support.com?subject=Account%20Suspension%20Appeal"
+            className="flex items-center gap-2 rounded-xl border border-[#FCA5A5]/20 bg-[#FCA5A5]/10 px-4 py-3 text-sm font-medium text-[#FCA5A5] transition-colors hover:bg-[#FCA5A5]/20"
+          >
+            <Mail size={18} />
+            Contact support
+          </a>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-1 flex items-center gap-2 rounded-xl border border-[#29313D] px-4 py-3 text-sm text-[#C8D1E1] transition-colors hover:bg-[#151C24]"
+          >
+            <LogOut size={18} />
+            Sign out
+          </button>
+        </div>
       </div>
     </div>
   );

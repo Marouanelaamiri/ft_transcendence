@@ -1,10 +1,13 @@
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Settings, X, FileText, LogOut } from "lucide-react";
 import {
   Folders,
   ContactRound,
   MessagesSquare,
   UserRoundCog,
+  X,
+  FileText,
+  Settings,
+  LogOut,
 } from "lucide-react";
 
 import { useAuth } from "../../../context/AuthContext";
@@ -313,12 +316,6 @@ export default function Sidebar({
                     : defaultAvatar
                 }
                 alt="Profile"
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (img.getAttribute("src") !== defaultAvatar) {
-                    img.src = defaultAvatar;
-                  }
-                }}
                 className="h-full w-full object-cover"
               />
             </div>
