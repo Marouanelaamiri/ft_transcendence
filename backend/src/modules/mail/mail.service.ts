@@ -1,8 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { text } from "node:stream/consumers";
-import { from } from "node:stream/iter";
 import * as nodemailer from "nodemailer";
-import { Subject } from "rxjs";
 
 @Injectable()
 export class MailService {
@@ -78,7 +75,7 @@ If you did not create this account, ignore this email.`,
   }
 
   async sendWorkspaceInvitationEmail(email: string, invitationLink: string){
-    const info = await this.transporter.sendMail({
+    await this.transporter.sendMail({
         from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
       to: email,
       subject: "You've been invited to Docflow workspace",
