@@ -4,7 +4,7 @@ import { useAuth } from '../../../../context/AuthContext';
 import {
   ClientToServerEvents,
   ServerToClientEvents,
-} from '../../../../../shared/types/shared-websocket-types';
+} from '../../../../../../shared/types/shared-websocket-types';
 
 type DocumentSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type Connection = {
