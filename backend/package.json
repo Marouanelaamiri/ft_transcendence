@@ -2,7 +2,7 @@
 	"name": "backend",
 	"version": "1.0.0",
 	"scripts": {
-		"start:dev": "npx prisma generate && nest start --watch",
+		"start:dev": "npx prisma generate && nest start",
 		"build": "nest build"
 	},
 	"prisma": {

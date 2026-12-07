@@ -628,11 +628,6 @@ export class AdminService {
         where: { email: user.email },
       });
 
-			// Remove invitations addressed to this user.
-			await tx.invitation.deleteMany({
-				where: { email: user.email },
-			});
-
       // Permanently delete the user.
       const result = await tx.user.deleteMany({
         where: {
