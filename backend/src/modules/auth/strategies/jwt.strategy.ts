@@ -30,16 +30,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   // payload. If not, it throws an UnauthorizedException.
 
   async validate(payload: {
-    sub: string;
+    userId: string;
     email: string;
     sid: string;
     exp: number;
   }) {
-    const { sub: userId, email, sid, exp } = payload;
+    const { userId, email, sid, exp } = payload;
 
-    // 1. Validate JWT payload
+    // Validate JWT payload
     if (
       typeof userId !== "string" ||
+      typeof email !== "string" ||
       typeof sid !== "string" ||
       !Number.isSafeInteger(exp)
     ) {
@@ -49,13 +50,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       });
     }
 
-    // 2. Check whether the user still exists
+    // Check whether the user still exists
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
         status: true,
-        banReason: true,
-        bannedAt: true,
       },
     });
 
@@ -66,23 +65,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       });
     }
 
-    // 3. Check whether the account is banned
+    // Check whether the account is banned
     if (user.status === "BANNED") {
       throw new ForbiddenException({
         code: "USER_BANNED",
         message: "Your account has been suspended.",
-        banReason: user.banReason,
-        bannedAt: user.bannedAt,
       });
     }
-    // CECKE IF USER IS DELETED
-    if (user.status !== "ACTIVE") {
-      throw new UnauthorizedException({
-        code: "USER_DELETED",
-        message: "Your account is no longer available.",
-      });
-    }
-    // 4. Check whether the session is still valid
+
+    // Check whether the session is still valid
     const session = await this.prisma.authSession.findFirst({
       where: {
         id: sid,
@@ -100,7 +91,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       });
     }
 
-    // 5. Return authenticated user information
+    // Return authenticated user information
     return { userId, email, sid, exp };
   }
 }
