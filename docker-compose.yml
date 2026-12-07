@@ -47,9 +47,9 @@ services:
     depends_on:
       - backend
     volumes:
-      - ./frontend:/app
+      - ./frontend:/app/frontend
       - ./shared:/app/shared:ro
-      - /app/node_modules
+      - /app/frontend/node_modules
 
   nginx:
     build:

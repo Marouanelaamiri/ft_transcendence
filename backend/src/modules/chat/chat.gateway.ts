@@ -113,7 +113,6 @@ export class ChatGateway
         dto.content,
       );
 
-      // Acknowledge sender
       return {
         ok: true,
         message,
@@ -151,13 +150,13 @@ export class ChatGateway
     const user = this.wsJwtAuthGuard.assertAuthenticated(client);
 
     try {
-      // 1. Verify access and mark incoming messages as read
+      // Verify access and mark incoming messages as read
       const result = await this.messagesService.markMessagesAsRead(
         user.id,
         dto.conversationId,
       );
 
-      // 2. Notify the other participant if messages were updated
+      // Notify the other participant if messages were updated
       if (result.updatedCount > 0) {
         const recipientId = await this.conversationsService.getRecipientId(
           user.id,
@@ -171,7 +170,6 @@ export class ChatGateway
         });
       }
 
-      // 3. Acknowledge the reader
       return {
         ok: true,
         updatedCount: result.updatedCount,
