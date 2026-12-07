@@ -31,9 +31,7 @@ import { ChatRealtimeService } from './chat-realtime.service';
   namespace: '/chat',
   cors: {
     origin: [
-      'http://localhost:5173',
-      'http://localhost:3000',
-      'http://localhost:8080',
+      'https://localhost:8443',
     ],
     credentials: true,
   },
