@@ -92,7 +92,7 @@ enum ActivityType {
 model User {
   id            String  @id @default(uuid())
   name          String
-  email         String  @unique
+  email         String  @unique @db.Citext
   emailVerified Boolean @default(false)
 
   passwordHash String
