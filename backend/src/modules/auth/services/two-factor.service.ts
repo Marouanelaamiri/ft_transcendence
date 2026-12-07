@@ -92,11 +92,25 @@ export class TwoFactorService {
       throw new UnauthorizedException("Invalid verification code.");
     }
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        twoFactorEnabled: true,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      // Enable 2FA.
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          twoFactorEnabled: true,
+        },
+      });
+
+      // Revoke all active sessions belonging to this user.
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
     });
 
     return {
