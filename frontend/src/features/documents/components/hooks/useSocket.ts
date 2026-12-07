@@ -71,8 +71,6 @@ export function useSocket() {
     };
   }, [isAuthenticated, userId]);
 
-  // Do not expose the previous account's socket while React runs effect cleanup.
-  // const current = connection?.token === accessToken && connection?.userId === userId ? connection : null;
   const current = isAuthenticated && connection?.userId === userId ? connection : null;
   return {
     socket: current?.socket ?? null,

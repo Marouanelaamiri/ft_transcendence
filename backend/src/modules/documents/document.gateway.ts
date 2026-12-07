@@ -8,16 +8,11 @@ import {
 	MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-// Runtime validation rules for joining a document.
 import { JoinDocumentDto } from './dto/join-document.dto';
-// Runtime validation rules for document edits.
 import { DocumentEditDto } from './dto/document-edit.dto';
-// Runtime validation rules for renaming a document.
 import { RenameDocumentDto } from './dto/rename-document.dto';
-// Runtime validation rules for cursor movement.
 import { CursorMoveDto } from './dto/cursor-move.dto';
 import { DocumentTypingDto } from './dto/document-typing.dto';
-// Runtime validation rules for AI prompt requests.
 import { AiPromptDto } from './dto/ai-prompt.dto';
 import { ApplyInlineAiDto } from './dto/apply-inline-ai.dto';
 import { PermissionsService } from '../permissions/permissions.service';

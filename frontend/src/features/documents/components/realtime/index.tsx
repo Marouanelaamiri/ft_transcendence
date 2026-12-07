@@ -30,9 +30,7 @@ export default function LiveEditor() {
 	const activeUserId = user?.id ?? '';
 	const activeUsername = user?.name ?? '';
 
-	// title defined 
 	const [title, setTitle] = useState<string>('Untitled');
-	// custom hook to manage live editor socket interactions
 	const {
 		isDocumentReady,
 		canEdit,
@@ -72,7 +70,6 @@ export default function LiveEditor() {
 		updateDocumentTitle(newTitle);
 	};
 
-	// visibility preferences is separate from the actual sidebar visibility state, which is controlled by the media query and user toggles
 	const [isNarrow, setIsNarrow] = useState(() => window.matchMedia(NARROW_EDITOR).matches);
 	const [showDesktopAi, setShowDesktopAi] = useState(true);
 	const [showDesktopDocuments, setShowDesktopDocuments] = useState(true);
