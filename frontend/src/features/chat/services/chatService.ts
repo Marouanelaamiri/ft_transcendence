@@ -57,6 +57,10 @@ export async function sendMessage(conversationId: string, content: string) {
     },
   );
 
+  if (response.status === 422) {
+    throw new Error('TOXIC_MESSAGE');
+  }
+
   if (!response.ok) {
     throw new Error('Failed to send message');
   }
@@ -70,14 +74,23 @@ export interface ConversationUser {
   avatarUrl: string | null;
 }
 
+export interface LastMessage {
+  id: string;
+  content: string;
+  senderId: string;
+  createdAt: string;
+}
+
 export interface Conversation {
   id: string;
-  userAId: string;
-  userBId: string;
-  userA: ConversationUser;
-  userB: ConversationUser;
+  userAId: string | null;
+  userBId: string | null;
+  userA: ConversationUser | null;
+  userB: ConversationUser | null;
   createdAt: string;
   updatedAt: string;
+  lastMessage: LastMessage | null;
+  isFriend: boolean;
 }
 
 export async function getConversations(): Promise<Conversation[]> {

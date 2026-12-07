@@ -37,7 +37,7 @@ export default function PrivacyPolicy() {
           <li>Workspace memberships and assigned permissions.</li>
           <li>Documents and collaborative editing content.</li>
           <li>Workspace invitations and invitation status.</li>
-          <li>Messages and shared content.</li>
+          <li>Messages.</li>
           <li>Friendship and communication information.</li>
         </ul>
         <h3>Technical and Security Information</h3>
@@ -45,7 +45,6 @@ export default function PrivacyPolicy() {
           <li>Authentication sessions and expiration information.</li>
           <li>Relevant account and workspace activity records.</li>
           <li>Administrative actions and security-related records.</li>
-          <li>Technical request information processed by the server.</li>
         </ul>
       </LegalSection>
       <LegalSection number={3} title="How We Use Your Information">
@@ -59,7 +58,6 @@ export default function PrivacyPolicy() {
           <li>Provide messaging and communication features.</li>
           <li>Provide AI-assisted features when requested.</li>
           <li>Prevent abuse and unauthorized access.</li>
-          <li>Investigate security issues and administrative actions.</li>
         </ul>
       </LegalSection>
       <LegalSection number={4} title="Cookies and Authentication Sessions">

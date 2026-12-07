@@ -1,3 +1,4 @@
+import { apiFetch } from "../../../../components/lib/apiFetch";
 export type DocumentSummary = {
 	id: string;
 	title: string;
@@ -18,7 +19,7 @@ export type WorkspaceRole = "ADMIN" | "EDITOR" | "VIEWER";
 const API_URL = "/api/documents";
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-	const response = await fetch(`${API_URL}${path}`, {
+	const response = await apiFetch(`${API_URL}${path}`, {
 		...options,
 		credentials: "include",
 	});
@@ -77,7 +78,7 @@ export function renameDocument(id: string, title: string) {
 
 // DELETE document
 export async function deleteDocument(id: string) {
-	const response = await fetch(`${API_URL}/${encodeURIComponent(id)}`, {
+	const response = await apiFetch(`${API_URL}/${encodeURIComponent(id)}`, {
 		method: "DELETE",
 		credentials: "include",
 	});
@@ -92,7 +93,7 @@ export async function deleteDocument(id: string) {
 export async function getWorkspaceSummary(
 	workspaceId: string,
 ): Promise<{ id: string; name: string; role: WorkspaceRole } | null> {
-	const response = await fetch("/api/workspace", {
+	const response = await apiFetch("/api/workspace", {
 		credentials: "include",
 	});
 

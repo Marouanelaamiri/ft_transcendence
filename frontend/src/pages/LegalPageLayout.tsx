@@ -61,9 +61,6 @@ export default function LegalPageLayout({
         <h1 className="text-2xl font-bold tracking-tight text-[#F2F3F7] sm:text-3xl">
           {title}
         </h1>
-        <p className="mt-2 text-sm text-[#8B95A7]">
-          Transparency, security and trust at DocFlow.
-        </p>
       </div>
       <article
         aria-label={title}
