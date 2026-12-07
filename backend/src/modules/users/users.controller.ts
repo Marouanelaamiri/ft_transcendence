@@ -3,10 +3,8 @@ import {
   Controller,
   Delete,
   Get,
-  Param,
   Patch,
   Post,
-  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -17,7 +15,6 @@ import { UpdateUserDto } from "./dto/updateUser.dto";
 
 import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
-import type { Response } from "express";
 import { CurrentUser } from "src/common/decorators/current-user.decorator";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 

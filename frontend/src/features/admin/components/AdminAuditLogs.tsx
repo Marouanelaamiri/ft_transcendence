@@ -4,7 +4,6 @@ import { getAuditLogs } from "../services/adminService";
 import {
   CircleAlert,
   ClipboardList,
-  Logs,
   RefreshCcw,
   Search,
 } from "lucide-react";
