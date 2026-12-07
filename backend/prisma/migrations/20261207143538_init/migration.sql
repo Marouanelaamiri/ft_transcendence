@@ -28,14 +28,6 @@ CREATE TYPE "FriendRequestStatus" AS ENUM ('PENDING', 'ACCEPTED', 'REJECTED');
 CREATE TYPE "ActivityType" AS ENUM ('WORKSPACE_CREATED', 'MEMBER_INVITED', 'MEMBER_REMOVED', 'MEMBER_ROLE_CHANGED', 'DOCUMENT_CREATED', 'DOCUMENT_RENAMED', 'DOCUMENT_EDITED');
 
 -- CreateTable
-CREATE TABLE "DeletedUser" (
-    "id" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
-
-    CONSTRAINT "DeletedUser_pkey" PRIMARY KEY ("id")
-);
-
--- CreateTable
 CREATE TABLE "AdminAuditLog" (
     "id" TEXT NOT NULL,
     "adminId" TEXT NOT NULL,
@@ -219,9 +211,6 @@ CREATE TABLE "AuthSession" (
 
     CONSTRAINT "AuthSession_pkey" PRIMARY KEY ("id")
 );
-
--- CreateIndex
-CREATE UNIQUE INDEX "DeletedUser_userId_key" ON "DeletedUser"("userId");
 
 -- CreateIndex
 CREATE INDEX "AdminAuditLog_createAt_idx" ON "AdminAuditLog"("createAt");
