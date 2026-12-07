@@ -91,12 +91,6 @@ export default function Login() {
           return;
         }
 
-        if (err.message === "Invalid email or password.") {
-          setError("Account not found. Please create an account first.");
-
-          return;
-        }
-
         setError(err.message);
       } else {
         setError("Something went wrong.");
