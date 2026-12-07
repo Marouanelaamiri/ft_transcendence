@@ -1,7 +1,4 @@
-import {
-  createBrowserRouter,
-  RouterProvider,
-} from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 import Register from "./features/auth/pages/Register";
 import Login from "./features/auth/pages/Login";
@@ -21,19 +18,29 @@ import ResetPassword from "./features/auth/pages/ResetPassword";
 import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
 import VerifyEmail from "./features/auth/pages/VerifyEmail";
 
-import DashboardLayout from './features/workspace/components/DashboardLayout';
-import VerifyEmailPending from './features/auth/pages/VerifyEmailPending';
-import ChatPage from './features/chat/page/ChatPage';
-import FriendsPage from './features/friends/pages/FriendsPage';
-import MessagesPage from './features/chat/page/MessagesPage';
-import Administration from './features/admin/page/Administration';
+import DashboardLayout from "./features/workspace/components/DashboardLayout";
+import VerifyEmailPending from "./features/auth/pages/VerifyEmailPending";
+import ChatPage from "./features/chat/page/ChatPage";
+import FriendsPage from "./features/friends/pages/FriendsPage";
+import MessagesPage from "./features/chat/page/MessagesPage";
+import Administration from "./features/admin/page/Administration";
 
 import BannedPage from "./pages/BannedPage";
 import LandingPage from "./features/landing/LandingPage";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
 const routes = createBrowserRouter([
   {
     path: "/",
     element: <LandingPage />,
+  },
+  {
+    path: "/privacy-policy",
+    element: <PrivacyPolicy />,
+  },
+  {
+    path: "/terms-of-service",
+    element: <TermsOfService />,
   },
   {
     element: <AuthLayout />,

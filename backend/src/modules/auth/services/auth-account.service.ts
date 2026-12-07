@@ -25,15 +25,15 @@ export class AuthAccountService {
 	async revokeLoginSession(token?: string): Promise<void> {
 		if (!token) return;
 
-		let identity: { sub?: unknown; sid?: unknown };
-		try {
-			identity = await this.jwtService.verifyAsync(token);
-		} catch {
-			return;
-		}
+    let identity: { userId?: unknown; sid?: unknown };
+    try {
+      identity = await this.jwtService.verifyAsync(token);
+    } catch {
+      return;
+    }
 
-		const { sub: userId, sid } = identity;
-		if (typeof userId !== "string" || typeof sid !== "string") return;
+    const { userId, sid } = identity;
+    if (typeof userId !== "string" || typeof sid !== "string") return;
 
 		await this.prisma.authSession.updateMany({
 			where: { id: sid, userId, revokedAt: null },
@@ -170,11 +170,11 @@ export class AuthAccountService {
 			},
 		});
 
-		const payload = {
-			sub: user.id,
-			email: user.email,
-			sid: session.id,
-		};
+    const payload = {
+      userId: user.id,
+      email: user.email,
+      sid: session.id,
+    };
 
 		const accessToken = await this.jwtService.signAsync(payload);
 

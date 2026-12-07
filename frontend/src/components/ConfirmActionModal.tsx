@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 type ConfirmActionModalProps = {
   title: string;
@@ -6,7 +6,7 @@ type ConfirmActionModalProps = {
   confirmText: string;
   cancelText?: string;
   icon: ReactNode;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   onCancel: () => void;
 };
 
@@ -19,6 +19,22 @@ export default function ConfirmActionModal({
   onConfirm,
   onCancel,
 }: ConfirmActionModalProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleConfirm() {
+    setIsLoading(true);
+    setError("");
+
+    try {
+      await onConfirm();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div
@@ -44,21 +60,29 @@ export default function ConfirmActionModal({
           {message}
         </p>
 
+        {error && (
+          <p role="alert" className="mt-4 text-center text-sm text-red-400">
+            {error}
+          </p>
+        )}
+
         <div className="mt-6 flex gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 rounded-xl border border-[#26303D] px-4 py-2.5 text-sm font-medium text-[#ABB7C9] transition hover:bg-[#202735] hover:text-white"
+            disabled={isLoading}
+            className="flex-1 rounded-xl border border-[#26303D] px-4 py-2.5 text-sm font-medium text-[#ABB7C9] transition hover:bg-[#202735] hover:text-white disabled:opacity-50"
           >
             {cancelText}
           </button>
 
           <button
             type="button"
-            onClick={onConfirm}
-            className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-600"
+            onClick={handleConfirm}
+            disabled={isLoading}
+            className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {confirmText}
+            {isLoading ? "Processing..." : confirmText}
           </button>
         </div>
       </div>

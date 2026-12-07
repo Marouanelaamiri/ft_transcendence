@@ -1,95 +1,40 @@
-import { Link, Outlet, useMatch } from "react-router";
-import AuthProductPreview from "./AuthProductPreview";
+import { Outlet, Link } from "react-router-dom";
+import leftPane from "../../../assets/leftPanel.png";
 
 export default function AuthLayout() {
-	const isLogin = useMatch("/login");
-	const isRegister = useMatch("/register");
+  return (
+    <main className="grid min-h-screen w-full grid-cols-1 bg-[#151925] md:grid-cols-[60%_40%]">
+      {/* Left branding panel */}
+      <section className="relative hidden h-screen overflow-hidden bg-[#151925] md:block">
+        <img
+          src={leftPane}
+          alt="DocFlow workspace"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+      </section>
 
-	if (isLogin || isRegister) {
-		return (
-			<main className="relative isolate min-h-screen bg-[#151925]">
-				<div
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-0"
-					style={{
-						backgroundImage:
-							"radial-gradient(ellipse at 72% 48%, rgba(118, 73, 255, .28), transparent 62%)",
-					}}
-				/>
+      {/* Right full-screen authentication area */}
+      <section className="flex min-h-screen w-full flex-col items-center justify-center bg-[#10111F] px-6 py-10 md:px-12">
+        <div className="flex w-full flex-1 items-center justify-center">
+          <Outlet />
+        </div>
 
-				<div
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-0"
-					style={{
-						backgroundImage:
-							"radial-gradient(circle, rgba(196, 174, 255, .32) 1px, transparent 1px)",
-						backgroundSize: "24px 24px",
-						maskImage:
-							"radial-gradient(ellipse at center, #000 25%, transparent 100%)",
-					}}
-				/>
+        <footer className="mt-8 flex flex-wrap justify-center gap-5 text-xs text-[#778397]">
+          <Link
+            to="/privacy-policy"
+            className="hover:text-[#B99DFF] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A88AFF]"
+          >
+            Privacy Policy
+          </Link>
 
-				<div className="relative mx-auto grid min-h-screen max-w-[1440px] items-center gap-10 px-6 py-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:px-10">
-					<div className="mx-auto w-full max-w-md">
-						<Link
-							to="/"
-							aria-label="DocFlow home"
-							className="mb-10 inline-flex items-center gap-3 rounded-2xl text-2xl font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A88AFF]"
-						>
-							<span
-								aria-hidden="true"
-								className="grid h-12 w-12 place-items-center rounded-2xl bg-[linear-gradient(135deg,#8b60ff,#5935ff)] text-lg"
-							>
-								DF
-							</span>
-							DocFlow
-						</Link>
-
-						<Outlet />
-					</div>
-
-					<div className="hidden min-w-0 lg:block">
-						<AuthProductPreview />
-					</div>
-				</div>
-			</main>
-		);
-	}
-
-	return (
-		<main className="flex min-h-screen items-center justify-center bg-[#0D1117] p-4 sm:p-6">
-			<div className="grid min-h-[600px] w-full max-w-6xl grid-cols-1 gap-2 overflow-hidden rounded-3xl border border-[#26303D] bg-[#11171E] md:grid-cols-[45%_55%]">
-				<section className="relative flex flex-col justify-between overflow-hidden rounded-3xl bg-[radial-gradient(ellipse_at_30%_25%,#31205c,#131824_65%)] p-8 md:p-12">
-					<div className="flex items-center gap-3">
-						<div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#8b60ff,#5935ff)] text-lg font-bold text-white shadow-lg shadow-purple-900/30">
-							DF
-						</div>
-						<span className="text-2xl font-bold tracking-tight text-white">
-							DocFlow
-						</span>
-					</div>
-
-					<div className="max-w-md">
-						<h1 className="text-4xl font-bold leading-tight tracking-tight text-[#F2F3F7]">
-							A shared space.
-							<br />
-							A clear next step.
-						</h1>
-						<p className="mt-6 max-w-sm text-base leading-7 text-[#ABB7C9]">
-							Bring your documents, your ideas and your people together. Make
-							progress, together.
-						</p>
-					</div>
-
-					<div className="text-sm font-medium tracking-wide text-[#ABB7C9]/70">
-						A little less scattered. A lot more connected.
-					</div>
-				</section>
-
-				<section className="flex items-center justify-center rounded-3xl bg-[#0E141B] p-8 md:p-12">
-					<Outlet />
-				</section>
-			</div>
-		</main>
-	);
+          <Link
+            to="/terms-of-service"
+            className="hover:text-[#B99DFF] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#A88AFF]"
+          >
+            Terms of Service
+          </Link>
+        </footer>
+      </section>
+    </main>
+  );
 }
