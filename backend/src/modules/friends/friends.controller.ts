@@ -22,13 +22,11 @@ import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 export class FriendsController {
   constructor(private readonly friendsService: FriendsService) {}
 
-  // Search users
   @Get('search')
   searchUsers(@CurrentUser('userId') userId: string, @Query('q') q?: string) {
     return this.friendsService.searchUsers(userId, q);
   }
 
-  // Send friend request
   @Post('requests')
   sendFriendRequest(
     @CurrentUser('userId') userId: string,
@@ -37,13 +35,11 @@ export class FriendsController {
     return this.friendsService.sendFriendRequest(userId, dto.receiverId);
   }
 
-  // Get received pending request
   @Get('requests')
   getReceivedRequests(@CurrentUser('userId') userId: string) {
     return this.friendsService.getReceivedRequests(userId);
   }
 
-  // Accept request
   @Patch('requests/:id/accept')
   acceptFriendRequest(
     @CurrentUser('userId') userId: string,
@@ -52,7 +48,6 @@ export class FriendsController {
     return this.friendsService.acceptFriendRequest(userId, requestId);
   }
 
-  // Reject request
   @Patch('requests/:id/reject')
   rejectFriendRequest(
     @CurrentUser('userId') userId: string,
@@ -61,13 +56,11 @@ export class FriendsController {
     return this.friendsService.rejectFriendRequest(userId, requestId);
   }
 
-  // Get friends list
   @Get()
   getFriends(@CurrentUser('userId') userId: string) {
     return this.friendsService.getFriends(userId);
   }
 
-  // delete friends
   @Delete(':friendUserId')
   removeFriend(
     @CurrentUser('userId') userId: string,
@@ -76,7 +69,6 @@ export class FriendsController {
     return this.friendsService.removeFriend(userId, friendUserId);
   }
 
-  // friends requested
   @Get('requests/sent')
   getSentRequests(@CurrentUser('userId') userId: string) {
     return this.friendsService.getSentRequests(userId);
