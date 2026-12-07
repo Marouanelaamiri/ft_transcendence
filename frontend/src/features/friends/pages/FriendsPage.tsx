@@ -7,14 +7,14 @@ import defaultAvatar from '../../../assets/default-avatar.png';
 import { useAuth } from '../../../context/AuthContext';
 
 import {
-	getFriends,
-	searchUsers,
-	sendFriendRequest,
-	getReceivedRequests,
-	acceptFriendRequest,
-	rejectFriendRequest,
-	removeFriend,
-	getSentRequests,
+  getFriends,
+  searchUsers,
+  sendFriendRequest,
+  getReceivedRequests,
+  acceptFriendRequest,
+  rejectFriendRequest,
+  removeFriend,
+  getSentRequests,
 } from '../services/friendsService';
 
 import {
@@ -34,23 +34,21 @@ import { useChatInbox } from '../../chat/context/ChatInboxContext';
 import { API_BASE_URL } from '../../workspace/config/api';
 import Button from '../../../components/ui/Button';
 
-// Types
-
 interface User {
-	id: string;
-	name: string;
-	avatarUrl: string | null;
+  id: string;
+  name: string;
+  avatarUrl: string | null;
 }
 
 interface Friend {
-	friendshipId: string;
-	user: User;
+  friendshipId: string;
+  user: User;
 }
 
 interface FriendRequest {
-	id: string;
-	status: string;
-	sender: User;
+  id: string;
+  status: string;
+  sender: User;
 }
 
 interface SentFriendRequest {
@@ -113,11 +111,11 @@ const inputStyle = `
 
 // Avatar
 function FriendAvatar({
-	name,
-	avatarUrl,
+  name,
+  avatarUrl,
 }: {
-	name: string;
-	avatarUrl: string | null;
+  name: string;
+  avatarUrl: string | null;
 }) {
   return (
     <img
@@ -284,8 +282,6 @@ export default function FriendsPage() {
 
   const { onlineUserIds, friendshipRevision, refreshInbox } = useChatInbox();
 
-  // Local table search
-
   const [listQuery, setListQuery] = useState('');
 
   // Search users
@@ -355,8 +351,6 @@ export default function FriendsPage() {
     setSearchParams(params);
   }
 
-  // 1. Search users
-
   // Live search with debounce
   useEffect(() => {
     if (!isAuthenticated || activeTab !== 'search') {
@@ -410,7 +404,7 @@ export default function FriendsPage() {
     };
   }, [query, isAuthenticated, activeTab]);
 
-  // 2. Send friend request
+  //Send friend request
 
   async function handleAddFriend(receiverId: string) {
     const alreadyFriend = friends.some(
@@ -453,7 +447,7 @@ export default function FriendsPage() {
     }
   }
 
-  // 3. Load friends
+  // Load friends
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -485,7 +479,7 @@ export default function FriendsPage() {
     };
   }, [isAuthenticated, friendshipRevision]);
 
-  // 4. Load received requests
+  // Load received requests
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -529,7 +523,7 @@ export default function FriendsPage() {
     };
   }, [isAuthenticated, friendshipRevision]);
 
-  // 5. Load sent requests
+  // Load sent requests
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -583,7 +577,7 @@ export default function FriendsPage() {
     };
   }, [isAuthenticated, friendshipRevision]);
 
-  // 6. Accept / Reject friend request
+  // Accept / Reject friend request
 
   async function handleRequestAction(
     requestId: string,
@@ -626,7 +620,7 @@ export default function FriendsPage() {
     }
   }
 
-  // 7. Remove friend
+  // Remove friend
 
   async function handleRemoveFriend(friendUserId: string) {
     if (!isAuthenticated || removingFriendId !== null) {
@@ -651,7 +645,7 @@ export default function FriendsPage() {
     }
   }
 
-  // 8. Open conversation
+  // Open conversation
 
   async function handleOpenChat(friendUserId: string) {
     if (!isAuthenticated || openingChatId !== null) {
@@ -683,8 +677,6 @@ export default function FriendsPage() {
     !!sentError ||
     !!friendsError ||
     !!requestsError;
-
-  // Local filtering
 
   const searchText = listQuery.trim().toLowerCase();
 
@@ -1115,8 +1107,6 @@ export default function FriendsPage() {
           )}
         </section>
       )}
-
-      {/* FIND PEOPLE */}
 
       {/* FIND PEOPLE */}
 

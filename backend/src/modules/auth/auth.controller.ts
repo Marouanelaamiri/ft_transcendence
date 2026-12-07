@@ -25,7 +25,7 @@ import { SkipThrottle, Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { CurrentUser } from "src/common/decorators/current-user.decorator";
 import { VerifyEmailDto } from "./dto/verifyEmail.dto";
 
-import type { CookieOptions, Response, Request } from "express";
+import type { Response, Request } from "express";
 
 @Controller("auth")
 @UseGuards(ThrottlerGuard)

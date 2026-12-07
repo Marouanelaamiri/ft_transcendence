@@ -1,5 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
-import { ChevronRight, Menu, X, ArrowLeft, Bell } from "lucide-react";
+import {
+  ChevronRight,
+  Menu,
+  X,
+  ArrowLeft,
+} from "lucide-react";
 
 type DashboardTopbarProps = {
   isSidebarOpen: boolean;
