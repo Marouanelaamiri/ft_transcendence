@@ -8,8 +8,6 @@ import {
   ArrowLeft,
   MessagesSquare,
   LoaderCircle,
-  Check,
-  CheckCheck,
   WifiOff,
   Lock,
 } from 'lucide-react';

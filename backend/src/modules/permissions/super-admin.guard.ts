@@ -6,7 +6,6 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { PermissionsService } from "./permissions.service";
-import { Request } from "@nestjs/common";
 
 interface AuthenticatedRequest extends Request{
     user: {

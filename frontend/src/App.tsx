@@ -21,13 +21,12 @@ import ResetPassword from "./features/auth/pages/ResetPassword";
 import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
 import VerifyEmail from "./features/auth/pages/VerifyEmail";
 
-import DashboardLayout from "./features/workspace/components/DashboardLayout";
-import VerifyEmailPending from "./features/auth/pages/VerifyEmailPending";
-import ChatPage from "./features/chat/page/ChatPage";
-import FriendsPage from "./features/friends/pages/FriendsPage";
-import MessagesPage from "./features/chat/page/MessagesPage";
-import NotificationsPage from "./features/notifications/pages/NotificationsPage";
-import Administration from "./features/admin/page/Administration";
+import DashboardLayout from './features/workspace/components/DashboardLayout';
+import VerifyEmailPending from './features/auth/pages/VerifyEmailPending';
+import ChatPage from './features/chat/page/ChatPage';
+import FriendsPage from './features/friends/pages/FriendsPage';
+import MessagesPage from './features/chat/page/MessagesPage';
+import Administration from './features/admin/page/Administration';
 
 import BannedPage from "./pages/BannedPage";
 import LandingPage from "./features/landing/LandingPage";
@@ -96,10 +95,6 @@ const routes = createBrowserRouter([
           {
             path: "/workspace",
             element: <WorkspaceDashboard />,
-          },
-          {
-            path: "/notifications",
-            element: <NotificationsPage />,
           },
           {
             path: "/friends",
