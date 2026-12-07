@@ -52,7 +52,7 @@ export class InvitationService {
     });
     if (existingMembership) {
       throw new BadRequestException(
-        "user is already a member of the workspace [ASKOUR INVITE MEMBER]",
+        "user is already a member of the workspace",
       );
     }
 

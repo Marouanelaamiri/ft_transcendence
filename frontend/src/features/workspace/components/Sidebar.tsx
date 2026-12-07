@@ -1,18 +1,13 @@
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
-  PanelsTopLeft,
-  MessageCircle,
-  Bell,
-  Settings,
-  X,
-  FileText,
-  ShieldCheck,
-  LogOut,
-  UserRound,
   Folders,
   ContactRound,
   MessagesSquare,
   UserRoundCog,
+  X,
+  FileText,
+  Settings,
+  LogOut,
 } from "lucide-react";
 
 import { useAuth } from "../../../context/AuthContext";
@@ -167,6 +162,7 @@ export default function Sidebar({
         <nav className="flex flex-col gap-1" aria-label="Main navigation">
           <NavLink
             to="/workspace"
+            onClick={onClose}
             className={({ isActive }) => `
           flex items-center gap-3
           rounded-lg px-3 py-2.5 text-sm
@@ -233,6 +229,7 @@ export default function Sidebar({
         <nav>
           {isSuperAdmin && (
             <NavLink
+			onClick={onClose}
               to="/admin"
               className={({ isActive }) => `
           flex items-center gap-3

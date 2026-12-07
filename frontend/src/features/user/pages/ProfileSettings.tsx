@@ -1,7 +1,7 @@
 // import { useState } from "react";
 /// [start] iaskour
 import { useState, useEffect } from "react";
-import { useOutletContext, useLocation} from "react-router";
+import { useOutletContext} from "react-router";
 /// [end]
 import { UserRound, ShieldCheck, ActivityIcon } from "lucide-react";
 import ProfileForm from "../components/ProfileForm";

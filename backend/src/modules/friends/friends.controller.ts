@@ -4,7 +4,6 @@ import {
   Post,
   Patch,
   Query,
-  Req,
   Body,
   Param,
   ParseUUIDPipe,

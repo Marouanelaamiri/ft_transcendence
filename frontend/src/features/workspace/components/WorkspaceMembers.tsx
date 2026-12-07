@@ -126,7 +126,6 @@ export default function WorkspaceMembers({
 						{filteredMembers.map((member) => {
 							const isCurrentUser = member.userId === currentUserId;
 							const displayName = member.user.email.split("@")[0];
-							const initials = displayName.slice(0, 2).toUpperCase();
 
 							const isBanned = member.user.status === "BANNED";
 
