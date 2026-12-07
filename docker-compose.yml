@@ -27,6 +27,9 @@ services:
       - SMTP_PASSWORD=${SMTP_PASSWORD}
       - MAIL_FROM=${MAIL_FROM}
       - FRONTEND_URL=${FRONTEND_URL}
+      - SUPER_ADMIN_NAME=${SUPER_ADMIN_NAME}
+      - SUPER_ADMIN_EMAIL={SUPER_ADMIN_EMAIL}
+      - SUPER_ADMIN_PASSWORD=${SUPER_ADMIN_PASSWORD}
     depends_on:
       - database
     volumes:
