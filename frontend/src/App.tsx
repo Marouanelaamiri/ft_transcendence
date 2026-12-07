@@ -30,7 +30,10 @@ import FriendsPage from './features/friends/pages/FriendsPage';
 import MessagesPage from './features/chat/page/MessagesPage';
 import Administration from './features/admin/page/Administration';
 
-import BannedPage from './pages/BannedPage';
+import BannedPage from "./pages/BannedPage";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
+
 const routes = createBrowserRouter([
   {
     path: '/',
@@ -74,7 +77,15 @@ const routes = createBrowserRouter([
     element: <BannedPage />,
   },
   {
-    path: '/workspace/invitations/:token/accept',
+    path: "/privacy-policy",
+    element: <PrivacyPolicy />,
+  },
+  {
+    path: "/terms-of-service",
+    element: <TermsOfService />,
+  },
+  {
+    path: "/workspace/invitations/:token/accept",
     element: <AcceptInvitation />,
   },
   {

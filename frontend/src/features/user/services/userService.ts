@@ -1,9 +1,8 @@
 import { API_BASE_URL } from "../../workspace/config/api";
+import { apiFetch } from "../../../components/lib/apiFetch";
 
 export async function getMyProfile() {
-  const response = await fetch(`${API_BASE_URL}/users/me`, {
-    credentials: "include",
-  });
+  const response = await apiFetch(`${API_BASE_URL}/users/me`);
 
   if (!response.ok) {
     throw new Error("Failed to fetch profile.");
@@ -14,11 +13,9 @@ export async function getMyProfile() {
 
 export async function updateMyProfile(data: {
   name?: string;
-  avatarUrl?: string | null;
 }) {
-  const response = await fetch(`${API_BASE_URL}/users/me`, {
+  const response = await apiFetch(`${API_BASE_URL}/users/me`, {
     method: "PATCH",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
@@ -36,9 +33,8 @@ export async function uploadMyAvatar(file: File) {
   const formData = new FormData();
   formData.append("avatar", file);
 
-  const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
+  const response = await apiFetch(`${API_BASE_URL}/users/me/avatar`, {
     method: "POST",
-    credentials: "include",
     body: formData,
   });
 
@@ -49,22 +45,9 @@ export async function uploadMyAvatar(file: File) {
   return response.json();
 }
 
-// export async function getMyAvatar() {
-//   const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
-//     credentials: "include",
-//   });
-
-//   if (!response.ok) {
-//     throw new Error("Failed to fetch avatar.");
-//   }
-
-//   return response.blob();
-// }
-
 export async function deleteMyAvatar() {
-  const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
+  const response = await apiFetch(`${API_BASE_URL}/users/me/avatar`, {
     method: "DELETE",
-    credentials: "include",
   });
 
   if (!response.ok) {
@@ -78,9 +61,8 @@ export async function changeMyPassword(data: {
   currentPassword: string;
   newPassword: string;
 }) {
-  const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
+  const response = await apiFetch(`${API_BASE_URL}/auth/change-password`, {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
@@ -101,9 +83,8 @@ export async function changeMyPassword(data: {
 }
 
 export async function setupTwoFactor() {
-  const response = await fetch(`${API_BASE_URL}/auth/2fa/setup`, {
+  const response = await apiFetch(`${API_BASE_URL}/auth/2fa/setup`, {
     method: "POST",
-    credentials: "include",
   });
 
   const result = await response.json();
@@ -116,9 +97,8 @@ export async function setupTwoFactor() {
 }
 
 export async function verifyTwoFactor(code: string) {
-  const response = await fetch(`${API_BASE_URL}/auth/2fa/verify`, {
+  const response = await apiFetch(`${API_BASE_URL}/auth/2fa/verify`, {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
@@ -135,9 +115,8 @@ export async function verifyTwoFactor(code: string) {
 }
 
 export async function disableTwoFactor(code: string) {
-  const response = await fetch(`${API_BASE_URL}/auth/2fa/disable`, {
+  const response = await apiFetch(`${API_BASE_URL}/auth/2fa/disable`, {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
@@ -154,9 +133,7 @@ export async function disableTwoFactor(code: string) {
 }
 
 export async function getActivities() {
-  const response = await fetch(`${API_BASE_URL}/activity/me`, {
-    credentials: "include",
-  });
+  const response = await apiFetch(`${API_BASE_URL}/activity/me`);
 
   if (!response.ok) {
     const error = await response.text();
@@ -168,22 +145,9 @@ export async function getActivities() {
   return response.json();
 }
 
-export async function getActiveTime() {
-  const response = await fetch(`${API_BASE_URL}/activity-session/me`, {
-    credentials: "include",
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to fetch active time.");
-  }
-
-  return response.json();
-}
-
 export async function deleteMyAccount() {
-  const response = await fetch(`${API_BASE_URL}/users/me`, {
+  const response = await apiFetch(`${API_BASE_URL}/users/me`, {
     method: "DELETE",
-    credentials: "include",
   });
 
   const result = await response.json();

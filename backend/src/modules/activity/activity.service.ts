@@ -7,7 +7,11 @@ export class ActivityService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getActivities(userId: string) {
-    return this.prisma.activity.findMany({
+    const weekAgo = new Date();
+    weekAgo.setHours(0, 0, 0, 0);
+    weekAgo.setDate(weekAgo.getDate() - 6);
+
+    const activities = await this.prisma.activity.findMany({
       where: {
         actorId: userId,
       },
@@ -30,5 +34,19 @@ export class ActivityService {
         },
       },
     });
+
+    const messagesSent = await this.prisma.message.count({
+      where: {
+        senderId: userId,
+        createdAt: {
+          gte: weekAgo,
+        },
+      },
+    });
+
+    return {
+      activities,
+      messagesSent,
+    };
   }
 }
