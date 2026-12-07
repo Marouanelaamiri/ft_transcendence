@@ -3,7 +3,7 @@ import {
   createBrowserRouter,
   Navigate,
   RouterProvider,
-} from "react-router-dom";
+} from 'react-router-dom';
 
 import Register from './features/auth/pages/Register';
 import Login from './features/auth/pages/Login';
@@ -30,51 +30,51 @@ import FriendsPage from './features/friends/pages/FriendsPage';
 import MessagesPage from './features/chat/page/MessagesPage';
 import Administration from './features/admin/page/Administration';
 
-import BannedPage from "./pages/BannedPage";
+import BannedPage from './pages/BannedPage';
 const routes = createBrowserRouter([
   {
-    path: "/",
+    path: '/',
     element: <Navigate to="/login" replace />,
   },
   {
     element: <AuthLayout />,
     children: [
       {
-        path: "/login",
+        path: '/login',
         element: <Login />,
       },
       {
-        path: "/register",
+        path: '/register',
         element: <Register />,
       },
       {
-        path: "/forgot-password",
+        path: '/forgot-password',
         element: <ForgotPassword />,
       },
       {
-        path: "/reset-password",
+        path: '/reset-password',
         element: <ResetPassword />,
       },
       {
-        path: "/verify-email",
+        path: '/verify-email',
         element: <VerifyEmail />,
       },
       {
-        path: "/two-factor-login",
+        path: '/two-factor-login',
         element: <TwoFactorLogin />,
       },
       {
-        path: "/verify-email-pending",
+        path: '/verify-email-pending',
         element: <VerifyEmailPending />,
       },
     ],
   },
   {
-    path: "/banned",
+    path: '/banned',
     element: <BannedPage />,
   },
   {
-    path: "/workspace/invitations/:token/accept",
+    path: '/workspace/invitations/:token/accept',
     element: <AcceptInvitation />,
   },
   {
@@ -84,31 +84,33 @@ const routes = createBrowserRouter([
         element: <DashboardLayout />,
         children: [
           {
-            path: "/workspace",
+            path: '/workspace',
             element: <WorkspaceDashboard />,
           },
           {
-            path: "/friends",
+            path: '/friends',
             element: <FriendsPage />,
           },
           {
-            path: "/messages",
+            path: '/messages',
             element: <MessagesPage />,
+            children: [
+              {
+                path: ':conversationId',
+                element: <ChatPage />,
+              },
+            ],
           },
           {
-            path: "/messages/:conversationId",
-            element: <ChatPage />,
-          },
-          {
-            path: "/workspace/:id",
+            path: '/workspace/:id',
             element: <WorkspaceDetails />,
           },
           {
-            path: "/account/settings/profile",
+            path: '/account/settings/profile',
             element: <ProfileSettings />,
           },
           {
-            path: "workspace/document/:documentId",
+            path: 'workspace/document/:documentId',
             element: <LiveEditor />,
           },
           {
@@ -127,5 +129,5 @@ const routes = createBrowserRouter([
 ]);
 
 export default function App() {
-	return <RouterProvider router={routes} />;
+  return <RouterProvider router={routes} />;
 }
