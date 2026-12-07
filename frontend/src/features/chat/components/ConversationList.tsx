@@ -134,7 +134,6 @@ export default function ConversationList({
     };
   }, [user?.id, friendshipRevision]);
 
-  // Existing conversations
   // Existing conversations sorted by latest activity
   const chatItems: ChatListItem[] = conversations
     .map((conversation) => {
@@ -359,7 +358,6 @@ export default function ConversationList({
                 }`}
               >
                 {/* Avatar with Online / Offline status */}
-                {/* Avatar with Online / Offline status */}
                 <div className="relative h-12 w-12 shrink-0">
                   <img
                     src={
@@ -398,7 +396,6 @@ export default function ConversationList({
                   )}
                 </div>
 
-                {/* Friend information */}
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-2">
                     <p className="truncate text-sm font-semibold">
@@ -413,7 +410,6 @@ export default function ConversationList({
                       />
                     )}
                   </div>
-
                   <p
                     className={`mt-1 truncate text-xs ${
                       unread > 0

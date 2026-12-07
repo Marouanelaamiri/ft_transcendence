@@ -50,7 +50,6 @@ export class MessageService {
     }
     return conversation;
   }
-
   /// [end]
   private checkMessageRateLimit(userId: string) {
     const now = Date.now();
@@ -92,8 +91,6 @@ export class MessageService {
     this.messageRateLimitCleanupTimers.set(userId, timer);
   }
 
-  // Send message
-
   async sendMessage(userId: string, conversationId: string, content: string) {
     const text = content?.trim();
 
@@ -103,10 +100,10 @@ export class MessageService {
       );
     }
 
-    // 1. Rate limiting
+    //Rate limiting
     this.checkMessageRateLimit(userId);
 
-    // 2. Check conversation access
+    //Check conversation access
     const conversation = await this.prisma.conversation.findUnique({
       where: { id: conversationId },
     });
@@ -123,7 +120,7 @@ export class MessageService {
       throw new ForbiddenException('Cannot chat with a deleted user');
     }
 
-    // Check friendship
+    //Check friendship
     const friendship = await this.prisma.friendship.findUnique({
       where: {
         userAId_userBId: {
@@ -154,10 +151,10 @@ export class MessageService {
       );
     }
 
-    // 4. Database transaction
+    //Database transaction
     const { message, recipientId } = await this.prisma.$transaction(
       async (tx) => {
-        // Recheck conversation access
+        //Recheck conversation access
         const currentConversation = await tx.conversation.findUnique({
           where: { id: conversationId },
         });
@@ -170,7 +167,7 @@ export class MessageService {
           throw new NotFoundException('Conversation not found');
         }
 
-        // Check deleted users
+        //Check deleted user
         if (
           currentConversation.userAId === null ||
           currentConversation.userBId === null
@@ -178,7 +175,7 @@ export class MessageService {
           throw new ForbiddenException('Cannot chat with a deleted user');
         }
 
-        // Recheck friendship after moderation
+        //Recheck friendship after moderation
         const currentFriendship = await tx.friendship.findUnique({
           where: {
             userAId_userBId: {
@@ -192,7 +189,7 @@ export class MessageService {
           throw new ForbiddenException('You can only chat with friends');
         }
 
-        // Get recipient
+        //Get recipient
         const recipientId =
           currentConversation.userAId === userId
             ? currentConversation.userBId
@@ -222,7 +219,7 @@ export class MessageService {
       },
     );
 
-    // 5. Real-time message delivery after transaction
+    //Real-time message delivery after transaction
     this.chatRealtimeService.emitMessage(recipientId, message);
 
     return message;
@@ -234,15 +231,13 @@ export class MessageService {
     before?: string,
     limit: number = 50,
   ) {
-    // 1. Verify conversation access
     await this.ensureConversationAccess(userId, conversationId);
 
-    // 2. Prepare query conditions
     const where: Prisma.MessageWhereInput = {
       conversationId,
     };
 
-    // 3. Find cursor if provided
+    //Find cursor if provided
     if (before) {
       const cursor = await this.prisma.message.findFirst({
         where: {
@@ -259,7 +254,7 @@ export class MessageService {
         throw new NotFoundException('Message cursor not found');
       }
 
-      // 4. Fetch messages older than cursor
+      //Fetch messages older than cursor
       where.OR = [
         {
           createdAt: {
@@ -275,18 +270,17 @@ export class MessageService {
       ];
     }
 
-    // 5. Fetch message page
+    //Fetch message page
     const messages = await this.prisma.message.findMany({
       where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
     });
 
-    // 6. Return oldest to newest
+    //Return oldest to newest
     return messages.reverse();
   }
 
-  // get unread messages count
   async getUnreadCount(userId: string, conversationId: string) {
     await this.ensureConversationAccess(userId, conversationId);
 
@@ -301,7 +295,6 @@ export class MessageService {
     return { unreadCount };
   }
 
-  // Mark incoming messages as read
   async markMessagesAsRead(userId: string, conversationId: string) {
     return this.prisma.$transaction(async (tx) => {
       await this.ensureConversationAccess(userId, conversationId);

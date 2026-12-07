@@ -102,10 +102,6 @@ function formatMessageDate(date: string) {
   });
 }
 
-// ==========================================
-// CHAT CONTENT
-// ==========================================
-
 function ChatContent() {
   const { conversationId } = useParams();
   const { user } = useAuth();
@@ -124,14 +120,9 @@ function ChatContent() {
     (conversation) => conversation.id === conversationId,
   );
 
-  // Fail closed until the server confirms
-  // an active friendship.
-
   const canSendMessage = currentConversation?.isFriend === true;
 
   const isReadOnly = currentConversation?.isFriend === false;
-
-  // Other participant
 
   const otherUser =
     currentConversation && user
@@ -175,8 +166,6 @@ function ChatContent() {
 
   const activeConversationRef = useRef(conversationId);
 
-  // Check if user is near bottom
-
   function isNearBottom() {
     const element = scrollContainerRef.current;
 
@@ -187,7 +176,7 @@ function ChatContent() {
     );
   }
 
-  // Apply scroll adjustment after React renders messages
+  // apply scroll adjustment after React renders messages
 
   useLayoutEffect(() => {
     const element = scrollContainerRef.current;
@@ -209,10 +198,7 @@ function ChatContent() {
     scrollIntentRef.current = null;
   }, [messages]);
 
-  // ==========================================
-  // LOAD MESSAGES AND CONNECT SOCKET.IO
-  // ==========================================
-
+  // load message and connect socket.io
   useEffect(() => {
     activeConversationRef.current = conversationId;
 
@@ -243,7 +229,7 @@ function ChatContent() {
     setOlderLoading(false);
     setOlderError('');
 
-    // Load latest messages
+    // load latest messages
 
     async function loadLatestMessages() {
       const version = ++requestVersion;
@@ -279,13 +265,11 @@ function ChatContent() {
       }
     }
 
-    // Mark incoming messages as read
+    // mark incoming messages as read
 
     async function markAsRead() {
       try {
         let success = false;
-
-        // Try Socket.IO first
 
         if (socket.connected) {
           success = await new Promise<boolean>((resolve) => {
@@ -300,8 +284,6 @@ function ChatContent() {
             );
           });
         }
-
-        // REST API fallback
 
         if (!success) {
           await markConversationRead(id);
@@ -319,13 +301,11 @@ function ChatContent() {
       }
     }
 
-    // Initial load
-
     void loadLatestMessages();
 
     void markAsRead();
 
-    // Socket connected or reconnected
+    // socket connected or reconnected
 
     socket.on('connect', () => {
       if (!active) return;
@@ -337,14 +317,12 @@ function ChatContent() {
       void markAsRead();
     });
 
-    // Receive new message
+    // receive new message
 
     socket.on('message:receive', (message: Message) => {
       if (!active || message.conversationId !== id) {
         return;
       }
-
-      // Only auto-scroll if user is near bottom
 
       if (isNearBottom()) {
         scrollIntentRef.current = 'bottom';
@@ -355,7 +333,7 @@ function ChatContent() {
       void markAsRead();
     });
 
-    // Friend read our messages
+    // friend read our messages
 
     socket.on('message:read', (data: { conversationId: string }) => {
       if (!active || data.conversationId !== id) {
@@ -365,15 +343,13 @@ function ChatContent() {
       void loadLatestMessages();
     });
 
-    // Socket connection error
+    // socket connection error
 
     socket.on('connect_error', () => {
       if (active) {
         setSocketError('Real-time connection unavailable');
       }
     });
-
-    // Cleanup
 
     return () => {
       active = false;
@@ -386,9 +362,7 @@ function ChatContent() {
     };
   }, [conversationId, refreshInbox]);
 
-  // ==========================================
-  // LOAD OLDER MESSAGES
-  // ==========================================
+  // lad older message
 
   async function handleLoadOlder() {
     if (
@@ -419,8 +393,6 @@ function ChatContent() {
         return;
       }
 
-      // Save scroll position before adding old messages
-
       const element = scrollContainerRef.current;
 
       if (element) {
@@ -444,17 +416,12 @@ function ChatContent() {
     }
   }
 
-  // ==========================================
-  // SEND MESSAGE
-  // ==========================================
+  // send message
 
   async function handleSendMessage(content: string) {
     if (!conversationId) {
       throw new Error('Conversation not found');
     }
-
-    // Frontend friendship restriction
-    // Backend also verifies this permission
 
     if (!canSendMessage) {
       throw new Error('You can only chat with friends');
@@ -468,8 +435,6 @@ function ChatContent() {
       if (activeConversationRef.current !== id) {
         return;
       }
-
-      // Always scroll to our newest message
 
       scrollIntentRef.current = 'bottom';
 
@@ -485,9 +450,7 @@ function ChatContent() {
     }
   }
 
-  // ==========================================
-  // CHAT INTERFACE
-  // ==========================================
+  // chat interface
 
   return (
     <div
@@ -497,7 +460,7 @@ function ChatContent() {
         bg-[#111820] text-[#F2F3F7]
       "
     >
-      {/* Chat Header */}
+      {/* chat header */}
 
       <header
         className="
@@ -506,7 +469,7 @@ function ChatContent() {
           bg-[#151C26] px-4 py-4 sm:px-6
         "
       >
-        {/* Mobile Back Button */}
+        {/* mobile back button */}
 
         <Link
           to="/messages"
@@ -526,7 +489,7 @@ function ChatContent() {
           <ArrowLeft size={20} />
         </Link>
 
-        {/* Friend Avatar */}
+        {/* friend fvatar */}
 
         <img
           src={
@@ -547,7 +510,7 @@ function ChatContent() {
           }}
         />
 
-        {/* Friend Information */}
+        {/* friend information */}
 
         <div className="min-w-0 flex-1">
           <h1
@@ -966,9 +929,7 @@ function ChatContent() {
   );
 }
 
-// ==========================================
-// CONVERSATION ACCESS CONTROL
-// ==========================================
+// conversation access control
 
 type ConversationAccessStatus = 'loading' | 'allowed' | 'denied' | 'error';
 
@@ -1016,8 +977,6 @@ function ConversationAccess({
     }
 
     void checkAccess();
-
-    // Cleanup
 
     return () => {
       active = false;
@@ -1093,10 +1052,6 @@ function ConversationAccess({
 
   return <ChatContent />;
 }
-
-// ==========================================
-// CHAT PAGE ENTRY POINT
-// ==========================================
 
 export default function ChatPage() {
   const { conversationId } = useParams();
