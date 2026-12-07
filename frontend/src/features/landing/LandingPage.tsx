@@ -131,16 +131,8 @@ export default function LandingPage() {
 	const actionLabel = isAuthenticated ? "Open workspace" : "Get started";
 
 	return (
-		<div className="relative isolate min-h-screen bg-[#151925] text-[#f2f3f7] [&_a]:no-underline [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-[#b99dff]">
-			<div
-				aria-hidden="true"
-				className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_72%_48%,rgba(118,73,255,0.28),transparent_62%)]"
-			/>
-
-			<div
-				aria-hidden="true"
-				className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle,rgba(196,174,255,0.32)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,#000_25%,transparent_100%)]"
-			/>			<a href="#main-content" className="sr-only z-50 rounded-lg bg-[#b99dff] px-4 py-3 text-[#151925] focus:not-sr-only focus:absolute focus:left-4 focus:top-4">Skip to content</a>
+		<div className="relative isolate min-h-screen bg-[#0D1117] text-[#F2F3F7] [&_a]:no-underline [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-[#B99DFF]">
+			<a href="#main-content" className="sr-only z-50 rounded-lg bg-[#b99dff] px-4 py-3 text-[#151925] focus:not-sr-only focus:absolute focus:left-4 focus:top-4">Skip to content</a>
 			<header className="mx-auto flex min-h-20 max-w-6xl items-center justify-between gap-4 border-b border-[#a88aff24] px-5 sm:px-8">
 				<Link to="/" className="inline-flex items-center gap-2.5 rounded-lg text-lg font-bold tracking-tight text-[#f2f3f7]" aria-label="DocFlow home">
 					<span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#8b60ff] to-[#5935ff] text-sm text-white" aria-hidden="true">DF</span>
@@ -156,7 +148,13 @@ export default function LandingPage() {
 			</header>
 
 			<main id="main-content">
-				<section aria-labelledby="hero-title" className="mx-auto max-w-6xl px-5 pb-20 pt-14 sm:px-8 sm:pb-24 sm:pt-20">
+				<section
+					aria-labelledby="hero-title"
+					className="mx-auto mt-6 max-w-6xl rounded-3xl
+					border border-[#26303D]
+					bg-[radial-gradient(ellipse_at_30%_25%,#31205c,#131824_65%)]
+					px-5 pb-20 pt-14 sm:px-8 sm:pb-24 sm:pt-20"
+					>
 					<div className="mx-auto max-w-4xl text-center">
 						<p className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#b99dff30] bg-[#b99dff0a] px-4 py-2 text-xs font-medium text-[#d4c3f6]">
 							<Sparkles size={14} aria-hidden="true" /> A shared space for your next great idea
