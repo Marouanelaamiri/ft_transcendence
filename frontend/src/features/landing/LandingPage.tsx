@@ -267,10 +267,46 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
-      <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#a88aff24] px-5 py-6 text-xs text-[#abb7c9] sm:px-8">
-        <span className="font-semibold text-[#d9cee9]">DocFlow</span>
-        <p>A shared space for ideas, words, and the people behind them.</p>
-      </footer>
+      <footer className="border-t border-[#A88AFF24]">
+  <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 px-5 py-8 sm:px-8 md:flex-row">
+
+    {/* Brand */}
+    <div className="flex flex-col items-center gap-1 md:items-start">
+      <span className="text-lg font-bold tracking-tight text-[#D9CEE9]">
+        Doc<span className="text-[#A88AFF]">Flow</span>
+      </span>
+
+      <p className="text-xs text-[#8B95A7]">
+        A shared space for ideas, words, and the people behind them.
+      </p>
+    </div>
+
+    {/* Legal links */}
+    <div className="flex items-center gap-4 text-xs text-[#ABB7C9]">
+      <Link
+        to="/privacy-policy"
+        className="transition-colors hover:text-[#B99DFF]"
+      >
+        Privacy Policy
+      </Link>
+
+      <span className="h-3 w-px bg-[#A88AFF30]" />
+
+      <Link
+        to="/terms-of-service"
+        className="transition-colors hover:text-[#B99DFF]"
+      >
+        Terms of Service
+      </Link>
+    </div>
+
+    {/* Copyright */}
+    <p className="text-xs text-[#8B95A7]">
+      © {new Date().getFullYear()} DocFlow.
+    </p>
+
+  </div>
+</footer>
     </div>
   );
 }
