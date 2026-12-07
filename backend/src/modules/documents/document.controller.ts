@@ -16,7 +16,6 @@ import {
 import { DocumentService } from "./document.service";
 import { PermissionsService } from "../permissions/permissions.service";
 import { CreateDocumentDto } from "./dto/create-document.dto";
-// import { CURRENT_USER_ID } from '../workspace/constants/current-user';
 import { UpdateDocumentDto } from "./dto/update-document.dto";
 import { DocumentGateway } from "./document.gateway";
 

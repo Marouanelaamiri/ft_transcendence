@@ -121,15 +121,15 @@ export class AdminService {
       }
 
       // aykassim : revoke all sessionId for the baneduser
-      // await tx.authSession.updateMany({
-      //   where: {
-      //     userId,
-      //     revokedAt: null,
-      //   },
-      //   data: {
-      //     revokedAt: new Date(),
-      //   },
-      // });
+      await tx.authSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
       // ///
 
       await tx.adminAuditLog.create({

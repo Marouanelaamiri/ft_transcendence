@@ -7,14 +7,14 @@ import defaultAvatar from '../../../assets/default-avatar.png';
 import { useAuth } from '../../../context/AuthContext';
 
 import {
-  getFriends,
-  searchUsers,
-  sendFriendRequest,
-  getReceivedRequests,
-  acceptFriendRequest,
-  rejectFriendRequest,
-  removeFriend,
-  getSentRequests,
+	getFriends,
+	searchUsers,
+	sendFriendRequest,
+	getReceivedRequests,
+	acceptFriendRequest,
+	rejectFriendRequest,
+	removeFriend,
+	getSentRequests,
 } from '../services/friendsService';
 
 import {
@@ -38,20 +38,20 @@ import Button from '../../../components/ui/Button';
 // Types
 
 interface User {
-  id: string;
-  name: string;
-  avatarUrl: string | null;
+	id: string;
+	name: string;
+	avatarUrl: string | null;
 }
 
 interface Friend {
-  friendshipId: string;
-  user: User;
+	friendshipId: string;
+	user: User;
 }
 
 interface FriendRequest {
-  id: string;
-  status: string;
-  sender: User;
+	id: string;
+	status: string;
+	sender: User;
 }
 
 interface SentFriendRequest {
@@ -125,11 +125,11 @@ function getAvatarSrc(avatarUrl: string) {
 // Avatar
 
 function FriendAvatar({
-  name,
-  avatarUrl,
+	name,
+	avatarUrl,
 }: {
-  name: string;
-  avatarUrl: string | null;
+	name: string;
+	avatarUrl: string | null;
 }) {
   return (
     <img

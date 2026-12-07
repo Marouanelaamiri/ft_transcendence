@@ -2,7 +2,7 @@ import { getDocument } from "./api/documents.api";
 import { saveAs } from "file-saver";
 import { convertDocument, DEFAULT_DOC_SETTINGS } from "@unisim/doc";
 
-export type ExportFormat = "txt" | "md" | "pdf";
+export type ExportFormat = "txt" | "md" | "json" | "csv" | "pdf";
 
 export async function exportDocument(documentId: string, format: ExportFormat) {
   const doc = await getDocument(documentId);
