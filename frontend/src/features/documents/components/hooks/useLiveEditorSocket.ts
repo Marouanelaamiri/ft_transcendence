@@ -13,7 +13,7 @@ import {
 	SystemErrorPayload,
 	UserPresence,
 	SyncCursorPayload,
-} from '../../../../../shared/types/shared-websocket-types';
+} from '../../../../../../shared/types/shared-websocket-types';
 
 type DocumentSnapshot = { content: string; version: number };
 type PendingEdit = { text: string; queuedText: string | null };
