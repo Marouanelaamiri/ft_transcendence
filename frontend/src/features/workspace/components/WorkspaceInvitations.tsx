@@ -393,7 +393,7 @@ export default function WorkspaceInvitations({
 
               <button
                 type="button"
-                onClick={() => handleCancelInvitation(invitationToCancel)}
+                onClick={() => handleCancelInvitation()}
                 disabled={isCancelling || !isInvitaionPending}
                 className="rounded-lg bg-red-600 px-4 py-2
           text-sm font-medium text-white hover:bg-red-700
