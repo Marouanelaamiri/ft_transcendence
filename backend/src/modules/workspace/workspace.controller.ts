@@ -6,7 +6,6 @@ import {
   Get,
   Patch,
   Post,
-  Req,
   ParseUUIDPipe,
 } from "@nestjs/common";
 import { WorkspaceService } from "./services/workspace.service";
@@ -45,20 +44,12 @@ export class WorkspaceController {
     return this.workspaceService.getWorkspace(id);
   }
 
-  //  [START] change this
-  //   @Get()
-  //   getWorkspaces() {
-  //     return this.workspaceService.getWorkspaces(//CURRENT_USER_ID);
-  //   }
-  //  to :
-  // @UseGuards(JwtAuthGuard) this JwtAuthGuard is a guard  tell the nestjs to run
-  // JWT authentication guard before calling the controller method
   @UseGuards(JwtAuthGuard)
   @Get()
   getWorkspaces(@CurrentUser("userId") userId: string) {
     return this.workspaceService.getWorkspaces(userId);
   }
-  /// [end]
+
 
   @UseGuards(JwtAuthGuard)
   @Post()
@@ -68,30 +59,26 @@ export class WorkspaceController {
   ) {
     return this.workspaceService.createWorkspace(body.name, body.icon, userId);
   }
-  //[END]
 
-  //   @UseGuards(AdminGuard)
+
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Patch(":id")
   updateWorkspace(@Param("id") id: string, @Body() body: UpdateWorkspaceDto) {
     return this.workspaceService.updateWorkspace(id, body.name);
   }
 
-  //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Delete(":id")
   deleteWorkspace(@Param("id") id: string) {
     return this.workspaceService.deleteWorkspace(id);
   }
 
-  //   @UseGuards(MemberGuard)
   @UseGuards(JwtAuthGuard, MemberGuard)
   @Get(":id/members")
   getMembers(@Param("id") id: string) {
     return this.membershipService.getMemebers(id);
   }
 
-  //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Delete(":id/members/:userId")
   removeMember(
@@ -102,7 +89,6 @@ export class WorkspaceController {
     return this.membershipService.removeMember(id, userId, actorId);
   }
 
-  //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Patch(":id/members/:userId/role")
   changeMemberRole(
@@ -119,7 +105,6 @@ export class WorkspaceController {
     );
   }
 
-  //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Post(":id/invitations")
   inviteMember(
@@ -158,14 +143,12 @@ export class WorkspaceController {
     return this.invitationService.acceptInvitation(token, userId);
   }
 
-  //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Get(":id/invitations")
   getPendingInvitations(@Param("id") id: string) {
     return this.invitationService.getPendingInvitations(id);
   }
 
-  //   @UseGuards(AdminGuard)
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Delete(":id/invitations/:invitationId")
   cancelInvitation(

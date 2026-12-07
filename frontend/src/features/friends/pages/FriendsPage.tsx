@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -19,7 +19,6 @@ import {
 
 import {
   Search,
-  UsersRound,
   UserPlus,
   MessageCircle,
   Check,
@@ -112,18 +111,7 @@ const inputStyle = `
   outline-none placeholder:text-[#8B95A7]
 `;
 
-// Avatar URL compatible with Workspace
-
-function getAvatarSrc(avatarUrl: string) {
-  if (avatarUrl.startsWith('/') || /^https?:\/\//i.test(avatarUrl)) {
-    return avatarUrl;
-  }
-
-  return `${API_BASE_URL}/uploads/avatars/${encodeURIComponent(avatarUrl)}`;
-}
-
 // Avatar
-
 function FriendAvatar({
 	name,
 	avatarUrl,

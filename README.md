@@ -6,9 +6,19 @@
 
 DocFlow is a collaborative writing platform. Teams organize documents into workspaces, assign access roles, and write together through a live editor. An AI assistant can generate, summarize, rewrite, or translate text with streamed responses and content moderation.
 
+<<<<<<< HEAD
+<<<<<<< HEAD
 The application also includes account verification, optional authenticator-based two-factor authentication, profiles and avatars, friends, private chat, presence, notifications, and administration tools.
 
 This README describes the integrated submission branch. Module points are planned claims, not a statement that evaluation or security validation is complete. See **Evaluation readiness and known limitations** before the defense.
+=======
+The application includes workspace invitations and member roles, live document editing and presence, autosave and revision storage, and account settings with email verification and optional two-factor authentication. The repository also contains chat and friends features. The status of features that are still being integrated or tested is listed below.
+>>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+The application also includes account verification, optional authenticator-based two-factor authentication, profiles and avatars, friends, private chat, presence, notifications, and administration tools.
+
+This README describes the integrated submission branch. Module points are planned claims, not a statement that evaluation or security validation is complete. See **Evaluation readiness and known limitations** before the defense.
+>>>>>>> origin/aykassim
 
 ## Instructions
 
@@ -221,23 +231,109 @@ The editor uses versioned snapshots rather than CRDT or operational transformati
 ## Team Information
 
 | 42 login | Role | Responsibilities |
+<<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> origin/aykassim
 |---|---|---|
 | `malaamir` | Technical Lead / Developer | Editor, document sockets, AI streaming/moderation |
 | `mozinedd` | Product Owner / Developer | Chat, friends, presence, and notifications |
 | `iaskour` | Project Manager / Developer | Schema, workspaces, membership, invitations, permissions, administration, and export integration |
 | `aykassim` | Developer | Frontend/backend setup, authentication, profile/avatar flows, mail, 2FA, sessions, and activity UI |
+<<<<<<< HEAD
+=======
+| --- | --- | --- |
+| `malaamir` | Technical Lead / Developer | Nginx configuration and GitHub integration, including branches, pull requests, and merges. Document editor, realtime gateway, AI streaming, and moderation. |
+| `mozinedd` | Product Owner / Developer | Chat, friends, and social presence. |
+| `iaskour` | Project Manager / Developer | Prisma setup, schema, and migrations. Workspaces, invitations, roles, permissions, and export integration. |
+| `aykassim` | Developer | NestJS and React/Vite configuration. Authentication, profiles, avatars, email verification, password reset, 2FA, and the activity view. |
+>>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+>>>>>>> origin/aykassim
 
 ## Project Management
 
 The team develops features on individual Git branches and integrates them through reviewed merges and pull requests. GitHub tracks code and integration history; Discord is used for coordination and blockers.
 
+<<<<<<< HEAD
+<<<<<<< HEAD
 Integration work combines peer fixes with existing authentication, editor, and permission behavior. Conflicts require reviewing the resulting behavior, not accepting one whole file version. Build checks and multi-account runtime checks are performed before promoting integrated work to `main`.
+=======
+## Technical Stack
+
+| Layer | Choice and purpose |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, React Router, and Tailwind CSS. React manages UI state; Vite runs the development server and builds the frontend. |
+| Backend | Node.js and NestJS with TypeScript. Controllers handle HTTP requests, services implement application logic, and Socket.IO gateways handle live events. |
+| Data | PostgreSQL and Prisma ORM. PostgreSQL provides relational constraints and transactions for users, workspaces, and documents. Prisma provides typed queries and schema migration tooling. |
+| Infrastructure | Docker Compose manages the services. Nginx gives the browser one entry point for the app, `/api/`, and `/socket.io/`. |
+| AI and mail | OpenRouter streams model output. A separate local Transformers.js service classifies prompts before generation. Nodemailer sends account verification and password-reset emails through Brevo SMTP. |
+
+## Request flow
+
+| Action | Request and response |
+| --- | --- |
+| Load the page | Browser → Nginx `/` → Vite. Vite returns the frontend assets and React runs in the browser. |
+| Read documents | React → Nginx `/api/` → NestJS. Nginx strips `/api/`. After permission checks, Prisma queries PostgreSQL and JSON returns through Nginx. |
+| Open a live editor | `useSocket` connects through `/socket.io/` with the HTTP-only `access_token` cookie. NestJS checks the JWT and `AuthSession`. `doc:join` checks document access. React receives `doc:sync` with text, title, version, and edit permission. |
+| Edit and save | `doc:edit` sends a snapshot. Peers receive the accepted text. After roughly two seconds, Prisma writes text, version, revision, and activity in one transaction. `doc:save_status` reports the result. |
+| Ask AI | The gateway checks access and rate limits, then calls local `Xenova/toxic-bert` moderation. OpenRouter streams allowed requests back to NestJS. `ai:stream_chunk` goes only to the requester. Inline output uses `doc:apply_inline_ai` with a base-version check before saving. |
+
+## Database Schema
+
+The source of truth is [`backend/prisma/schema.prisma`](backend/prisma/schema.prisma). IDs are Prisma `String` fields, typically generated as UUIDs. Timestamps are `DateTime`; permissions and event types use enums.
+
+| Models | Key fields and relationships |
+| --- | --- |
+| `User`, `AuthSession`, `EmailVerificationToken`, `PasswordResetToken` | `User` has a unique email, password hash, and verification and 2FA state. Sessions record expiry and revocation state. Verification and reset tokens store a hash and expiry. |
+| `Workspace`, `Membership`, `Invitation` | A workspace has members and invitations. Membership joins a user and a workspace with an `ADMIN`, `EDITOR`, or `VIEWER` role; the pair is unique. |
+| `Document`, `DocumentRevision` | A document belongs to a workspace and has an author, a title, text content, and a persisted version. A revision belongs to one document and stores a text snapshot and timestamp. |
+| `Activity` | A typed event with an actor, timestamp, optional workspace and document references, and optional JSON metadata. |
+| `FriendRequest`, `Friendship`, `Conversation`, `Message` | Friend records link users. A conversation links two users and has messages with a sender, timestamps, and read state. |
+
+## Features List
+
+| Feature | What it does | Contributors |
+| --- | --- | --- |
+| Document management | Lists, creates, opens, renames, and deletes documents according to workspace permissions; supports document export. | `malaamir`, `iaskour` (export and workspace integration) |
+| Live editing and autosave | Uses authenticated Socket.IO rooms for edits, presence, typing, and cursors. The latest accepted full-text edit wins. Saves are buffered, failures can retry, and the UI shows save status. Document revisions and activity are recorded in PostgreSQL. | `malaamir` |
+| AI writing assistant | Streams responses through OpenRouter. Supports sidebar prompts and inline text actions. Failed inline previews are discarded, and sidebar requests allow continued editing. | `malaamir` |
+| Prompt moderation | A local classifier checks prompts before they reach OpenRouter. Blocked prompts or an unavailable moderation service stop generation. | `malaamir` |
+| Recent documents | Added in the editor/sidebar update. Lists up to five successfully opened documents, per account and browser. Reopening moves a document to the top; a confirmed rename updates the open document's entry. This feature requires the three sidebar/storage files and the editor socket hook update. | `malaamir` |
+| Workspaces and access | Creates and manages workspaces, invites members, assigns roles, and applies workspace permissions to documents. | `iaskour`, `malaamir` (editor permission integration) |
+| Accounts and security | Signup, login, email verification and resend, password reset, profile settings, and authenticator-app 2FA. Local verification requires the mail configuration above. | `aykassim` |
+| Activity | Records workspace and document events and displays account activity in settings. | `aykassim`, `iaskour`, `malaamir` |
+| Chat and social interactions | Chat conversations and messages, friend requests, presence, and unread state. Verify the complete UI on the submission branch before claiming these flows. | `mozinedd` |
+>>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+Integration work combines peer fixes with existing authentication, editor, and permission behavior. Conflicts require reviewing the resulting behavior, not accepting one whole file version. Build checks and multi-account runtime checks are performed before promoting integrated work to `main`.
+>>>>>>> origin/aykassim
 
 ## Modules
 
 The team currently identifies **20 planned points: seven major modules × 2 points, plus six minor modules × 1 point**. Subject v21.2 requires at least 14 validated points. These are planned claims, not awarded points; the evaluator decides whether each implementation satisfies the subject.
 
+<<<<<<< HEAD
+<<<<<<< HEAD
 The two real-time entries below describe different parts of the implementation. **Real-time features** covers the Socket.IO infrastructure and event lifecycle. **Real-time collaborative editing** covers how the document editor synchronizes and protects shared document content. This distinction avoids presenting the same capability twice.
+=======
+| Module | Points | Presentation owner | Evidence to demonstrate |
+| --- | ---: | --- | --- |
+| Frontend and backend frameworks | Major, 2 | `aykassim` | React/Vite and NestJS configuration |
+| Real-time features | Major, 2 | `malaamir` | Authenticated document rooms, broadcasts, presence, and connection cleanup |
+| LLM system interface | Major, 2 | `malaamir` | Text generation, streaming, per-user rate limiting, and error feedback |
+| User interaction | Major, 2 | `mozinedd` and `aykassim` | Chat, friends, and profile viewing |
+| Advanced permissions | Major, 2 | `iaskour` | Server-side roles, workspace controls, and required user-management actions |
+| Organization system | Major, 2 | `iaskour` | Workspace lifecycle, membership, and authorized workspace actions |
+| Standard user management | Major, 2 | `aykassim` and `mozinedd` | Accounts, profiles, avatars, and friends with online status |
+| Content moderation AI | Minor, 1 | `malaamir` | Local toxicity classification and the app’s block and failure feedback |
+| Database ORM | Minor, 1 | `iaskour` | Prisma setup, schema, typed queries, and migration workflow |
+| Two-factor authentication | Minor, 1 | `aykassim` | Authenticator enrollment and verified login |
+| User activity analytics and insights | Minor, 1 | `aykassim` and `iaskour` | Activity view, filters, and insights |
+>>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+The two real-time entries below describe different parts of the implementation. **Real-time features** covers the Socket.IO infrastructure and event lifecycle. **Real-time collaborative editing** covers how the document editor synchronizes and protects shared document content. This distinction avoids presenting the same capability twice.
+>>>>>>> origin/aykassim
 
 | Module | Planned points | Presentation owner | Evidence / remaining verification |
 |---|---:|---|---|
@@ -259,10 +355,23 @@ The two real-time entries below describe different parts of the implementation. 
 
 ## Individual Contributions
 
+<<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> origin/aykassim
 - **malaamir:** Built the real-time collaborative document editor, authenticated document rooms, shared-document synchronization, version checks and conflict recovery, autosave/retry and revision flow, AI streaming/cancellation and moderation integration, breadcrumbs, recent documents, and title editing. Worked on HTTPS and integration. Challenges included stale document versions, interrupted saves, and combining peer session changes without losing existing editor protections.
 - **mozinedd:** Built friends, chat, notifications, presence, unread/read state, and the redesigned conversation UI. Integration includes preserving conversation history while preventing sends to deleted users or former friends.
 - **iaskour:** Built workspace lifecycle, invitations, membership/role checks, administration and schema work, with export integration. Challenges include retaining active workspace administrators and handling concurrent membership/invitation actions.
 - **aykassim:** Built authentication, verification/recovery mail, profiles and uploads, 2FA, session responses, and activity UI. Integration fixes preserve authentication state during profile updates and distinguish banned/deleted accounts.
+<<<<<<< HEAD
+=======
+- **`malaamir`** configured Nginx and coordinated GitHub branch, pull request, and merge integration. Built the document editor and authenticated rooms, autosave and retries, AI streaming, and moderation. The editor tracks accepted live text, committed text, and temporary AI previews.
+- **`mozinedd`** built chat and friends, including presence, message delivery, and read state.
+- **`iaskour`** owns Prisma configuration, the schema, and migrations. Built workspace pages, invitations, membership roles, permission checks, and document export integration.
+- **`aykassim`** owns NestJS and React/Vite configuration. Built account and profile flows, password reset, email verification, 2FA, and the activity view.
+>>>>>>> 1535d263c0e5e42be754386d062569e3f5ccdfbc
+=======
+>>>>>>> origin/aykassim
 
 
 ### Evaluation demonstration
