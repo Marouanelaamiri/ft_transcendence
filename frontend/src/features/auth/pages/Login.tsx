@@ -24,11 +24,15 @@ export default function Login() {
 
   const requestedPath = searchParams.get("next");
 
-   let destination = "/workspace";
+  let destination = "/workspace";
 
-   if (requestedPath && requestedPath.startsWith("/workspace/invitations") &&
-  requestedPath.endsWith("/accept") &&  requestedPath.split('/').length === 5){
-     destination = requestedPath;
+  if (
+    requestedPath &&
+    requestedPath.startsWith("/workspace/invitations") &&
+    requestedPath.endsWith("/accept") &&
+    requestedPath.split("/").length === 5
+  ) {
+    destination = requestedPath;
   }
   /// [END]  iaskour code
 
