@@ -177,7 +177,6 @@ export class WsJwtAuthGuard implements CanActivate {
 				if (user.expiresAt > Date.now()) return user;
 			}
 		} catch {
-			// Without a verified active session, do not allow protected events.
 		}
 
 		if (client.connected) client.disconnect(true);
