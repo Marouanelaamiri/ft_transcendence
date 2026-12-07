@@ -18,4 +18,4 @@ RUN npx prisma generate
 
 # CMD ["npm", "run", "start:dev"]
 
-CMD ["sh", "-c", "npx prisma deploy && npx prisma db seed && npm run start:dev"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && npm run start:dev"]
