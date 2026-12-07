@@ -194,6 +194,12 @@ export default function AdminUsers() {
                           : defaultAvatar
                       }
                       alt={user.name}
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (img.getAttribute("src") !== defaultAvatar) {
+                          img.src = defaultAvatar;
+                        }
+                      }}
                       className="size-10 shrink-0 rounded-full
                  border border-[#354151] object-cover"
                     />

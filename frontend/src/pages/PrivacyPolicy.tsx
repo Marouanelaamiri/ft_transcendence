@@ -1,8 +1,5 @@
 import LegalPageLayout, { LegalSection } from "./LegalPageLayout";
 
-// Replace with the actual deployment support email before publishing.
-const SUPPORT_EMAIL = "YOUR_EMAIL";
-
 export default function PrivacyPolicy() {
   return (
     <LegalPageLayout title="Privacy Policy">
