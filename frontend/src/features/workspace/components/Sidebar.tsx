@@ -1,6 +1,14 @@
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Settings, X, FileText, LogOut } from "lucide-react";
 import {
+  PanelsTopLeft,
+  MessageCircle,
+  Bell,
+  Settings,
+  X,
+  FileText,
+  ShieldCheck,
+  LogOut,
+  UserRound,
   Folders,
   ContactRound,
   MessagesSquare,
@@ -159,7 +167,6 @@ export default function Sidebar({
         <nav className="flex flex-col gap-1" aria-label="Main navigation">
           <NavLink
             to="/workspace"
-            onClick={onClose}
             className={({ isActive }) => `
           flex items-center gap-3
           rounded-lg px-3 py-2.5 text-sm
@@ -226,7 +233,6 @@ export default function Sidebar({
         <nav>
           {isSuperAdmin && (
             <NavLink
-			onClick={onClose}
               to="/admin"
               className={({ isActive }) => `
           flex items-center gap-3
@@ -313,12 +319,6 @@ export default function Sidebar({
                     : defaultAvatar
                 }
                 alt="Profile"
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (img.getAttribute("src") !== defaultAvatar) {
-                    img.src = defaultAvatar;
-                  }
-                }}
                 className="h-full w-full object-cover"
               />
             </div>
