@@ -26,8 +26,6 @@ interface ChatInboxContextValue {
   error: string;
   socketError: string;
   friendshipRevision: number;
-
-  // Presence
   onlineUserIds: ReadonlySet<string> | null;
 
   refreshInbox: () => Promise<void>;
@@ -49,7 +47,6 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
   const [socketError, setSocketError] = useState('');
 
-  // null means presence is not available yet
   const [onlineUserIds, setOnlineUserIds] =
     useState<ReadonlySet<string> | null>(null);
 
@@ -163,8 +160,6 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
 
             const nextOnlineUsers = new Set(response.userIds);
 
-            // Preserve presence events received
-            // while waiting for the snapshot
             changes.forEach((online, userId) => {
               if (online) {
                 nextOnlineUsers.add(userId);
@@ -178,7 +173,7 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
         );
     }
 
-    // Update presence in real time
+    // update presence in real time
     function updatePresence(userId: string, online: boolean) {
       if (!active || typeof userId !== 'string') {
         return;
@@ -201,7 +196,7 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
       });
     }
 
-    // Socket connected or reconnected
+    // socket connected or reconnected
     socket.on('connect', () => {
       if (!active) return;
 
@@ -213,21 +208,21 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
       refreshPresence();
     });
 
-    // Friend connected
+    // friend connected
     socket.on('user:online', (data: { userId: string }) => {
       if (!data?.userId) return;
 
       updatePresence(data.userId, true);
     });
 
-    // Friend disconnected
+    // friend disconnected
     socket.on('user:offline', (data: { userId: string }) => {
       if (!data?.userId) return;
 
       updatePresence(data.userId, false);
     });
 
-    // Friendship removed or accepted
+    // friendship removed or accepted
     socket.on('friendship:changed', (data: { otherUserId: string }) => {
       if (!active || typeof data?.otherUserId !== 'string') {
         return;
@@ -235,8 +230,6 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
 
       const otherUserId = data.otherUserId;
 
-      // Temporarily lock affected conversation
-      // until the server confirms friendship status
       setConversations((current) =>
         current.map((conversation) =>
           conversation.userAId === otherUserId ||
@@ -249,11 +242,9 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
         ),
       );
 
-      // Invalidate any pending presence snapshot
       presenceVersion++;
       pendingPresenceChanges = null;
 
-      // Remove stale online status
       setOnlineUserIds((current) => {
         if (current === null) return null;
 
@@ -263,25 +254,22 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
         return next;
       });
 
-      // Refresh the friends list
+      // refresh the friends list
       setFriendshipRevision((current) => current + 1);
 
-      // Get current server state
+      // get current server state
       void refreshInbox();
       refreshPresence();
     });
 
-    // Incoming message
     socket.on('message:receive', () => {
       void refreshInbox();
     });
 
-    // Read receipt
     socket.on('message:read', () => {
       void refreshInbox();
     });
 
-    // Socket disconnected
     socket.on('disconnect', () => {
       if (!active) return;
 
@@ -301,7 +289,6 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
       setOnlineUserIds(null);
     });
 
-    // Refresh when returning to the application
     const refreshOnFocus = () => {
       void refreshInbox();
       refreshPresence();
@@ -318,10 +305,8 @@ export function ChatInboxProvider({ children }: { children: ReactNode }) {
 
     document.addEventListener('visibilitychange', refreshOnVisible);
 
-    // Periodic synchronization for friendship changes
     const presenceInterval = window.setInterval(refreshPresence, 30_000);
 
-    // Cleanup
     return () => {
       active = false;
       activeRef.current = false;
