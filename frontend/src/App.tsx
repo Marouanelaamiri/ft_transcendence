@@ -31,10 +31,20 @@ import Administration from "./features/admin/page/Administration";
 
 import BannedPage from "./pages/BannedPage";
 import LandingPage from "./features/landing/LandingPage";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
 const routes = createBrowserRouter([
   {
     path: "/",
     element: <LandingPage />,
+  },
+  {
+    path: "/privacy-policy",
+    element: <PrivacyPolicy />,
+  },
+  {
+    path: "/terms-of-service",
+    element: <TermsOfService />,
   },
   {
     element: <AuthLayout />,

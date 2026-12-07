@@ -228,6 +228,10 @@ export default function LandingPage() {
 			<footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#a88aff24] px-5 py-6 text-xs text-[#abb7c9] sm:px-8">
 				<span className="font-semibold text-[#d9cee9]">DocFlow</span>
 				<p>A shared space for ideas, words, and the people behind them.</p>
+				<nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2">
+					<Link to="/privacy-policy" className="underline underline-offset-4 hover:text-white">Privacy Policy</Link>
+					<Link to="/terms-of-service" className="underline underline-offset-4 hover:text-white">Terms of Service</Link>
+				</nav>
 			</footer>
 		</div>
 	);
