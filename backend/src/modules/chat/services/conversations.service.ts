@@ -17,10 +17,7 @@ export class ConversationsService {
 			);
 		}
 
-		// 2. Normalize user order
 		const [userAId, userBId] = [userId, otherUserId].sort();
-
-		// 3. Check friendship
 		const friendship = await this.prisma.friendship.findUnique({
 			where: {
 				userAId_userBId: {
@@ -34,7 +31,6 @@ export class ConversationsService {
 			throw new ForbiddenException('You can only chat with friends');
 		}
 
-		// 4. Create or retrieve conversation
 		return this.prisma.conversation.upsert({
 			where: {
 				userAId_userBId: {
@@ -56,8 +52,6 @@ export class ConversationsService {
 			},
 		});
 	}
-
-	// get conversation
 
 	async getConversations(userId: string) {
 		const friendIds = new Set(await this.getFriendIds(userId));

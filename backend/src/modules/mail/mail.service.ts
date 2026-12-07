@@ -14,7 +14,7 @@ export class MailService {
   });
 
   async sendPasswordResetEmail(email: string, resetLink: string) {
-    const info = await this.transporter.sendMail({
+    await this.transporter.sendMail({
       from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
       to: email,
       subject: "Reset your DocFlow password",
@@ -40,12 +40,10 @@ If you did not request this, ignore this email.`,
         </div>
       `,
     });
-
-    console.log("Password reset email sent:", info.messageId);
   }
 
   async sendEmailVerificationEmail(email: string, verificationLink: string) {
-    const info = await this.transporter.sendMail({
+    await this.transporter.sendMail({
       from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
       to: email,
       subject: "Verify your DocFlow email",
@@ -70,13 +68,11 @@ If you did not create this account, ignore this email.`,
       </div>
     `,
     });
-
-    console.log("Email verification sent:", info.messageId);
   }
 
-  async sendWorkspaceInvitationEmail(email: string, invitationLink: string){
+  async sendWorkspaceInvitationEmail(email: string, invitationLink: string) {
     await this.transporter.sendMail({
-        from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
+      from: process.env.MAIL_FROM || "DocFlow <onboarding@resend.dev>",
       to: email,
       subject: "You've been invited to Docflow workspace",
       text: `You've been invited to join a workspace on Docflow.
