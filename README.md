@@ -6,7 +6,7 @@
 
 DocFlow is a collaborative writing workspace. It gives a team one place to organize documents, control access, and see edits from other people as they happen. An AI assistant can draft, summarize, translate, or rewrite text inside the editor or answer a prompt in the side panel.
 
-The application includes workspace invitations and member roles, live document editing and presence, autosave and revision storage, and account settings with email verification and optional two-factor authentication. The repository also contains chat, friends, and notification backend features. The status of features that are still being integrated or tested is listed below.
+The application includes workspace invitations and member roles, live document editing and presence, autosave and revision storage, and account settings with email verification and optional two-factor authentication. The repository also contains chat and friends features. The status of features that are still being integrated or tested is listed below.
 
 ## Instructions
 
@@ -81,7 +81,7 @@ The application includes workspace invitations and member roles, live document e
 | 42 login | Role | Responsibilities |
 | --- | --- | --- |
 | `malaamir` | Technical Lead / Developer | Nginx configuration and GitHub integration, including branches, pull requests, and merges. Document editor, realtime gateway, AI streaming, and moderation. |
-| `mozinedd` | Product Owner / Developer | Chat, friends, social presence, and notifications. |
+| `mozinedd` | Product Owner / Developer | Chat, friends, and social presence. |
 | `iaskour` | Project Manager / Developer | Prisma setup, schema, and migrations. Workspaces, invitations, roles, permissions, and export integration. |
 | `aykassim` | Developer | NestJS and React/Vite configuration. Authentication, profiles, avatars, email verification, password reset, 2FA, and the activity view. |
 
@@ -119,7 +119,7 @@ The source of truth is [`backend/prisma/schema.prisma`](backend/prisma/schema.pr
 | `Workspace`, `Membership`, `Invitation` | A workspace has members and invitations. Membership joins a user and a workspace with an `ADMIN`, `EDITOR`, or `VIEWER` role; the pair is unique. |
 | `Document`, `DocumentRevision` | A document belongs to a workspace and has an author, a title, text content, and a persisted version. A revision belongs to one document and stores a text snapshot and timestamp. |
 | `Activity` | A typed event with an actor, timestamp, optional workspace and document references, and optional JSON metadata. |
-| `FriendRequest`, `Friendship`, `Notification`, `Conversation`, `Message` | Friend records link users. Notifications have recipients and optional read state. A conversation links two users and has messages with a sender and timestamps. |
+| `FriendRequest`, `Friendship`, `Conversation`, `Message` | Friend records link users. A conversation links two users and has messages with a sender, timestamps, and read state. |
 
 ## Features List
 
@@ -133,7 +133,7 @@ The source of truth is [`backend/prisma/schema.prisma`](backend/prisma/schema.pr
 | Workspaces and access | Creates and manages workspaces, invites members, assigns roles, and applies workspace permissions to documents. | `iaskour`, `malaamir` (editor permission integration) |
 | Accounts and security | Signup, login, email verification and resend, password reset, profile settings, and authenticator-app 2FA. Local verification requires the mail configuration above. | `aykassim` |
 | Activity | Records workspace and document events and displays account activity in settings. | `aykassim`, `iaskour`, `malaamir` |
-| Chat and social interactions | Backend chat conversations and messages, friend requests, presence, unread state, and notifications. Verify the complete UI on the submission branch before claiming these flows. | `mozinedd` |
+| Chat and social interactions | Chat conversations and messages, friend requests, presence, and unread state. Verify the complete UI on the submission branch before claiming these flows. | `mozinedd` |
 
 ## Modules
 
@@ -149,7 +149,6 @@ The team selected **19 planned points** across seven majors and five minors. Eva
 | Organization system | Major, 2 | `iaskour` | Workspace lifecycle, membership, and authorized workspace actions |
 | Standard user management | Major, 2 | `aykassim` and `mozinedd` | Accounts, profiles, avatars, and friends with online status |
 | Content moderation AI | Minor, 1 | `malaamir` | Local toxicity classification and the app’s block and failure feedback |
-| Notification system | Minor, 1 | `mozinedd` | Required creation, update, and deletion coverage |
 | Database ORM | Minor, 1 | `iaskour` | Prisma setup, schema, typed queries, and migration workflow |
 | Two-factor authentication | Minor, 1 | `aykassim` | Authenticator enrollment and verified login |
 | User activity analytics and insights | Minor, 1 | `aykassim` and `iaskour` | Activity view, filters, and insights |
@@ -159,7 +158,7 @@ The team selected **19 planned points** across seven majors and five minors. Eva
 ## Individual Contributions
 
 - **`malaamir`** configured Nginx and coordinated GitHub branch, pull request, and merge integration. Built the document editor and authenticated rooms, autosave and retries, AI streaming, and moderation. The editor tracks accepted live text, committed text, and temporary AI previews.
-- **`mozinedd`** built chat, friends, and notifications, including presence, message delivery, and read state.
+- **`mozinedd`** built chat and friends, including presence, message delivery, and read state.
 - **`iaskour`** owns Prisma configuration, the schema, and migrations. Built workspace pages, invitations, membership roles, permission checks, and document export integration.
 - **`aykassim`** owns NestJS and React/Vite configuration. Built account and profile flows, password reset, email verification, 2FA, and the activity view.
 

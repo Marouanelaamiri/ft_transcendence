@@ -14,7 +14,7 @@ export default function AuthLayout() {
       </section>
 
       {/* Right full-screen authentication area */}
-      <section className="flex min-h-screen w-full flex-col items-center justify-center bg-[#0E141B] px-6 py-10 md:px-12">
+      <section className="flex min-h-screen w-full flex-col items-center justify-center bg-[#10111F] px-6 py-10 md:px-12">
         <div className="flex w-full flex-1 items-center justify-center">
           <Outlet />
         </div>

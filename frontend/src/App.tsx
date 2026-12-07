@@ -1,35 +1,34 @@
-import React from "react";
+import React from 'react';
 import {
   createBrowserRouter,
   Navigate,
   RouterProvider,
 } from "react-router-dom";
 
-import Register from "./features/auth/pages/Register";
-import Login from "./features/auth/pages/Login";
-import ProtectedRoute from "./pages/ProtectedRoute";
+import Register from './features/auth/pages/Register';
+import Login from './features/auth/pages/Login';
+import ProtectedRoute from './pages/ProtectedRoute';
 
 // [START]  iaskour imports
-import WorkspaceDashboard from "./features/workspace/pages/WorkspaceDashboard";
-import WorkspaceDetails from "./features/workspace/pages/WorkspaceDetails";
-import AcceptInvitation from "./features/workspace/pages/AcceptInvitation";
+import WorkspaceDashboard from './features/workspace/pages/WorkspaceDashboard';
+import WorkspaceDetails from './features/workspace/pages/WorkspaceDetails';
+import AcceptInvitation from './features/workspace/pages/AcceptInvitation';
 // [END]
-import LiveEditor from "./features/documents/components/realtime";
-import AuthLayout from "./features/auth/layouts/AuthLayout";
-import ProfileSettings from "./features/user/pages/ProfileSettings";
+import LiveEditor from './features/documents/components/realtime';
+import AuthLayout from './features/auth/layouts/AuthLayout';
+import ProfileSettings from './features/user/pages/ProfileSettings';
 
-import ForgotPassword from "./features/auth/pages/ForgotPassword";
-import ResetPassword from "./features/auth/pages/ResetPassword";
-import TwoFactorLogin from "./features/auth/pages/TwoFactorLogin";
-import VerifyEmail from "./features/auth/pages/VerifyEmail";
+import ForgotPassword from './features/auth/pages/ForgotPassword';
+import ResetPassword from './features/auth/pages/ResetPassword';
+import TwoFactorLogin from './features/auth/pages/TwoFactorLogin';
+import VerifyEmail from './features/auth/pages/VerifyEmail';
 
-import DashboardLayout from "./features/workspace/components/DashboardLayout";
-import VerifyEmailPending from "./features/auth/pages/VerifyEmailPending";
-import ChatPage from "./features/chat/page/ChatPage";
-import FriendsPage from "./features/friends/pages/FriendsPage";
-import MessagesPage from "./features/chat/page/MessagesPage";
-import NotificationsPage from "./features/notifications/pages/NotificationsPage";
-import Administration from "./features/admin/page/Administration";
+import DashboardLayout from './features/workspace/components/DashboardLayout';
+import VerifyEmailPending from './features/auth/pages/VerifyEmailPending';
+import ChatPage from './features/chat/page/ChatPage';
+import FriendsPage from './features/friends/pages/FriendsPage';
+import MessagesPage from './features/chat/page/MessagesPage';
+import Administration from './features/admin/page/Administration';
 
 import BannedPage from "./pages/BannedPage";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
@@ -100,10 +99,6 @@ const routes = createBrowserRouter([
             element: <WorkspaceDashboard />,
           },
           {
-            path: "/notifications",
-            element: <NotificationsPage />,
-          },
-          {
             path: "/friends",
             element: <FriendsPage />,
           },
@@ -131,7 +126,7 @@ const routes = createBrowserRouter([
             element: <ProtectedRoute requiredSuperAdmin />,
             children: [
               {
-                path: "/admin",
+                path: '/admin',
                 element: <Administration />,
               },
             ],
@@ -143,5 +138,5 @@ const routes = createBrowserRouter([
 ]);
 
 export default function App() {
-  return <RouterProvider router={routes} />;
+	return <RouterProvider router={routes} />;
 }

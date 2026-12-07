@@ -3,7 +3,6 @@ import Sidebar from './Sidebar';
 import DashboardTopbar from './DashboardTopbar';
 import { useLocation, useMatch, Outlet } from 'react-router';
 import { ChatInboxProvider } from '../../chat/context/ChatInboxContext';
-import { NotificationsProvider } from '../../notifications/context/NotificationsContext';
 
 function DashboardContent() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -11,14 +10,20 @@ function DashboardContent() {
   const [sectionName, setSectionName] = useState('');
 
   const { pathname } = useLocation();
-  const isEditor = Boolean(useMatch("/workspace/document/:documentId"));
+  const isEditor = Boolean(useMatch('/workspace/document/:documentId'));
 
+  const isMessagesPage =
+    pathname === '/messages' || pathname.startsWith('/messages/');
+
+  const socialPageName = isMessagesPage
+    ? 'Messages'
+    : pathname === '/friends'
+      ? 'Friends'
+      : null;
   let defaultPage = 'My Workspaces';
 
   if (pathname === '/messages') {
     defaultPage = 'Messages';
-  } else if (pathname === '/notifications') {
-    defaultPage = 'Notifications';
   } else if (pathname === '/account/settings') {
     defaultPage = 'Account Settings';
   }
@@ -57,15 +62,19 @@ function DashboardContent() {
         <DashboardTopbar
           isSidebarOpen={isSidebarOpen}
           onToggleSidebar={() => setIsSidebarOpen((current) => !current)}
-          pageName={pageName || defaultPage}
-          sectionName={sectionName}
+          pageName={socialPageName ?? (pageName || defaultPage)}
+          sectionName={socialPageName ? '' : sectionName}
         />
 
         <main
           className={`dashboard-content flex-1 min-w-0 min-h-0 bg-[#0D1117] max-[900px]:w-full ${
             isEditor
-              ? "flex overflow-hidden"
-              : "p-6 overflow-y-auto overflow-x-hidden max-[900px]:h-auto max-[900px]:flex-none max-[900px]:px-4 max-[900px]:py-5 max-[900px]:overflow-visible"
+              ? 'flex overflow-hidden'
+              : `p-6 ${
+                  isMessagesPage
+                    ? 'overflow-hidden'
+                    : 'overflow-y-auto overflow-x-hidden'
+                } max-[900px]:h-auto max-[900px]:flex-none max-[900px]:px-4 max-[900px]:py-5 max-[900px]:overflow-visible`
           }`}
         >
           <Outlet context={{ setPageName, setSectionName }} />
@@ -77,10 +86,8 @@ function DashboardContent() {
 
 export default function DashboardLayout() {
   return (
-    <NotificationsProvider>
-      <ChatInboxProvider>
-        <DashboardContent />
-      </ChatInboxProvider>
-    </NotificationsProvider>
+    <ChatInboxProvider>
+      <DashboardContent />
+    </ChatInboxProvider>
   );
 }

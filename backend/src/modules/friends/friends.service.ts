@@ -7,15 +7,13 @@ import {
 
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { NotificationsService } from '../notifications/notifications.service';
-import { NotificationsGateway } from '../notifications/notifications.gateway';
+import { ChatRealtimeService } from '../chat/chat-realtime.service';
 
 @Injectable()
 export class FriendsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly notificationsService: NotificationsService,
-    private readonly notificationsGateway: NotificationsGateway,
+    private readonly chatRealtimeService: ChatRealtimeService,
   ) {}
 
   // search user
@@ -46,6 +44,7 @@ export class FriendsService {
 
   // send friend request
 
+  // Send friend request
   async sendFriendRequest(senderId: string, receiverId: string) {
     if (senderId === receiverId) {
       throw new BadRequestException('you cannot add yourself');
@@ -64,7 +63,10 @@ export class FriendsService {
 
     const friendship = await this.prisma.friendship.findUnique({
       where: {
-        userAId_userBId: { userAId, userBId },
+        userAId_userBId: {
+          userAId,
+          userBId,
+        },
       },
     });
 
@@ -74,13 +76,17 @@ export class FriendsService {
 
     const directions = [
       { senderId, receiverId },
-      { senderId: receiverId, receiverId: senderId },
+      {
+        senderId: receiverId,
+        receiverId: senderId,
+      },
     ];
 
     try {
-      const { friendRequest, notification } = await this.prisma.$transaction(
+      const friendRequest = await this.prisma.$transaction(
         async (tx) => {
-          // Block pending or accepted requests in both directions
+          // Block pending or accepted requests
+          // in both directions
           const existing = await tx.friendRequest.findFirst({
             where: {
               OR: directions,
@@ -94,7 +100,7 @@ export class FriendsService {
             throw new ConflictException('friend request already exists');
           }
 
-          // Clear previously rejected requests in both directions
+          // Clear previously rejected requests
           await tx.friendRequest.deleteMany({
             where: {
               OR: directions,
@@ -103,7 +109,7 @@ export class FriendsService {
           });
 
           // Create new pending request
-          const friendRequest = await tx.friendRequest.create({
+          return tx.friendRequest.create({
             data: {
               senderId,
               receiverId,
@@ -117,26 +123,11 @@ export class FriendsService {
               createdAt: true,
             },
           });
-
-          // Save notification in same transaction
-          const notification =
-            await this.notificationsService.createNotification(
-              receiverId,
-              'FRIEND_REQUEST_RECEIVED',
-              senderId,
-              friendRequest.id,
-              tx,
-            );
-
-          return { friendRequest, notification };
         },
         {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
         },
       );
-
-      // Notify only after successful commit
-      this.notificationsGateway.notifyUser(receiverId, notification);
 
       return friendRequest;
     } catch (error) {
@@ -180,8 +171,8 @@ export class FriendsService {
 
   async acceptFriendRequest(userId: string, requestId: string) {
     try {
-      const { friendship, notification, senderId } =
-        await this.prisma.$transaction(async (tx) => {
+      const { friendship, senderId } = await this.prisma.$transaction(
+        async (tx) => {
           // 1. Accept pending request
           const result = await tx.friendRequest.updateMany({
             where: {
@@ -200,46 +191,42 @@ export class FriendsService {
 
           // 2. Get request participants
           const request = await tx.friendRequest.findUniqueOrThrow({
-            where: { id: requestId },
+            where: {
+              id: requestId,
+            },
             select: {
               senderId: true,
               receiverId: true,
             },
           });
 
-          // 3. Create friendship
+          // 3. Normalize user order
           const [userAId, userBId] = [
             request.senderId,
             request.receiverId,
           ].sort();
 
+          // 4. Create friendship
           const friendship = await tx.friendship.create({
-            data: { userAId, userBId },
+            data: {
+              userAId,
+              userBId,
+            },
             select: {
               id: true,
               createdAt: true,
             },
           });
 
-          // 4. Save notification
-          const notification =
-            await this.notificationsService.createNotification(
-              request.senderId,
-              'FRIEND_REQUEST_ACCEPTED',
-              request.receiverId,
-              requestId,
-              tx,
-            );
-
           return {
             friendship,
-            notification,
             senderId: request.senderId,
           };
-        });
+        },
+      );
 
-      // 5. Send real-time notification after commit
-      this.notificationsGateway.notifyUser(senderId, notification);
+      // Synchronize friendship after transaction
+      this.chatRealtimeService.emitFriendshipChanged(userId, senderId);
 
       return {
         message: 'friend request accepted',
@@ -324,7 +311,7 @@ export class FriendsService {
 
     const [userAId, userBId] = [userId, friendUserId].sort();
 
-    return this.prisma.$transaction(async (tx) => {
+    const response = await this.prisma.$transaction(async (tx) => {
       const result = await tx.friendship.deleteMany({
         where: {
           userAId,
@@ -357,6 +344,11 @@ export class FriendsService {
         message: 'Friend removed successfully',
       };
     });
+
+    // Notify both users AFTER database commit
+    this.chatRealtimeService.emitFriendshipChanged(userId, friendUserId);
+
+    return response;
   }
 
   // id user after request: PENDING
@@ -368,6 +360,16 @@ export class FriendsService {
       },
       select: {
         receiverId: true,
+        receiver: {
+          select: {
+            id: true,
+            name: true,
+            avatarUrl: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
       },
     });
   }

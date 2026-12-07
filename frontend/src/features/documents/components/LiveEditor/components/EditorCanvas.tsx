@@ -7,6 +7,7 @@ import { API_BASE_URL } from "../../../../workspace/config/api";
 import { useAuth } from "../../../../../context/AuthContext";
 import defaultAvatar from '../../../../../assets/default-avatar.png';
 interface EditorCanvasProps {
+	onDismissFailedDraft: () => void;
 	saveStatus?: DocumentSaveStatusPayload | null;
 	isDocumentSidebarVisible?: boolean;
 	isAiSidebarVisible?: boolean;
@@ -57,6 +58,7 @@ const panelToggleClass = ['docflow-panel-toggle inline-flex size-[30px] shrink-0
 const contextMenuClass = [menuSurfaceClass, 'fixed left-0 top-0 z-[100] w-[210px] backdrop-blur-[12px]', 'max-w-[calc(100vw_-_16px)] max-h-[calc(100dvh_-_16px)] overflow-y-auto',].join(' ');
 
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
+	onDismissFailedDraft,
 	saveStatus,
 	failedDraft = null,
 	isDocumentSidebarVisible = true,
@@ -80,6 +82,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 
 
 }) => {
+	const [titleDraft, setTitleDraft] = useState(title);
+	const [isEditingTitle, setIsEditingTitle] = useState(false);
+
+	useEffect(() => {
+		if (!isEditingTitle) setTitleDraft(title);
+	}, [title, isEditingTitle]);
 	const [contextMenu, setContextMenu] = useState<{
 		x: number;
 		y: number;
@@ -258,14 +266,30 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 				<article className={canvasWrapperClass}>
 					<div className="mb-[18px] grid min-w-0 grid-cols-[minmax(0,1fr)]">
 						<div aria-hidden="true" className={titleMirrorClass}>
-							{title || 'Untitled'}{'\u200b'}
+							{titleDraft || 'Untitled'}{'\u200b'}
 						</div>
 						<textarea
 							aria-label="Document title"
 							rows={1}
-							value={title}
-							onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, ' '))}
-							onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault(); }}
+							value={titleDraft}
+							onFocus={() => setIsEditingTitle(true)}
+							onChange={(e) =>
+								setTitleDraft(e.target.value.replace(/[\r\n]+/g, ' '))
+							}
+							onBlur={() => {
+								const nextTitle = titleDraft.trim();
+								setIsEditingTitle(false);
+
+								if (canEdit && isConnected && nextTitle !== title) {
+									setTitle(nextTitle);
+								}
+							}}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+									e.preventDefault();
+									e.currentTarget.blur();
+								}
+							}}
 							placeholder="Untitled"
 							readOnly={!canEdit || !isConnected}
 							className={titleTextareaClass}
@@ -292,15 +316,25 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
 						)}
 					</div>
 					{failedDraft !== null && (
-						<label className="mb-4 block rounded border border-[#ff777c] p-3">
-							Unsaved draft. Copy it before refreshing.
-							<textarea
-								readOnly
-								value={failedDraft}
-								rows={4}
-								className="mt-2 block w-full rounded bg-[#0D1117] p-2"
-							/>
-						</label>
+						<div className="mb-4 rounded border border-[#ff777c] p-3">
+							<label className="block">
+								Unsaved draft. Copy it before refreshing.
+								<textarea
+									readOnly
+									value={failedDraft}
+									rows={4}
+									className="mt-2 block w-full rounded bg-[#0D1117] p-2"
+								/>
+							</label>
+
+							<button
+								type="button"
+								className="mt-2 text-sm text-violet-300 underline hover:text-violet-200"
+								onClick={onDismissFailedDraft}
+							>
+								Dismiss draft
+							</button>
+						</div>
 					)}
 					<div className="relative min-h-[400px] w-full">
 						{Object.entries(cursorCoords).map(([id, cursor]) => (
