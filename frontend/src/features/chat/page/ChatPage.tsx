@@ -642,7 +642,7 @@ function ChatContent() {
             <p
               role="alert"
               className="
-                rounded-lg bg-red-500/10
+ /               rounded-lg bg-red-500/10
                 p-3 text-sm text-red-300
               "
             >
@@ -685,7 +685,7 @@ function ChatContent() {
             Loading messages...
           </div>
         )}
-
+ 
         {/* Pagination */}
 
         {!loading && hasMore && (
