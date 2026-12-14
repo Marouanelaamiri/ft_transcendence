@@ -27,7 +27,6 @@ export class ChatController {
     private readonly msgService: MessageService,
   ) {}
 
-  // POST /chat/conversations
   @Post('conversations')
   createConversation(
     @CurrentUser('userId') userId: string,
@@ -36,7 +35,6 @@ export class ChatController {
     return this.convertService.createConversation(userId, dto.otherUserId);
   }
 
-  // GET /chat/conversations
   @Get('conversations')
   getConversations(@CurrentUser('userId') userId: string) {
     return this.convertService.getConversations(userId);
@@ -57,8 +55,6 @@ export class ChatController {
     return this.msgService.sendMessage(userId, conversationId, dto.content);
   }
 
-  // GET /chat/conversations/:conversationId/messages
-
   @Get('conversations/:conversationId/messages')
   getMessages(
     @CurrentUser('userId') userId: string,
@@ -73,7 +69,6 @@ export class ChatController {
     );
   }
 
-  // GET /chat/conversations/:conversationId/unread-count
   @Get('conversations/:conversationId/unread-count')
   getUnreadCount(
     @CurrentUser('userId') userId: string,
@@ -83,7 +78,6 @@ export class ChatController {
     return this.msgService.getUnreadCount(userId, conversationId);
   }
 
-  // PATCH /chat/conversations/:conversationId/read
   @Patch('conversations/:conversationId/read')
   markMessagesAsRead(
     @CurrentUser('userId') userId: string,

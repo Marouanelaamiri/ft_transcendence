@@ -1,7 +1,7 @@
 all: up
 
 up:
-	docker compose up --build 
+	docker compose up -d --build --wait --wait-timeout 240
 
 down:
 	docker compose down

@@ -3,7 +3,7 @@ import { WsException } from "@nestjs/websockets";
 import * as passport from "passport";
 import type { Socket } from "socket.io";
 import { PrismaService } from "../../../../prisma/prisma.service";
-import { SessionSocketsService } from "src/modules/auth/session-socket.service";
+import { SessionSocketsService } from "src/modules/documents/session-socket.service";
 
 export type SocketUser = {
 	id: string;

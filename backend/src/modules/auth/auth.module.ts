@@ -5,7 +5,7 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { JwtStrategy } from "./strategies/jwt.strategy";
 import { ThrottlerModule } from "@nestjs/throttler";
 
-import { SessionSocketsService } from "./session-socket.service";
+import { SessionSocketsService } from "../documents/session-socket.service";
 
 import { AuthController } from "./auth.controller";
 import { MailModule } from "../mail/mail.module";

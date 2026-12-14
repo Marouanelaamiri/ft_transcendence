@@ -16,8 +16,6 @@ export class FriendsService {
     private readonly chatRealtimeService: ChatRealtimeService,
   ) {}
 
-  // search user
-
   async searchUsers(userId: string, q?: string) {
     const query = q?.trim();
 
@@ -42,9 +40,6 @@ export class FriendsService {
     });
   }
 
-  // send friend request
-
-  // Send friend request
   async sendFriendRequest(senderId: string, receiverId: string) {
     if (senderId === receiverId) {
       throw new BadRequestException('you cannot add yourself');
@@ -85,8 +80,6 @@ export class FriendsService {
     try {
       const friendRequest = await this.prisma.$transaction(
         async (tx) => {
-          // Block pending or accepted requests
-          // in both directions
           const existing = await tx.friendRequest.findFirst({
             where: {
               OR: directions,
@@ -142,8 +135,6 @@ export class FriendsService {
     }
   }
 
-  // get received friend request
-
   async getReceivedRequests(userId: string) {
     return this.prisma.friendRequest.findMany({
       where: {
@@ -167,13 +158,11 @@ export class FriendsService {
     });
   }
 
-  // accept friend request
-
   async acceptFriendRequest(userId: string, requestId: string) {
     try {
       const { friendship, senderId } = await this.prisma.$transaction(
         async (tx) => {
-          // 1. Accept pending request
+          //Accept pending request
           const result = await tx.friendRequest.updateMany({
             where: {
               id: requestId,
@@ -189,7 +178,7 @@ export class FriendsService {
             throw new NotFoundException('pending friend request not found');
           }
 
-          // 2. Get request participants
+          //Get request participants
           const request = await tx.friendRequest.findUniqueOrThrow({
             where: {
               id: requestId,
@@ -200,13 +189,12 @@ export class FriendsService {
             },
           });
 
-          // 3. Normalize user order
           const [userAId, userBId] = [
             request.senderId,
             request.receiverId,
           ].sort();
 
-          // 4. Create friendship
+          //Create friendship
           const friendship = await tx.friendship.create({
             data: {
               userAId,
@@ -246,8 +234,6 @@ export class FriendsService {
     }
   }
 
-  // reject friend request
-
   async rejectFriendRequest(userId: string, requestId: string) {
     const result = await this.prisma.friendRequest.updateMany({
       where: {
@@ -268,8 +254,6 @@ export class FriendsService {
       message: 'friend request rejected',
     };
   }
-
-  // get friend list
 
   async getFriends(userId: string) {
     const friendships = await this.prisma.friendship.findMany({
@@ -302,8 +286,6 @@ export class FriendsService {
     }));
   }
 
-  // remove friends
-
   async removeFriend(userId: string, friendUserId: string) {
     if (userId === friendUserId) {
       throw new BadRequestException('You cannot remove yourself');
@@ -323,7 +305,7 @@ export class FriendsService {
         throw new NotFoundException('Friendship not found');
       }
 
-      // Allow users to send a new request later.
+      // allow users to send a new request later.
       await tx.friendRequest.deleteMany({
         where: {
           status: 'ACCEPTED',
@@ -344,8 +326,6 @@ export class FriendsService {
         message: 'Friend removed successfully',
       };
     });
-
-    // Notify both users AFTER database commit
     this.chatRealtimeService.emitFriendshipChanged(userId, friendUserId);
 
     return response;

@@ -9,7 +9,7 @@ import { RegisterDto } from "../dto/register.dto";
 import { LoginDto } from "../dto/login.dto";
 import * as argon2 from "argon2";
 import { verify } from "otplib";
-import { SessionSocketsService } from "../session-socket.service";
+import { SessionSocketsService } from "../../documents/session-socket.service";
 import { EmailVerificationService } from "./email-verification.service";
 
 @Injectable()

@@ -41,8 +41,3 @@ logs/
 
 # Fedora-specific Docker Compose configuration
 docker-compose-fedora.yml
-
-
-todo.txt
-ft_transcendence_backend_revision_login2.txt
-todo_backend.txt
